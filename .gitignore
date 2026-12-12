@@ -1,0 +1,35 @@
+.venv/
+.python/
+.uv-cache/
+__pycache__/
+*.py[cod]
+data/
+reports/
+.env
+.env.*
+*.log
+
+# Local handoff and machine-specific notes
+/CODEX_TASK.md
+/ARCHITECTURE.md
+/WEEK_PLAN.md
+/docs/BASELINE.md
+/docs/HARDWARE.md
+/docs/PROGRESS.md
+/scripts/migrate_ollama_models.py
+/review-local-sample.cmd
+
+
+# Local release verification, credentials, and generated assets
+/.release-check/
+*.zip
+*.7z
+*.gguf
+*.safetensors
+*.sqlite*
+*.mp4
+*.avi
+*.mov
+*.pem
+*.key
+*.bak

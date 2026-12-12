@@ -1,0 +1,5 @@
+[
+  {"id":"KDOC-GS","profile_id":"yan_gaoshen","source_id":"SHM-GAOSHEN","locator":"展览介绍","url":"https://www.shanghaimuseum.net/mu/frontend/pg/m/article/id/P00004988","excerpt":"用于核对《自书告身帖》的展览与归属背景。临写比较以用户确认的具体图版为准。","license_status":"link_only"},
+  {"id":"KDOC-ZST","profile_id":"yan_zhushantang","source_id":"DPM-231115","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/handwriting/231115.html","excerpt":"故宫博物院著录此帖为绢本楷书，传颜真卿书。归属按馆藏表述处理。","license_status":"link_only"},
+  {"id":"KDOC-QLB","profile_id":"yan_qinli","source_id":"DPM-234175","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/impres/234175.html","excerpt":"故宫博物院藏品条目提供颜勤礼碑及拓本信息。比较前需核对所用拓片版本，留意石面磨损和拓印差异。","license_status":"link_only"}
+]

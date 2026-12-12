@@ -1,0 +1,1262 @@
+import hashlib, json, math, os, sqlite3, subprocess, time, threading, uuid, tkinter as tk
+from queue import Empty, Full, Queue
+from capture import CAMERA_BACKENDS, Camera
+from roi_picker import pick_roi
+from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, load_glyph,
+                                open_numbered_picker, read_numbered_entries)
+from speech_output import speak, summary_for
+from automatic_tutor import StablePage, assess_page, verify_character
+from writing_tracker import WritingTracker, find_paper, isolate_new_ink
+from windows_camera import camera_roll, launch_camera, new_photos, photo_snapshot
+from recording import verify_recording
+from history import add_feedback, compare_reports, list_feedback, practice_history
+from tkinter import ttk, filedialog, messagebox, simpledialog
+from pathlib import Path
+from datetime import date
+import cv2
+import numpy as np
+from PIL import Image, ImageTk
+from profiles import PROFILES
+from engine import OLLAMA_MODELS, WORKS, read_image, resize, evaluate, save_image
+from library import Library
+from vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL
+
+DATA=Path(__file__).resolve().parent/'data'/'sessions'
+class App:
+    def __init__(self,root):
+        cv2.setNumThreads(1)
+        self.roi_window = None
+        self.preview_time = 0
+        self.paper_area = None
+        self.paper_scan_time = 0
+        self.live_tracker = WritingTracker()
+        self.live_enabled = False
+        self.live_result = None
+        self.live_pending = None
+        self.live_sample_time = 0
+        self.live_preview_count = None
+        self.live_visual_time = 0
+        self.live_display_ahead = False
+        self.pending_page = None
+        self.page_batch_active = False
+        self.library=Library(DATA.parent/'references');self.root=root; root.title('AI 书法导师'); root.geometry('1180x820'); root.minsize(960,700)
+        self.cap=None; self.frame_time=None; self.results=Queue(maxsize=1); self.recording_results=Queue(maxsize=8); self.frame=None; self.roi=None; self.writer=None; self.folder=None; self.frames=[]; self.final=None; self.reference=None; self.reference_meta={}; self.busy=False
+        backend = os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE)
+        default_model = DEFAULT_MODEL if backend == DEFAULT_ENGINE else 'local'
+        self.cam=tk.StringVar(value='0'); self.work=tk.StringVar(value='颜勤礼碑' if '颜勤礼碑' in WORKS else WORKS[0]); self.char=tk.StringVar(); self.source=tk.StringVar(); self.model=tk.StringVar(value=os.getenv('CALLIGRAPHY_MODEL', default_model)); self.status=tk.StringVar(value='摄像头未开启；录像仅在点击开始后保存。')
+        bar=ttk.Frame(root,padding=8);bar.pack(fill='x')
+        for label,var,width in [('摄像头编号',self.cam,4),('目标字',self.char,5),('参考来源/页码',self.source,24)]:
+            ttk.Label(bar,text=label).pack(side='left');ttk.Entry(bar,textvariable=var,width=width).pack(side='left',padx=4)
+        ttk.Label(bar,text='模型').pack(side='left')
+        if backend == 'ollama':
+            ttk.Combobox(bar,textvariable=self.model,values=OLLAMA_MODELS,state='readonly',width=22).pack(side='left',padx=4)
+        else:
+            ttk.Entry(bar,textvariable=self.model,width=15).pack(side='left',padx=4)
+        self.backend=tk.StringVar(value='自动')
+        ttk.Combobox(bar,textvariable=self.backend,values=('自动',*CAMERA_BACKENDS),state='readonly',width=7).pack(side='left')
+        ttk.Combobox(bar,textvariable=self.work,values=WORKS,state='readonly',width=14).pack(side='left')
+        toolbar = ttk.Frame(root,padding=(10,4))
+        toolbar.pack(fill='x')
+        self.live_button = ttk.Button(toolbar,text='开启实时临写',command=self.toggle_live)
+        self.live_button.pack(side='left',padx=(0,6))
+        for label, action in (
+            ('停止点评',self.stop_auto),
+            ('选拓本字',self.choose_numbered_glyph), ('框选书写区',self.select_roi),
+            ('识字并对照',self.capture_page),
+            ('录制书写',self.start), ('结束并点评',self.stop_and_analyze),
+        ):
+            ttk.Button(toolbar,text=label,command=action).pack(side='left',padx=(0,6))
+        more = ttk.Menubutton(toolbar,text='手动工具')
+        menu = tk.Menu(more,tearoff=False)
+        for label, action in (
+            ('整页自动识别',self.start_auto), ('恢复自动纸区',self.reset_writing_area),
+            ('同字历史',self.open_history),
+            ('开启摄像头',self.open_cam), ('用 Windows 相机拍照',self.open_windows_camera),
+            ('导入本次照片',self.import_windows_photo), ('导入习作图片',self.load_final),
+            ('导入参考单字',self.load_ref), ('整页裁参考字',self.crop_reference),
+            ('参考入库',self.add_ref), ('检索同字参考',self.find_ref),
+            ('开始录像',self.start), ('停止录像并取最终图',self.stop),
+            ('重拍最终图',self.retake), ('开始 AI 点评',self.analyze),
+            ('取消点评',self.cancel_analysis), ('打开练习目录',self.open_folder),
+        ):
+            menu.add_command(label=label,command=action)
+        more.configure(menu=menu)
+        more.pack(side='left')
+        ttk.Label(root,textvariable=self.status,wraplength=1050,padding=(10,4)).pack(fill='x')
+        pane=ttk.Panedwindow(root,orient='horizontal')
+        pane.pack(fill='both',expand=True,padx=10,pady=(0,10))
+        left=ttk.Frame(pane,padding=(0,0,8,0))
+        right=ttk.Frame(pane)
+        pane.add(left,weight=1)
+        pane.add(right,weight=3)
+        self.camera_status = tk.StringVar(value='摄像头未开启')
+        self.camera_source = ''
+        self.auto_enabled = False
+        self.auto_cancel = None
+        self.advance_character = threading.Event()
+        self.speech_requested = tk.BooleanVar(value=False)
+        self.speech_results = Queue(maxsize=1)
+        self.speech_active = False
+        self.auto_events = Queue()
+        self.page_gate = StablePage()
+        self.auto_sample_time = 0
+        self.auto_items = []
+        self.windows_photo_request = None
+        self.rotate_preview = os.getenv('CALLIGRAPHY_ROTATE_CAMERA') == '1'
+        self.rotation = tk.BooleanVar(value=self.rotate_preview)
+        left.columnconfigure(0,weight=1)
+        left.rowconfigure(0,weight=2,minsize=270)
+        left.rowconfigure(1,weight=1,minsize=230)
+        reference_panel = ttk.LabelFrame(left,text='原帖样字',padding=9)
+        reference_panel.grid(row=0,column=0,sticky='nsew',pady=(0,8))
+        self.refview=ttk.Label(reference_panel,text='匹配到同字后显示原帖样字',anchor='center')
+        self.refview.pack(fill='both',expand=True)
+        self.reference_caption=tk.StringVar(value='')
+        ttk.Label(reference_panel,textvariable=self.reference_caption,wraplength=270,justify='center').pack(fill='x')
+        self.numbered_entries = {}
+        self.numbered_entry = None
+        self.reference_timer = ReferenceTimer()
+        self.reference_interval = tk.StringVar(value='关闭')
+        self.reference_countdown = tk.StringVar()
+        navigation = ttk.Frame(reference_panel)
+        navigation.pack(fill='x',pady=(5,0))
+        self.previous_reference_button = ttk.Button(navigation,text='上一字',width=8,state='disabled',
+                                                    command=lambda: self.step_reference(-1))
+        self.previous_reference_button.pack(side='left')
+        self.next_reference_button = ttk.Button(navigation,text='下一字',width=8,state='disabled',
+                                                command=lambda: self.step_reference(1))
+        self.next_reference_button.pack(side='left',padx=(4,0))
+        timing = ttk.Frame(reference_panel)
+        timing.pack(fill='x',pady=(4,0))
+        ttk.Label(timing,text='自动换字').pack(side='left')
+        interval = ttk.Combobox(timing,textvariable=self.reference_interval,state='readonly',width=8,
+                                values=('关闭',*(f'{sec} 秒' for sec in REFERENCE_INTERVALS)))
+        interval.pack(side='left',padx=4)
+        interval.bind('<<ComboboxSelected>>',lambda _: self.reset_reference_timer())
+        ttk.Label(timing,textvariable=self.reference_countdown).pack(side='left')
+
+        camera_panel=ttk.LabelFrame(left,text='摄像头取景',padding=9)
+        camera_panel.grid(row=1,column=0,sticky='nsew')
+        camera_controls=ttk.Frame(camera_panel)
+        camera_controls.pack(fill='x')
+        ttk.Checkbutton(camera_controls,text='旋转 180°',variable=self.rotation,command=self.change_rotation).pack(side='left')
+        ttk.Button(camera_controls,text='关闭',command=self.close_camera).pack(side='right')
+        ttk.Button(camera_controls,text='连接 / 重试',command=self.open_cam).pack(side='right',padx=(0,5))
+        ttk.Label(camera_panel,textvariable=self.camera_status,wraplength=275).pack(fill='x',pady=(3,0))
+        self.tracking_status = tk.StringVar(value='默认识别纸张区域')
+        ttk.Label(camera_panel,textvariable=self.tracking_status,wraplength=275).pack(fill='x')
+        self.preview=ttk.Label(camera_panel,text='摄像头开启后显示取景',anchor='center')
+        self.preview.pack(fill='both',expand=True)
+
+        right.columnconfigure(0,weight=1)
+        right.rowconfigure(0,weight=3,minsize=300)
+        right.rowconfigure(1,weight=2,minsize=230)
+        practice_panel=ttk.LabelFrame(right,text='当前字迹 / 习作',padding=9)
+        practice_panel.grid(row=0,column=0,sticky='nsew',pady=(0,8))
+        picture_row=ttk.Frame(practice_panel)
+        picture_row.pack(fill='both',expand=True)
+        self.finalview=ttk.Label(picture_row,text='把习作放进画面，停笔后自动截取',anchor='center')
+        self.finalview.pack(side='left',fill='both',expand=True)
+        overlay_panel=ttk.LabelFrame(picture_row,text='同字叠图 · 原帖灰黑 / 习作蓝',padding=6)
+        overlay_panel.pack(side='right',fill='both',expand=True,padx=(8,0))
+        self.overlayview=ttk.Label(overlay_panel,text='等待同字对照',anchor='center',width=18)
+        self.overlayview.pack(fill='both',expand=True)
+
+        review_panel=ttk.LabelFrame(right,text='点评、问题与改进',padding=9)
+        review_panel.grid(row=1,column=0,sticky='nsew')
+        review_panel.columnconfigure(1,weight=1)
+        review_panel.rowconfigure(0,weight=1)
+        results_panel=ttk.Frame(review_panel)
+        results_panel.grid(row=0,column=0,sticky='ns',padx=(0,8))
+        ttk.Label(results_panel,text='本轮识字').pack(anchor='w')
+        self.next_button=ttk.Button(results_panel,text='下一字',command=self.next_character,state='disabled')
+        self.next_button.pack(fill='x',pady=(3,0))
+        ttk.Checkbutton(results_panel,text='自动朗读',variable=self.speech_requested).pack(anchor='w')
+        ttk.Button(results_panel,text='朗读点评',command=self.speak_selected).pack(fill='x')
+        self.auto_list=tk.Listbox(results_panel,height=5,width=23,exportselection=False)
+        self.auto_list.pack(fill='both',expand=True,pady=(4,4))
+        ttk.Button(results_panel,text='打开完整对照',command=self.open_auto_result).pack(fill='x')
+        note_panel=ttk.Frame(review_panel)
+        note_panel.grid(row=0,column=1,sticky='nsew')
+        scrollbar=ttk.Scrollbar(note_panel)
+        scrollbar.pack(side='right',fill='y')
+        self.output=tk.Text(note_panel,wrap='word',height=8,width=36,padx=10,pady=8,
+                            yscrollcommand=scrollbar.set,font=('Microsoft YaHei UI',11))
+        self.output.pack(fill='both',expand=True)
+        scrollbar.configure(command=self.output.yview)
+        self.output.insert('end','纸面稳定后，这里会显示所选字的点评和下一遍的改法。')
+        self.auto_list.bind('<Double-Button-1>',lambda _:self.open_auto_result())
+        self.auto_list.bind('<<ListboxSelect>>',lambda _:self.show_auto_result())
+        self.root.protocol('WM_DELETE_WINDOW',self.close);self.tick()
+        sample = os.getenv('CALLIGRAPHY_REVIEW_SAMPLE')
+        if sample:
+            self.root.after(50,lambda:self.load_review_sample(Path(sample)))
+        elif os.getenv('CALLIGRAPHY_AUTO_TUTOR') == '1':
+            self.root.after(50,self.start_auto)
+        elif os.getenv('CALLIGRAPHY_WINDOWS_CAMERA') == '1':
+            self.root.after(50,self.open_windows_camera)
+        elif os.getenv('CALLIGRAPHY_CAMERA_PREVIEW') == '1':
+            self.root.after(50,self.open_cam)
+    def load_review_sample(self, folder):
+        try:
+            folder = folder.resolve()
+            if not folder.is_relative_to(DATA.parent.resolve()):
+                raise ValueError('点评目录须位于当前项目的数据目录')
+            report = json.loads((folder/'report.json').read_text(encoding='utf-8'))
+            if not isinstance(report,dict) or not report.get('character'):
+                raise ValueError('点评报告无法读取')
+            self.auto_items = [{'char':report['character'],'folder':folder,'report':report,
+                                'has_reference':(folder/'reference.jpg').is_file()}]
+            self.auto_list.delete(0,'end')
+            self.auto_list.insert('end',f"1. {report['character']} · 本地验收样例")
+            self.auto_list.selection_set(0)
+            self.show_auto_result()
+            self.status.set('正在查看本地验收样例。摄像头尚未开启。')
+        except (ValueError, OSError) as error:
+            self.status.set(f'验收样例未打开：{error}')
+
+    def start_auto(self):
+        if self.writer is not None or self.busy:
+            return
+        if self.auto_enabled:
+            if self.frame is None:
+                self.open_cam()
+            return
+        if self.live_enabled:
+            self.stop_auto()
+        self.page_gate = StablePage()
+        self.auto_enabled = True
+        self.auto_cancel = threading.Event()
+        self.advance_character.clear()
+        if self.cap is None or self.frame is None:
+            self.open_cam()
+        self.status.set('已准备自动截取一轮。将书写区域留在画面内，停笔并移开手。')
+
+    def stop_auto(self):
+        self.auto_enabled = False
+        self.pending_page = None
+        self.live_enabled = False
+        self.live_pending = None
+        self.live_result = None
+        self.live_tracker.reset()
+        self.live_button.configure(text='开启实时临写')
+        if self.auto_cancel is not None:
+            self.auto_cancel.set()
+        self.next_button.configure(state='disabled')
+        self.status.set('已停止自动提交新画面。')
+
+    def toggle_live(self):
+        if self.live_enabled:
+            self.stop_auto()
+            return
+        if self.busy or self.writer is not None:
+            self.status.set('请先结束当前点评或录像。')
+            return
+        if self.model.get() == 'qwen4:35b-a3b':
+            self.status.set('实时临写请使用 Qwen3-VL 4B。')
+            return
+        self.arm_live()
+        if self.cap is None:
+            self.open_cam()
+
+    def arm_live(self):
+        self.stop_auto()
+        self.live_enabled = True
+        self.live_button.configure(text='停止实时临写')
+        self.tracking_status.set('实时临写已开启 · 正在准备')
+        self.status.set('实时临写已开启。先露出纸面，看到可以书写后再落笔。')
+
+    def reset_writing_area(self):
+        if self.writer is not None or self.busy:
+            return
+        self.roi = None
+        self.paper_area = None
+        self.paper_scan_time = 0
+        self.live_tracker.reset()
+        self.live_result = self.live_pending = None
+
+    def update_writing(self, stamp):
+        if self.roi_window is not None or self.page_batch_active or self.pending_page is not None:
+            return
+        if not self.live_enabled:
+            if self.roi is None and self.writer is None and stamp-self.paper_scan_time >= .7:
+                self.paper_scan_time = stamp
+                self.paper_area = self.detect_camera_paper()
+            label = '手动书写区' if self.roi else ('已定位纸面' if self.paper_area else '寻找纸面，可手动框选书写区')
+        else:
+            if stamp-self.live_sample_time < .075:
+                return
+            self.live_sample_time = stamp
+            result = self.live_tracker.update(self.frame,stamp,self.roi)
+            self.live_result = result
+            self.paper_area = result.paper
+            segments = f' · 笔迹段 {result.count}' if result.count else ''
+            brush = ' · 笔尖候选' if result.brush_tip is not None else ''
+            label = f'实时 · {result.status}{segments}{brush}'
+            preview_key = (result.count,result.glyph) if result.glyph else None
+            if (preview_key is not None and result.ink_mask is not None and
+                    (preview_key != self.live_preview_count or stamp-self.live_visual_time >= .10)):
+                self.live_visual_time = stamp
+                x,y,w,h = result.glyph
+                current = self.frame[y:y+h,x:x+w]
+                if self.live_preview_count is None:
+                    self.live_display_ahead = self.busy
+                    self.overlayview.configure(image='',text='等待当前字完成')
+                    self.overlayview.image = None
+                self.show_study_image(self.finalview,isolate_new_ink(current,result.ink_mask),260)
+            self.live_preview_count = preview_key
+            if result.glyph and result.completed:
+                x,y,w,h = result.glyph
+                finished = self.frame[y:y+h,x:x+w].copy()
+                if min(finished.shape[:2]) >= 24:
+                    self.live_pending = (isolate_new_ink(finished,result.ink_mask),finished,
+                                         {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
+                                          'ink_events':result.count, 'finish_event':result.finish_event,
+                                          'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory})
+            if self.live_pending is not None and not self.busy and self.writer is None:
+                finished,original,event = self.live_pending
+                self.live_pending = None
+                self.auto_cancel = threading.Event()
+                self.submit_auto(finished, tracking=event, capture_source=original)
+        if label != self.tracking_status.get():
+            self.tracking_status.set(label)
+
+    def sample_auto(self, frame, timestamp):
+        if not self.auto_enabled or self.busy or self.writer is not None or self.roi_window is not None:
+            return
+        if timestamp-self.auto_sample_time < .25:
+            return
+        self.auto_sample_time = timestamp
+        if self.page_gate.sample(frame,timestamp):
+            self.submit_auto(frame)
+        elif self.page_gate.last_saved is None and self.status.get() != self.page_gate.reason:
+            self.status.set(self.page_gate.reason)
+
+    def detect_camera_paper(self):
+        mini = resize(self.frame,352)
+        paper = find_paper(mini)
+        if paper is None:
+            return None
+        sx,sy = self.frame.shape[1]/mini.shape[1],self.frame.shape[0]/mini.shape[0]
+        x,y,w,h = paper
+        return round(x*sx),round(y*sy),round(w*sx),round(h*sy)
+
+    def capture_page(self):
+        if self.writer is not None:
+            self.status.set('请先结束录像，再识别整页。')
+            return
+        if self.page_batch_active or self.pending_page is not None:
+            self.status.set('整页点评已在队列中。')
+            return
+        try:
+            paper = self.detect_camera_paper() if self.frame is not None else None
+            frame = self.crop(region=paper)
+        except ValueError as error:
+            self.status.set(str(error))
+            return
+        self.live_pending = None
+        self.live_result = None
+        self.live_tracker.reset()
+        self.live_preview_count = None
+        self.pending_page = frame
+        if self.busy:
+            self.auto_enabled = False
+            if self.auto_cancel is not None:
+                self.auto_cancel.set()
+            self.advance_character.set()
+            self.status.set('已截取整页，等待当前点评退出后开始。')
+        else:
+            self.start_pending_page()
+
+    def start_pending_page(self):
+        if self.pending_page is None or self.busy or self.writer is not None:
+            return
+        frame = self.pending_page
+        self.pending_page = None
+        self.auto_enabled = False
+        self.auto_cancel = threading.Event()
+        self.submit_auto(frame, whole_page=True)
+
+    def submit_auto(self, frame, *, tracking=None, whole_page=False, capture_source=None):
+        entry = None if whole_page else self.active_numbered_entry()
+        if entry is not None and not entry['ref_id']:
+            self.stop_auto()
+            self.status.set('此字位尚不可评分，请切换到可临摹字位。')
+            return
+        if self.model.get() == 'qwen4:35b-a3b':
+            self.stop_auto()
+            self.status.set('逐字模式请使用 Qwen3-VL 4B。Qwen4 可通过手动单字点评使用。')
+            return
+        self.busy = True
+        self.page_batch_active = whole_page
+        self.live_display_ahead = False
+        self.auto_list.delete(0,'end')
+        self.auto_items = []
+        self.current_report = None
+        self.next_button.configure(state='disabled')
+        self.advance_character.clear()
+        folder = DATA/(time.strftime('%Y%m%d-%H%M%S')+'-auto-'+uuid.uuid4().hex[:6])
+        args = (frame.copy(),self.work.get(),folder,self.library,self.model.get(),self.auto_cancel)
+        selection = None if whole_page else self.selected_numbered_entry()
+        self.show_study_image(self.finalview, frame, 260)
+        if selection is None:
+            self.reference_caption.set('')
+        for widget, placeholder in ((self.refview,'正在识字，等待同字原帖'),
+                                    (self.overlayview,'等待当前字的对照')):
+            if widget is self.refview and selection:
+                continue
+            widget.configure(image='', text=placeholder)
+            widget.image = None
+        self.output.delete('1.0','end')
+        message = f"正在定位手写「{selection['character']}」…" if selection else '已截取画面，正在本机识别完整的汉字…'
+        self.output.insert('end',message)
+        self.status.set('已截取整页，正在本机识字。' if whole_page else '已截取习作，正在本机识字。')
+        def job():
+            try:
+                recognize = verify = None
+                if tracking is not None:
+                    def recognize(image):
+                        char = (selection['character'] if selection else
+                                verify_character(image,args[4],cancel=args[-1]))
+                        h,w = image.shape[:2]
+                        return [(char,(0,0,w,h),image)] if char else []
+                    if selection is None:
+                        def verify(_):
+                            return recognized[0][0] if recognized else None
+                        recognized = recognize(frame)
+                        recognize = lambda _: recognized
+                for item in assess_page(*args,advance=None if whole_page else self.advance_character,
+                                        selection=selection,whole_page=whole_page,
+                                        recognize=recognize,verify=verify,tracking=tracking,capture_source=capture_source,
+                                        update=lambda item: self.auto_events.put(('evidence',item)),
+                                        review_progress=lambda index, total: self.auto_events.put(
+                                            ('reading', (index, total)))):
+                    self.auto_events.put(('report',item))
+            except Exception as error:
+                if not args[-1].is_set():
+                    self.auto_events.put(('error',str(error)))
+            finally:
+                self.auto_events.put(('complete',None))
+        threading.Thread(target=job,daemon=True).start()
+
+    def update_auto(self):
+        while True:
+            try:
+                kind, value = self.auto_events.get_nowait()
+            except Empty:
+                return
+            if kind == 'reading':
+                index, total = value
+                self.status.set(f"整页识字复核 {index} / {total}，复核后定位原帖段落。")
+            elif kind == 'evidence':
+                self.render_auto_item(value)
+                self.status.set(f"第 {value['index']} / {value['total']} 字「{value['char']}」，正在生成点评。")
+            elif kind == 'report':
+                self.auto_items.append(value)
+                resolution = value.get('reference_resolution')
+                if not value['confirmed']:
+                    label = '识字待确认'
+                elif resolution == 'passage':
+                    label = f"原帖 #{value['reference_number']:04d}"
+                elif resolution == 'passage_missing':
+                    label = f"#{value['reference_number']:04d} 裁图待补"
+                elif resolution == 'passage_unresolved':
+                    label = '原帖位置未确认'
+                else:
+                    label = '已有同字原帖' if value['has_reference'] else '暂无同字原帖'
+                self.auto_list.insert('end',f"{len(self.auto_items)}. {value['char']} · {label}")
+                self.auto_list.selection_clear(0,'end')
+                self.auto_list.selection_set(len(self.auto_items)-1)
+                self.auto_list.see(len(self.auto_items)-1)
+                self.show_auto_result()
+                if value['report'].get('status') == 'LIVE_GLYPH_UNCONFIRMED':
+                    self.status.set('没有确认这个单字，已保留习作，继续实时跟踪。')
+                if self.speech_requested.get():
+                    self.speak_selected()
+                if self.page_batch_active:
+                    self.status.set(f"整页进度 {value['index']} / {value['total']}，已完成「{value['char']}」。")
+                elif self.auto_enabled and value['index'] < value['total']:
+                    self.next_button.configure(state='normal')
+                    self.status.set(f"第 {value['index']} / {value['total']} 字已完成，查看后可点下一字。")
+            elif kind == 'error':
+                self.status.set(f'自动点评出错：{value}')
+                self.auto_enabled = False
+            else:
+                self.busy = False
+                self.next_button.configure(state='disabled')
+                if self.page_batch_active:
+                    self.page_batch_active = False
+                    self.live_tracker.reset()
+                    if self.auto_cancel.is_set():
+                        self.status.set(f'已停止整页点评，已完成 {len(self.auto_items)} 字。')
+                    elif not self.status.get().startswith('自动点评出错'):
+                        count = len(self.auto_items)
+                        self.status.set(f'整页已处理 {count} 个字，可点击列表回看。' if count else
+                                        '整页未取得清晰的单字，请把整页铺平、移开遮挡后重试。')
+                elif self.auto_enabled:
+                    if self.auto_items:
+                        self.status.set(f'本轮归档 {len(self.auto_items)} 字。点击「识字并对照」开始下一轮。')
+                    else:
+                        selection = self.selected_numbered_entry()
+                        target = f"「{selection['character']}」" if selection else '完整单字'
+                        message = f'没有取得清晰的{target}。请靠近镜头或缩小框选范围，保留完整笔画，再点「识字并对照」。'
+                        self.status.set(message)
+                        self.output.delete('1.0','end')
+                        self.output.insert('end',message)
+                        if self.selected_numbered_entry() is None:
+                            self.refview.configure(text='未识别到可检索的单字')
+                        self.overlayview.configure(text='暂无同字对照')
+                    self.auto_enabled = False
+                elif self.live_enabled and not self.auto_items and not self.auto_cancel.is_set():
+                    if self.status.get() == '已截取习作，正在本机识字。':
+                        self.status.set('最近字迹未通过单字识别。请让目标字写大一些并移开手。')
+
+    def next_character(self):
+        self.next_button.configure(state='disabled')
+        self.advance_character.set()
+        self.status.set('正在对照下一字…')
+
+    def speak_selected(self):
+        selected = self.auto_list.curselection()
+        report = self.auto_items[selected[0]]['report'] if selected else getattr(self,'current_report',None)
+        if not report or self.speech_active:
+            return
+        message = summary_for(report)
+        if not message:
+            return
+        self.speech_active = True
+        def job():
+            try:
+                speak(message)
+                self.speech_results.put(None)
+            except (RuntimeError, OSError, TimeoutError, subprocess.SubprocessError) as error:
+                self.speech_results.put(str(error))
+        threading.Thread(target=job,daemon=True).start()
+
+    def show_auto_result(self):
+        selected = self.auto_list.curselection()
+        if not selected:
+            return
+        self.render_auto_item(self.auto_items[selected[0]])
+
+    def render_auto_item(self, item):
+        self.output.delete('1.0','end')
+        self.output.insert('end',f"识别候选：{item['char']}\n\n")
+        if not item.get('confirmed', True):
+            detected = item.get('detected')
+            readout = f'单字复核读作「{detected}」' if detected else '单字复核未能确认字形'
+            self.output.insert('end',f"{readout}。当前目标或候选为「{item['char']}」，暂停同字评分。\n\n")
+        elif not item.get('has_reference', True):
+            resolution = item.get('reference_resolution')
+            if resolution == 'passage_missing':
+                explanation = f"已定位原帖 #{item['reference_number']:04d}，该位置的拓片暂不可用。"
+            elif resolution == 'passage_unresolved':
+                explanation = '未能从本页识字结果确认这个字对应的原帖编号。'
+            else:
+                explanation = f"当前帖本没有可用的「{item['char']}」参考图。"
+            self.output.insert('end', explanation + ' 仅点评习作。\n\n')
+        self.current_report=item['report']
+        if item['report'].get('status') == 'PENDING':
+            self.output.insert('end','已显示当前字的图像，正在生成点评…\n')
+        else:
+            self.render_report(self.output,item['report'])
+        keep_reference = item.get('pinned') and not item.get('confirmed')
+        if not keep_reference:
+            self.reference_caption.set(item['report'].get('reference_source') or '')
+        for name, widget, placeholder in (
+            ('final.jpg',self.finalview,'暂无习作图'),
+            ('reference.jpg',self.refview,'未确认单字' if not item.get('confirmed', True) else '暂无已定位的原帖图'),
+            ('overlay.jpg',self.overlayview,'暂无同字叠图'),
+        ):
+            if widget is self.refview and keep_reference:
+                continue
+            if self.live_enabled and self.live_display_ahead and widget is not self.refview:
+                continue
+            path = item['folder']/name
+            original = item['folder']/'reference-original.jpg'
+            study_overlay = item['folder']/'comparison.jpg'
+            if name == 'overlay.jpg' and study_overlay.is_file():
+                path = study_overlay
+            if name == 'reference.jpg' and original.is_file():
+                path = original
+            if path.is_file():
+                self.show_study_image(widget,read_image(path),220 if widget is self.refview else 210 if widget is self.finalview else 260)
+            else:
+                widget.configure(image='',text=placeholder)
+                widget.image = None
+
+    def open_auto_result(self):
+        selected = self.auto_list.curselection()
+        if selected:
+            item = self.auto_items[selected[0]]
+            self.view_practice(self.root,item['folder'],item['report'])
+
+    def open_cam(self):
+        if self.writer is not None or self.busy:return
+        try:
+            index=int(self.cam.get())
+            if self.cap and not self.cap.close(timeout=0.25):
+                raise ValueError('正在释放旧设备，请稍后重试')
+            self.frame=None;self.frame_time=None
+            self.reset_writing_area()
+            mode = self.backend.get()
+            backend = CAMERA_BACKENDS.get(mode, cv2.CAP_DSHOW)
+            fallback = cv2.CAP_MSMF if mode == '自动' else None
+            self.cap = Camera(index, backend, fallback_backend=fallback)
+            self.camera_index = index
+            self.camera_source = f'{mode} {index}'
+            self.camera_status.set(f'正在打开 {self.camera_source}…')
+            self.preview.configure(image='',text='等待摄像头画面')
+        except Exception as e:messagebox.showerror('摄像头',str(e))
+    def change_rotation(self):
+        if self.writer is not None or self.busy:
+            self.rotation.set(self.rotate_preview)
+            self.status.set('请先结束录像或点评，再旋转画面。')
+            return
+        self.rotate_preview = self.rotation.get()
+        self.reset_writing_area()
+        self.frame = None
+        self.frame_time = None
+        self.status.set('画面方向已调整，请重新框选书写区。')
+
+    def close_camera(self):
+        if self.writer is not None:
+            self.status.set('请先停止录像，再关闭摄像头。')
+            return
+        if self.cap and not self.cap.close(timeout=0.25):
+            self.camera_status.set('正在释放设备，请稍后再试。')
+            return
+        self.cap = None
+        self.frame = None
+        self.frame_time = None
+        self.reset_writing_area()
+        self.stop_auto()
+        self.preview.configure(image='',text='摄像头已关闭')
+        self.camera_status.set('摄像头已关闭')
+
+    def select_roi(self):
+        if self.frame is None or self.writer is not None or self.busy:return
+        def selected(x, y, w, h):
+            self.roi = (x, y, w, h)
+            self.live_tracker.reset()
+            self.live_result = self.live_pending = None
+            self.status.set('书写区已设置；可点击「识字并对照」。')
+        self.choose_roi(self.frame, '框选书写区', selected)
+
+    def choose_roi(self, image, title, on_selected):
+        if self.roi_window is not None:
+            self.roi_window.lift()
+            return
+        def finished(bounds):
+            self.roi_window = None
+            if bounds is not None:
+                try:
+                    on_selected(*bounds)
+                except (ValueError, OSError, cv2.error) as error:
+                    messagebox.showerror(title, str(error), parent=self.root)
+        self.roi_window = pick_roi(self.root, image, title, finished)
+    def crop(self, *, region=None):
+        region = region or self.roi or self.paper_area
+        if self.frame is None or region is None or time.monotonic()-self.frame_time>1:
+            raise ValueError('请先让纸张进入取景画面，或框选书写区。')
+        x,y,w,h=region
+        return self.frame[y:y+h,x:x+w].copy()
+    def load_ref(self):
+        if self.busy or self.writer is not None:return
+        p=filedialog.askopenfilename(filetypes=[('Images','*.png *.jpg *.jpeg *.bmp'),('All','*.*')])
+        if p:
+            try:
+                self.reference=read_image(p);self.reference_meta={'original_sha256':hashlib.sha256(Path(p).read_bytes()).hexdigest()};self.show(self.refview,resize(self.reference,240));self.status.set('参考图已导入；请确认是同一汉字的单字裁剪。')
+            except Exception as e:messagebox.showerror('参考图',str(e))
+    def open_windows_camera(self):
+        if self.writer is not None or self.busy:
+            return
+        try:
+            if self.cap and not self.cap.close(timeout=0.25):
+                self.status.set('正在释放摄像头，请稍后再点击。')
+                return
+            self.close_camera()
+            folder = camera_roll()
+            previous = photo_snapshot(folder)
+            launch_camera()
+            self.windows_photo_request = (folder, previous)
+            self.status.set('在 Windows 相机中按快门，然后返回并点击「导入本次照片」。')
+        except (OSError, ValueError) as error:
+            messagebox.showerror('Windows 相机', str(error), parent=self.root)
+
+    def import_windows_photo(self):
+        if self.writer is not None or self.busy:
+            return
+        if self.windows_photo_request is None:
+            messagebox.showinfo('照片导入','请先点击「用 Windows 相机拍照」。',parent=self.root)
+            return
+        folder, previous = self.windows_photo_request
+        try:
+            photos = new_photos(folder, previous)
+            if len(photos) == 1:
+                path = photos[0]
+                if not messagebox.askyesno('确认照片', f'使用这次拍摄的 {path.name}？', parent=self.root):
+                    return
+            else:
+                if not photos:
+                    self.status.set('相机胶卷中没有发现新照片。可以手动选择刚拍的文件。')
+                path = filedialog.askopenfilename(
+                    parent=self.root, initialdir=str(folder) if folder.is_dir() else None,
+                    filetypes=[('Photos','*.jpg *.jpeg *.png *.bmp')],
+                )
+                if not path:
+                    return
+            final = read_image(path)
+            if self.rotate_preview:
+                final = cv2.rotate(final, cv2.ROTATE_180)
+            def selected(x, y, w, h):
+                self.use_imported_photo(final[y:y+h, x:x+w])
+                self.windows_photo_request = None
+            self.choose_roi(final, '框选习作单字', selected)
+        except (OSError, ValueError, cv2.error) as error:
+            messagebox.showerror('照片导入',str(error),parent=self.root)
+
+    def use_imported_photo(self, final):
+        self.freeze_capture_target()
+        folder = DATA/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6])
+        folder.mkdir(parents=True)
+        self.final = final.copy()
+        self.frames = []
+        self.folder = folder
+        self.show_study_image(self.finalview,self.final,275)
+        self.status.set('已导入静态习作；可以开始 AI 点评。')
+
+    def load_final(self):
+        if self.busy or self.writer is not None:return
+        p=filedialog.askopenfilename(filetypes=[('Images','*.png *.jpg *.jpeg *.bmp')])
+        if not p:return
+        try:
+            self.use_imported_photo(read_image(p))
+        except (ValueError, OSError, cv2.error) as error:
+            messagebox.showerror('习作',str(error),parent=self.root)
+
+    def crop_reference(self):
+        if self.busy or self.writer is not None:
+            return
+        filename = filedialog.askopenfilename(filetypes=[('Images','*.png *.jpg *.jpeg *.bmp')])
+        if not filename:
+            return
+        try:
+            original = read_image(filename)
+            def selected(x, y, w, h):
+                self.reference = original[y:y+h, x:x+w].copy()
+                self.reference_meta = {
+                    'bbox': (x, y, w, h),
+                    'original_sha256': hashlib.sha256(Path(filename).read_bytes()).hexdigest(),
+                }
+                self.show(self.refview, resize(self.reference, 240))
+                self.status.set('已从原页裁出参考字。入库时请填写版本、页码及来源。')
+            self.choose_roi(original, '裁剪原帖单字', selected)
+        except Exception as error:
+            messagebox.showerror('整页裁字', str(error))
+
+    def add_ref(self):
+        if self.busy or self.writer is not None or self.reference is None:return
+        if not messagebox.askyesno('确认入库','确认所选图与当前目标字、帖本相符，且你有权使用该图？'):
+            return
+        edition=simpledialog.askstring('图版','填写版本或出版信息')
+        page=simpledialog.askstring('页码','填写原页页码或图版号')
+        if not edition or not page:
+            return
+        try:
+            rid=self.library.add(self.work.get(),self.char.get().strip(),self.source.get(),self.reference, edition=edition, page_label=page, license_status='user_attested', **self.reference_meta);self.status.set('参考已入库（用户确认来源及同字） '+rid)
+        except Exception as e:messagebox.showerror('参考入库',str(e))
+    def find_ref(self):
+        if self.busy or self.writer is not None:return
+        rows=self.library.find(self.work.get(),self.char.get().strip())
+        if not rows:messagebox.showinfo('字库','没有对应帖本及目标字的参考');return
+        win=tk.Toplevel(self.root);win.title('选择同字参考');box=tk.Listbox(win,width=65);box.pack(fill='both',expand=True)
+        for rid,source in rows:box.insert('end',source+' | '+rid[:8])
+        def choose():
+            if not box.curselection() or self.busy or self.writer is not None:return
+            try:
+                self.reference,source=self.library.load(rows[box.curselection()[0]][0]);self.reference_meta={};self.source.set(source);self.show(self.refview,resize(self.reference,240));win.destroy()
+            except Exception as e:messagebox.showerror('字库',str(e))
+        ttk.Button(win,text='使用选中参考',command=choose).pack()
+    def open_history(self):
+        character = self.char.get().strip()
+        if len(character) != 1:
+            messagebox.showinfo('同字历史','请先填写一个目标字')
+            return
+        rows = practice_history(DATA, self.work.get(), character)
+        if not rows:
+            messagebox.showinfo('同字历史','当前帖本和目标字暂无报告')
+            return
+        window = tk.Toplevel(self.root)
+        window.title('同字练习历史')
+        filter_bar = ttk.Frame(window, padding=6)
+        filter_bar.pack(fill='x')
+        ttk.Label(filter_bar, text='练习日期（YYYY-MM-DD，留空查看全部）').pack(side='left')
+        date_value = tk.StringVar()
+        ttk.Entry(filter_bar, textvariable=date_value, width=14).pack(side='left', padx=4)
+        entries = tk.Listbox(window, width=82, selectmode='extended')
+        entries.pack(fill='both', expand=True)
+        all_rows = rows
+
+        def refresh():
+            nonlocal rows
+            query = date_value.get().strip()
+            try:
+                if query:
+                    query = date.fromisoformat(query).isoformat()
+            except ValueError:
+                messagebox.showinfo('练习日期','请按 YYYY-MM-DD 输入日期。',parent=window)
+                return
+            rows = [row for row in all_rows if not query or
+                    row[0][:10] == query or row[0][:8] == query.replace('-', '')]
+            entries.delete(0,'end')
+            for created, _, report in rows:
+                entries.insert('end', f"{created}  {report['status']}  {report.get('reference_source','')}")
+
+        ttk.Button(filter_bar, text='筛选', command=refresh).pack(side='left')
+        refresh()
+        def open_selected():
+            selected = entries.curselection()
+            if selected:
+                os.startfile(rows[selected[0]][1])
+        def compare_selected():
+            selected = entries.curselection()
+            if len(selected) != 2:
+                messagebox.showinfo('比较', '按 Ctrl 选择两次临写。', parent=window)
+                return
+            newer, older = (rows[index][2] for index in selected)
+            changes = compare_reports(older, newer)
+            if not changes:
+                messagebox.showinfo('比较','两次临写需使用相同原帖裁图与算法版本。',parent=window)
+                return
+            rows_text = '\n'.join(f'{label} {value:+.4f}' for label,value in changes.items())
+            messagebox.showinfo('测量变化','新一次减去旧一次的字形测量值。\n'+rows_text,parent=window)
+
+        def view_report():
+            selected = entries.curselection()
+            if len(selected) != 1:
+                messagebox.showinfo('复盘','请选择一条练习记录。',parent=window)
+                return
+            _, folder, report = rows[selected[0]]
+            self.view_practice(window, folder, report)
+
+        ttk.Button(window, text='查看点评、叠图和反馈', command=view_report).pack()
+        ttk.Button(window, text='打开选中的报告目录', command=open_selected).pack()
+        ttk.Button(window, text='比较两次同字临写', command=compare_selected).pack()
+
+        def save_feedback(role):
+            selected = entries.curselection()
+            if len(selected) != 1:
+                messagebox.showinfo('反馈','请选中一条练习报告。',parent=window)
+                return
+            note = simpledialog.askstring('反馈','填写有用之处、需要纠正的地方或老师建议',parent=window)
+            if not note or not note.strip():
+                return
+            try:
+                add_feedback(DATA, rows[selected[0]][1], role, note)
+            except (OSError, ValueError, sqlite3.Error) as error:
+                messagebox.showerror('反馈',str(error),parent=window)
+                return
+            self.status.set('反馈已单独保存，原点评保留。')
+
+        ttk.Button(window, text='添加自评', command=lambda:save_feedback('learner')).pack()
+        ttk.Button(window, text='添加老师反馈', command=lambda:save_feedback('teacher')).pack()
+
+    def view_practice(self, parent, folder, report):
+        window = tk.Toplevel(parent)
+        window.title(f"{report['work']} · {report['character']} · 练习复盘")
+        panel = ttk.Frame(window, padding=10)
+        panel.pack(fill='both', expand=True)
+        for index, (filename, caption) in enumerate((
+            ('final.jpg','习作'), ('reference.jpg','原帖'), ('overlay.jpg','等比叠图')
+        )):
+            cell = ttk.Frame(panel)
+            cell.grid(row=0, column=index, padx=6, sticky='n')
+            ttk.Label(cell, text=caption).pack()
+            thumbnail = ttk.Label(cell, text='无图片')
+            thumbnail.pack()
+            path = folder / filename
+            original = folder / 'reference-original.jpg'
+            if filename == 'reference.jpg' and original.is_file():
+                path = original
+            if path.is_file() and path.resolve().is_relative_to(folder.resolve()):
+                try:
+                    self.show(thumbnail, resize(read_image(path), 185))
+                except (ValueError, OSError, cv2.error):
+                    thumbnail.configure(text='无法读取')
+        text_frame = ttk.Frame(window, padding=10)
+        text_frame.pack(fill='both', expand=True)
+        scrollbar = ttk.Scrollbar(text_frame)
+        scrollbar.pack(side='right', fill='y')
+        text = tk.Text(text_frame, width=65, height=15, wrap='word', yscrollcommand=scrollbar.set)
+        scrollbar.configure(command=text.yview)
+        text.pack(side='left', fill='both', expand=True)
+        self.render_report(text, report)
+        try:
+            feedback = list_feedback(DATA, folder)
+        except (OSError, ValueError, sqlite3.Error):
+            feedback = []
+        if feedback:
+            text.insert('end','\n\n人工反馈\n')
+            for role, note, created in feedback:
+                label = '老师' if role == 'teacher' else '自评'
+                text.insert('end',f'{label} · {created[:10]}\n{note}\n\n')
+        text.configure(state='disabled')
+        video = folder.parent.parent / 'practice.avi' if folder.parent.name == 'attempts' else folder / 'practice.avi'
+        if video.is_file() and video.resolve().is_relative_to(DATA.resolve()):
+            ttk.Button(window, text='回放录像', command=lambda:os.startfile(video)).pack(pady=8)
+        return window
+
+    def open_folder(self):
+        import os
+        if self.folder and self.folder.exists():os.startfile(self.folder)
+    def show(self,label,img):
+        photo=ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(img,cv2.COLOR_BGR2RGB)));label.configure(image=photo,text='');label.image=photo
+    def show_study_image(self,label,img,limit):
+        height,width = img.shape[:2]
+        scale = limit / max(height,width)
+        if scale > 1:
+            adjusted = cv2.resize(img,(round(width*scale),round(height*scale)),interpolation=cv2.INTER_CUBIC)
+        else:
+            adjusted = resize(img,limit)
+        self.show(label,adjusted)
+
+    def choose_numbered_glyph(self):
+        if self.writer is not None or self.busy:
+            return
+        self.stop_auto()
+        try:
+            entries = read_numbered_entries(self.library)
+        except (OSError, ValueError) as error:
+            messagebox.showerror('选拓本字', str(error), parent=self.root)
+            return
+        self.numbered_entries = {entry['number']: entry for entry in entries}
+        open_numbered_picker(self.root,self.library,self.use_numbered_glyph,entries=entries)
+
+    def use_numbered_glyph(self, entry, reference, original, source):
+        self.live_tracker.reset()
+        self.live_result = self.live_pending = None
+        self.live_preview_count = None
+        self.live_display_ahead = False
+        self.work.set(entry['work'])
+        self.char.set(entry['character'] or '')
+        self.source.set(f"#{entry['number']:04d} · {source}")
+        self.reference = reference
+        self.reference_meta = {}
+        self.numbered_reference = reference
+        self.numbered_entry = entry
+        self.numbered_target = (entry['work'],self.char.get(),self.source.get())
+        self.show_study_image(self.refview, original, 245)
+        self.reference_caption.set(f"故宫本 #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}")
+        self.auto_list.delete(0,'end')
+        self.auto_items = []
+        self.current_report = None
+        for widget,text in ((self.finalview,'等待本字习作'),(self.overlayview,'等待本字对照')):
+            widget.configure(image='',text=text)
+            widget.image = None
+        self.output.delete('1.0','end')
+        message = ('已选定原字。可以框选书写区，然后识字或录像。' if reference is not None
+                   else '此字位尚不可评分，仍可查看原拓或继续切换。')
+        self.status.set(message)
+        self.output.insert('end',message)
+        if reference is not None and self.model.get() != 'qwen4:35b-a3b':
+            self.arm_live()
+            self.output.delete('1.0','end')
+            self.output.insert('end','已开始跟踪新笔迹；停笔并移开手后自动截取。\n写完整页后，可点「识字并对照」逐字点评。')
+        elif self.live_enabled:
+            self.stop_auto()
+            self.status.set(message)
+        number = entry['number']
+        for button,neighbor in ((self.previous_reference_button,number-1),(self.next_reference_button,number+1)):
+            button.configure(state='normal' if neighbor in self.numbered_entries else 'disabled')
+        self.reset_reference_timer()
+
+    def active_numbered_entry(self):
+        if (self.numbered_entry is not None and self.reference is self.numbered_reference
+                and (self.work.get(),self.char.get().strip(),self.source.get()) == self.numbered_target):
+            return self.numbered_entry
+        return None
+
+    def selected_numbered_entry(self):
+        entry = self.active_numbered_entry()
+        return entry if entry and entry['ref_id'] else None
+
+    def step_reference(self, direction):
+        if self.busy or self.writer is not None or self.root.grab_current() is not None:
+            self.status.set('请在当前录像、点评或弹窗结束后换字。')
+            return
+        if self.numbered_entry is None:
+            return
+        entry = self.numbered_entries.get(self.numbered_entry['number']+direction)
+        if entry is None:
+            self.reference_interval.set('关闭')
+            self.reset_reference_timer()
+            self.status.set('已到拓本首字或末字。')
+            return
+        try:
+            if entry['ref_id']:
+                reference, original, source = load_glyph(self.library,entry)
+            else:
+                reference = None
+                original = read_image(self.library.root/entry['preview'])
+                source = f"故宫本 · 册页 {entry['page']} · {entry['position']}"
+        except (OSError, ValueError, cv2.error) as error:
+            self.reference_interval.set('关闭')
+            self.reset_reference_timer()
+            self.status.set(f'无法打开拓本字位：{error}')
+            return
+        if not self.live_enabled:
+            self.stop_auto()
+        self.use_numbered_glyph(entry,reference,original,source)
+
+    def reset_reference_timer(self):
+        setting = self.reference_interval.get()
+        seconds = int(setting.split()[0]) if setting != '关闭' else 0
+        self.reference_timer.reset(seconds,time.monotonic())
+        self.reference_countdown.set('')
+
+    def update_reference_timer(self):
+        if self.reference_interval.get() == '关闭' or self.active_numbered_entry() is None:
+            if self.reference_countdown.get():
+                self.reference_countdown.set('')
+            return
+        paused = (self.busy or self.writer is not None or self.root.grab_current() is not None
+                  or (self.live_enabled and self.live_tracker.writing))
+        remaining = self.reference_timer.update(time.monotonic(),paused)
+        if not paused and remaining <= 0:
+            self.step_reference(1)
+            return
+        time_left = f'{math.ceil(remaining)} 秒' if not paused else '已暂停'
+        if time_left != self.reference_countdown.get():
+            self.reference_countdown.set(time_left)
+
+    def stop_and_analyze(self):
+        if self.writer is None:
+            self.status.set('请先框选书写区并点击「录制书写」。')
+            return
+        self.stop()
+        if self.final is not None:
+            self.analyze()
+
+    def freeze_capture_target(self):
+        character = self.char.get().strip()
+        entry = self.active_numbered_entry()
+        if entry is not None and not entry['ref_id']:
+            raise ValueError('此字位尚不可评分，请切换到可临摹字位。')
+        if len(character) != 1:
+            raise ValueError('请先填写一个目标字')
+        if self.reference is not None and self.reference is getattr(self,'numbered_reference',None):
+            if (self.work.get(),character,self.source.get()) != self.numbered_target:
+                raise ValueError('目标与已选拓本字不一致，请重新选择拓本字。')
+        self.capture_target = {
+            'work': self.work.get(), 'character': character, 'source': self.source.get(),
+            'selected_reference': self.reference,
+            'reference': None if self.reference is None else self.reference.copy(),
+        }
+
+    def start(self):
+        if self.writer is not None or self.busy:return
+        try:
+            img=self.crop(); self.freeze_capture_target(); self.stop_auto(); self.folder=DATA/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]);self.folder.mkdir(parents=True)
+            h,w=img.shape[:2];self.video_size=(w-w%2,h-h%2)
+            self.writer=cv2.VideoWriter(str(self.folder/'practice.avi'),cv2.VideoWriter_fourcc(*'MJPG'),10,self.video_size)
+            if not self.writer.isOpened():self.writer.release();self.writer=None;raise ValueError('录像编码器无法启动')
+            self.frames=[];self.final=None;self.finalview.configure(image='',text='正在录制');self.started=time.monotonic();self.next_video=0;self.last_sample=-2;self.frame_times=[];self.status.set('正在录像（最多5分钟）；写完后移开手和笔，再点击停止。')
+        except Exception as e:messagebox.showerror('录像',str(e))
+    def stop(self):
+        if self.writer is None:return
+        self.writer.release();self.writer=None
+        (self.folder/'video_timestamps.json').write_text(json.dumps(self.frame_times),encoding='utf-8')
+        self.check_recording()
+        try:self.final=self.crop();save_image(self.folder/'final.jpg',self.final);self.show(self.finalview,resize(self.final,180));self.status.set('录像已保存。确认最终画面无手部遮挡；必要时重拍，然后开始点评。')
+        except Exception as e:messagebox.showerror('最终图',str(e))
+    def check_recording(self):
+        folder, times, size = self.folder, list(self.frame_times), self.video_size
+        def check():
+            try:
+                result = verify_recording(folder, times, size)
+                if not result['verified_first_frame_readable']:
+                    self.recording_results.put_nowait((folder, '录像无法回放，请重录。'))
+            except (OSError, cv2.error):
+                try:
+                    self.recording_results.put_nowait((folder, '无法验证录像文件。'))
+                except Full:
+                    pass
+            except Full:
+                pass
+        threading.Thread(target=check, daemon=True).start()
+
+    def retake(self):
+        if self.writer is not None or self.busy or self.folder is None:return
+        try:self.final=self.crop();save_image(self.folder/'final.jpg',self.final);self.show(self.finalview,resize(self.final,180));self.status.set('最终图已更新。')
+        except Exception as e:messagebox.showerror('重拍',str(e))
+    def tick(self):
+        try:
+            speech_error = self.speech_results.get_nowait()
+            self.speech_active=False
+            if speech_error:
+                self.status.set(speech_error)
+        except Empty:
+            pass
+        self.update_auto()
+        try:
+            self.done(self.results.get_nowait())
+        except Empty:
+            pass
+        try:
+            folder, warning = self.recording_results.get_nowait()
+            if folder == self.folder and not self.busy:
+                self.status.set(warning)
+        except Empty:
+            pass
+        if self.cap:
+            stamp,frame,error=self.cap.latest()
+            if frame is not None and stamp != self.frame_time:
+                first_frame = self.frame is None
+                self.frame_time=stamp
+                self.frame = cv2.rotate(frame,cv2.ROTATE_180) if self.rotate_preview else frame
+                if first_frame:
+                    active = getattr(self.cap, 'active_backend', None)
+                    name = next((name for name, backend in CAMERA_BACKENDS.items() if backend == active), None)
+                    if name:
+                        self.camera_source = f'{name} {self.camera_index}'
+                    height,width=self.frame.shape[:2]
+                    self.camera_status.set(f'{self.camera_source or "摄像头"} · {width} × {height} · 已取帧')
+                self.update_writing(stamp)
+                if first_frame or stamp-self.preview_time >= .1:
+                    self.preview_time = stamp
+                    display = resize(self.frame,285).copy()
+                    sx,sy = display.shape[1]/frame.shape[1],display.shape[0]/frame.shape[0]
+                    boxes = [(self.roi or self.paper_area,(0,180,0))]
+                    if self.live_result is not None:
+                        boxes.extend(((self.live_result.motion,(0,155,255)),
+                                      (self.live_result.stroke,(245,105,40))))
+                    for bounds,color in boxes:
+                        if bounds is not None:
+                            x,y,w,h = bounds
+                            cv2.rectangle(display,(round(x*sx),round(y*sy)),
+                                          (round((x+w)*sx),round((y+h)*sy)),color,2)
+                    if self.live_result is not None:
+                        path = self.live_result.trajectory
+                        if len(path) > 1:
+                            points = np.array([(round(x*sx),round(y*sy)) for x,y in path],dtype=np.int32)
+                            cv2.polylines(display,[points],False,(255,175,0),2)
+                        tip = self.live_result.brush_tip or self.live_result.tip
+                        if tip is not None:
+                            x,y,w,h = tip
+                            color = (255,175,0) if self.live_result.brush_tip else (0,215,255)
+                            cv2.circle(display,(round((x+w/2)*sx),round((y+h/2)*sy)),4,color,-1)
+                    self.show(self.preview,display)
+                if self.auto_enabled and not self.live_enabled and not self.busy and (self.roi or self.paper_area) and stamp-self.auto_sample_time >= .25:
+                    self.sample_auto(self.crop(),stamp)
+                if self.writer is not None:
+                    t=max(0,stamp-self.started);img=self.crop()
+                    if t >= self.next_video:
+                        self.writer.write(cv2.resize(img,self.video_size))
+                        self.next_video = (math.floor(t * 10) + 1) / 10
+                        self.frame_times.append(round(t,3))
+                    if t-self.last_sample>=2:self.frames.append((t,resize(img,768)));self.last_sample=t
+                    if t>=300:self.stop()
+            elif error or (self.writer is not None and self.frame_time is not None and time.monotonic()-self.frame_time>2):
+                self.frame=None
+                if self.writer is not None:
+                    self.writer.release()
+                    self.writer=None
+                    (self.folder/'video_timestamps.json').write_text(json.dumps(self.frame_times),encoding='utf-8')
+                self.preview.configure(image='', text='未收到摄像头画面')
+                self.preview.image = None
+                self.camera_status.set(
+                    f'{error or "摄像头帧超时"}。请关闭 Windows「相机」等预览，再点「连接 / 重试」。'
+                )
+                if self.cap.close():
+                    self.cap = None
+        self.update_reference_timer()
+        self.start_pending_page()
+        self.root.after(40,self.tick)
+    def analyze(self):
+        if self.busy or self.writer is not None:return
+        if self.final is None or self.folder is None:messagebox.showinfo('提示','请先完成录像或导入习作。');return
+        target = self.capture_target
+        if ((target['work'], target['character'], target['source'])
+                != (self.work.get(), self.char.get().strip(), self.source.get())
+                or target['selected_reference'] is not self.reference):
+            messagebox.showinfo('临写目标或参考已变更','请重新录像或再次导入这张习作图片。')
+            return
+        reference = target['reference']
+        selected = getattr(self,'numbered_reference',None)
+        if reference is not None and self.reference is not selected:
+            if not messagebox.askyesno('确认参考','确认参考图与当前帖本及目标字一致？'):
+                return
+        if reference is None and not messagebox.askyesno('无参考观察','未选择同字参考。继续观察习作的可见结体和布白？'):return
+        self.overlayview.configure(image='',text='生成对照中')
+        self.cancel_token=threading.Event()
+        self.busy=True
+        minutes = '3 分半' if self.model.get() == 'qwen4:35b-a3b' else '2 分钟'
+        self.status.set(f'本地模型分析中，最长等待约 {minutes}。可继续预览。')
+        args=(self.final.copy(),reference,list(self.frames),target['work'],target['character'],target['source'],self.folder/'attempts'/uuid.uuid4().hex,self.model.get())
+        self.attempt=args[-2]
+        def job():
+            try:self.results.put_nowait(evaluate(*args,cancel=self.cancel_token))
+            except Exception as e:self.results.put_nowait({'status':'ERROR','error':str(e)})
+        threading.Thread(target=job,daemon=True).start()
+    def cancel_analysis(self):
+        if self.auto_enabled or self.live_enabled or self.page_batch_active or self.pending_page is not None:
+            self.stop_auto()
+        elif self.busy and hasattr(self,'cancel_token'):
+            self.cancel_token.set()
+            self.status.set('已请求取消。等待本机模型结束当前调用，字形证据将保留。')
+
+    def render_report(self, widget, r):
+        score = r.get('match_score')
+        if score:
+            if score['value'] is None:
+                widget.insert('end',score['reason']+'\n\n')
+            else:
+                widget.insert('end',f"临帖匹配 {score['value']} / 100 · 字形测量\n")
+                widget.insert('end','　'.join(f'{name} {value}' for name,value in score['components'].items())+'\n\n')
+        result = r.get('structured')
+        if result:
+            widget.insert('end', 'AI 辅助建议 · 未经专业人工确认\n\n')
+            widget.insert('end', '目标字核对\n' + result['target_check'] + '\n\n')
+            if result['strengths']:
+                widget.insert('end', '可见优点\n' + '\n'.join(result['strengths']) + '\n\n')
+            for issue in result['issues']:
+                text = (f"{issue['location']} · {'、'.join(issue['evidence_ids'])}\n"
+                        f"{issue['observation']}\n{issue['comparison']}\n"
+                        f"建议：{issue['suggestion']}\n限制：{issue['uncertainty']}\n\n")
+                widget.insert('end', text)
+            exercise = result['next_exercise']
+            widget.insert('end', f"下一轮练习 · {exercise['focus']}\n"
+                               + '\n'.join(exercise['steps'])
+                               + f"\n检查方法：{exercise['success_check']}\n\n")
+            if result['limitations']:
+                widget.insert('end', '评价局限\n' + '\n'.join(result['limitations']) + '\n\n')
+        else:
+            widget.insert('end', (r.get('error') or r.get('validation_error') or r.get('comment') or '模型未生成可展示的点评')+'\n\n')
+        if r.get('metrics'):
+            widget.insert('end','字形测量（非审美评分）\n'
+                               + json.dumps(r['metrics'],ensure_ascii=False,indent=2))
+    def done(self,r):
+        self.current_report=r
+        self.busy=False
+        self.output.delete('1.0','end')
+        self.render_report(self.output, r)
+        comparison = self.attempt/'comparison.jpg'
+        if comparison.is_file():
+            self.show_study_image(self.overlayview,read_image(comparison),260)
+        elif (self.attempt/'overlay.jpg').exists():
+            self.show_study_image(self.overlayview,read_image(self.attempt/'overlay.jpg'),260)
+        else:
+            self.overlayview.configure(image='',text='暂无同字叠图')
+        self.status.set(f"{r['status']} · {self.folder} · 模型点评未经人工校验")
+    def close(self):
+        if self.auto_enabled or self.live_enabled or self.page_batch_active or self.pending_page is not None:
+            self.stop_auto()
+        if hasattr(self,'cancel_token'):
+            self.cancel_token.set()
+        self.advance_character.set()
+        if self.writer is not None:self.stop()
+        if self.cap:self.cap.close(timeout=0.25)
+        self.root.destroy()
+if __name__=='__main__':
+    root=tk.Tk();App(root);root.mainloop()
