@@ -61,3 +61,39 @@ class PassageMatchTests(unittest.TestCase):
             self.assertEqual(result[1]["reference_number"], 1367)
             self.assertEqual(json.loads((folder / "passage.json").read_text("utf-8"))["status"], "matched")
 
+
+
+    def test_full_page_keeps_first_confirmed_copy_in_first_seen_order(self):
+        crop = np.full((60, 60, 3), 255, np.uint8)
+        items = [(char, (i, 0, i + 60, 60), crop)
+                 for i, char in enumerate("不幸不短幸命")]
+        with TemporaryDirectory() as temporary, patch('automatic_tutor.evaluate', return_value={}):
+            root = Path(temporary)
+            source = entries(1366, "不幸短命")
+            (root / "numbered-glyphs.json").write_text(json.dumps(source), "utf-8")
+            library = Mock(root=root)
+            library.load.return_value = crop, "故宫博物院"
+            folder = root / "session"
+            result = list(assess_page(crop, "颜勤礼碑", folder, library, "local", Event(),
+                                      recognize=lambda _: items,
+                                      verify=Mock(side_effect=list("不辛不短幸命")), whole_page=True))
+            self.assertEqual([item["char"] for item in result], list("不幸短命"))
+            self.assertEqual([item["box"][0] for item in result], [0, 4, 3, 5])
+            self.assertEqual([item["reference_number"] for item in result], list(range(1366, 1370)))
+            self.assertTrue(all(item["total"] == 4 and item["detection_count"] == 6 for item in result))
+            passage = json.loads((folder / "passage.json").read_text("utf-8"))
+            self.assertEqual(len(passage["observations"]), 6)
+            self.assertEqual([item["capture_index"] for item in passage["glyphs"]], [1, 5, 4, 6])
+
+    def test_full_page_without_numbered_index_keeps_unconfirmed_first_crop(self):
+        crop = np.full((60, 60, 3), 255, np.uint8)
+        items = [("幸", (i, 0, i + 60, 60), crop) for i in range(2)]
+        with TemporaryDirectory() as temporary, patch('automatic_tutor.evaluate', return_value={}):
+            root = Path(temporary)
+            library = Mock(root=root)
+            result = list(assess_page(crop, "颜勤礼碑", root / "session", library, "local", Event(),
+                                      recognize=lambda _: items, verify=lambda _: "辛", whole_page=True))
+            self.assertEqual(len(result), 1)
+            self.assertFalse(result[0]["confirmed"])
+            self.assertEqual(result[0]["box"][0], 0)
+            library.find.assert_not_called()

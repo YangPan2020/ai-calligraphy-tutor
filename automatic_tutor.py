@@ -246,25 +246,47 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
     def read_character(crop):
         return verify(crop) if verify else verify_character(crop,model,cancel=cancel)
 
-    passage_entries = load_passage_entries(library.root, work) if whole_page and selection is None else []
-    passage_status, matched = None, {}
+    passage_entries = []
+    matched = {}
     confirmed_readings = []
-    if passage_entries:
+    detection_count = len(items)
+    if whole_page:
         for position, (_, _, crop) in enumerate(items, 1):
             if cancel.is_set():
                 return
             if review_progress is not None:
-                review_progress(position, len(items))
+                review_progress(position, detection_count)
             confirmed_readings.append(read_character(crop))
         if cancel.is_set():
             return
-        passage_status, matched = align_passage(
-            [char if char == reading else None
-             for (char, _, _), reading in zip(items, confirmed_readings)],
-            passage_entries,
-        )
-        passage = {"status": passage_status, "glyphs": [
-            {"candidate": char, "reading": reading,
+
+        # Keep the order of first sightings. A later confirmed copy can replace
+        # the first crop when its reading disagrees, without moving that character.
+        first_positions = {}
+        selected_positions = {}
+        for position, ((char, _, _), reading) in enumerate(zip(items, confirmed_readings)):
+            first_positions.setdefault(char, position)
+            if char == reading:
+                selected_positions.setdefault(char, position)
+        selected = [selected_positions.get(char, first) for char, first in first_positions.items()]
+        observations = [
+            {"candidate": char, "reading": reading, "box": list(box)}
+            for (char, box, _), reading in zip(items, confirmed_readings)
+        ]
+        items = [items[position] for position in selected]
+        confirmed_readings = [confirmed_readings[position] for position in selected]
+
+        if selection is None:
+            passage_entries = load_passage_entries(library.root, work)
+        passage_status = "no_index"
+        if passage_entries:
+            passage_status, matched = align_passage(
+                [char if char == reading else None
+                 for (char, _, _), reading in zip(items, confirmed_readings)],
+                passage_entries,
+            )
+        passage = {"status": passage_status, "observations": observations, "glyphs": [
+            {"candidate": char, "reading": reading, "capture_index": selected[position] + 1,
              "number": matched.get(position, {}).get("number"),
              "ref_id": matched.get(position, {}).get("ref_id")}
             for position, ((char, _, _), reading) in enumerate(zip(items, confirmed_readings))
@@ -274,7 +296,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
     for index,(char,box,crop) in enumerate(items,1):
         if cancel.is_set():
             break
-        confirmed = confirmed_readings[index - 1] if passage_entries else read_character(crop)
+        confirmed = confirmed_readings[index - 1] if whole_page else read_character(crop)
         if cancel.is_set():
             break
         rid = None
@@ -311,7 +333,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         item = {"char":char,"box":box,"has_reference":reference is not None,
                 "folder":attempt,"confirmed":confirmed == char,"detected":confirmed,
                 "index":index,"total":len(items),"pinned":selection is not None,
-                "reference_resolution":resolution,
+                "reference_resolution":resolution, "detection_count":detection_count,
                 "reference_number":entry["number"] if entry is not None else None}
         if tracking is not None and selection is not None and confirmed != char:
             attempt.mkdir(parents=True,exist_ok=True)

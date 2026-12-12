@@ -19,6 +19,8 @@ from PIL import Image, ImageTk
 from profiles import PROFILES
 from engine import OLLAMA_MODELS, WORKS, read_image, resize, evaluate, save_image
 from library import Library
+from ui_theme import (BLUE, INK, JADE, LINE, MOUNT, PAPER, UI_FONT, ImageView,
+                      add_masthead, apply_theme, image_surface, register_desktop_app, style_report)
 from vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL
 
 DATA=Path(__file__).resolve().parent/'data'/'sessions'
@@ -39,13 +41,16 @@ class App:
         self.live_display_ahead = False
         self.pending_page = None
         self.page_batch_active = False
-        self.library=Library(DATA.parent/'references');self.root=root; root.title('AI 书法导师'); root.geometry('1180x820'); root.minsize(960,700)
+        self.library=Library(DATA.parent/'references');self.root=root; root.title('AI 书法导师'); root.geometry('1180x840'); root.minsize(960,710)
+        apply_theme(root)
+        self.masthead = add_masthead(root)
         self.cap=None; self.frame_time=None; self.results=Queue(maxsize=1); self.recording_results=Queue(maxsize=8); self.frame=None; self.roi=None; self.writer=None; self.folder=None; self.frames=[]; self.final=None; self.reference=None; self.reference_meta={}; self.busy=False
         backend = os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE)
         default_model = DEFAULT_MODEL if backend == DEFAULT_ENGINE else 'local'
         self.cam=tk.StringVar(value='0'); self.work=tk.StringVar(value='颜勤礼碑' if '颜勤礼碑' in WORKS else WORKS[0]); self.char=tk.StringVar(); self.source=tk.StringVar(); self.model=tk.StringVar(value=os.getenv('CALLIGRAPHY_MODEL', default_model)); self.status=tk.StringVar(value='摄像头未开启；录像仅在点击开始后保存。')
-        bar=ttk.Frame(root,padding=8);bar.pack(fill='x')
-        for label,var,width in [('摄像头编号',self.cam,4),('目标字',self.char,5),('参考来源/页码',self.source,24)]:
+        bar = ttk.Frame(root, padding=(12, 5))
+        bar.pack(fill='x', padx=16)
+        for label,var,width in [('摄像头编号',self.cam,4),('目标字',self.char,5),('参考来源/页码',self.source,19)]:
             ttk.Label(bar,text=label).pack(side='left');ttk.Entry(bar,textvariable=var,width=width).pack(side='left',padx=4)
         ttk.Label(bar,text='模型').pack(side='left')
         if backend == 'ollama':
@@ -55,19 +60,22 @@ class App:
         self.backend=tk.StringVar(value='自动')
         ttk.Combobox(bar,textvariable=self.backend,values=('自动',*CAMERA_BACKENDS),state='readonly',width=7).pack(side='left')
         ttk.Combobox(bar,textvariable=self.work,values=WORKS,state='readonly',width=14).pack(side='left')
-        toolbar = ttk.Frame(root,padding=(10,4))
-        toolbar.pack(fill='x')
-        self.live_button = ttk.Button(toolbar,text='开启实时临写',command=self.toggle_live)
-        self.live_button.pack(side='left',padx=(0,6))
+        toolbar = ttk.Frame(root, padding=(12, 5, 12, 9))
+        toolbar.pack(fill='x', padx=16)
+        ttk.Button(toolbar, text='选拓本字', command=self.choose_numbered_glyph).pack(side='left', padx=(0, 7))
+        self.live_button = ttk.Button(toolbar, text='开启实时临写', command=self.toggle_live,
+                                      style='Live.TButton')
+        self.live_button.pack(side='left', padx=(0, 6))
+        ttk.Button(toolbar, text='识字并对照', command=self.capture_page,
+                   style='Primary.TButton').pack(side='left', padx=(0, 9))
         for label, action in (
-            ('停止点评',self.stop_auto),
-            ('选拓本字',self.choose_numbered_glyph), ('框选书写区',self.select_roi),
-            ('识字并对照',self.capture_page),
-            ('录制书写',self.start), ('结束并点评',self.stop_and_analyze),
+            ('框选书写区', self.select_roi), ('停止点评', self.stop_auto),
+            ('录制书写', self.start), ('结束并点评', self.stop_and_analyze),
         ):
-            ttk.Button(toolbar,text=label,command=action).pack(side='left',padx=(0,6))
+            ttk.Button(toolbar, text=label, command=action).pack(side='left', padx=(0, 6))
         more = ttk.Menubutton(toolbar,text='手动工具')
-        menu = tk.Menu(more,tearoff=False)
+        menu = tk.Menu(more, tearoff=False, background=PAPER, foreground=INK,
+                       activebackground=JADE, activeforeground='white')
         for label, action in (
             ('整页自动识别',self.start_auto), ('恢复自动纸区',self.reset_writing_area),
             ('同字历史',self.open_history),
@@ -82,15 +90,16 @@ class App:
             menu.add_command(label=label,command=action)
         more.configure(menu=menu)
         more.pack(side='left')
-        ttk.Label(root,textvariable=self.status,wraplength=1050,padding=(10,4)).pack(fill='x')
-        pane=ttk.Panedwindow(root,orient='horizontal')
-        pane.pack(fill='both',expand=True,padx=10,pady=(0,10))
-        left=ttk.Frame(pane,padding=(0,0,8,0))
-        right=ttk.Frame(pane)
-        pane.add(left,weight=1)
-        pane.add(right,weight=3)
-        self.camera_status = tk.StringVar(value='摄像头未开启')
-        self.camera_source = ''
+        status_line = ttk.Label(root, textvariable=self.status, padding=(3, 6), style='Status.TLabel')
+        status_line.pack(fill='x', padx=16)
+        status_line.bind('<Configure>', lambda event: status_line.configure(wraplength=event.width - 8))
+        pane = ttk.Panedwindow(root, orient='horizontal')
+        pane.pack(fill='both', expand=True, padx=16, pady=(0, 14))
+        left = ttk.Frame(pane, style='Desk.TFrame')
+        right = ttk.Frame(pane, style='Desk.TFrame')
+        pane.add(left, weight=1)
+        pane.add(right, weight=3)
+        pane.bind('<Map>', lambda _: pane.sashpos(0, max(305, round(pane.winfo_width() * .29))))
         self.auto_enabled = False
         self.auto_cancel = None
         self.advance_character = threading.Event()
@@ -105,14 +114,17 @@ class App:
         self.rotate_preview = os.getenv('CALLIGRAPHY_ROTATE_CAMERA') == '1'
         self.rotation = tk.BooleanVar(value=self.rotate_preview)
         left.columnconfigure(0,weight=1)
-        left.rowconfigure(0,weight=2,minsize=270)
-        left.rowconfigure(1,weight=1,minsize=230)
-        reference_panel = ttk.LabelFrame(left,text='原帖样字',padding=9)
+        left.rowconfigure(0, weight=5, minsize=214)
+        left.rowconfigure(1, weight=4, minsize=202)
+        reference_panel = ttk.LabelFrame(left, text='原帖样字', padding=11, style='Card.TLabelframe')
         reference_panel.grid(row=0,column=0,sticky='nsew',pady=(0,8))
-        self.refview=ttk.Label(reference_panel,text='匹配到同字后显示原帖样字',anchor='center')
-        self.refview.pack(fill='both',expand=True)
+        reference_image, self.refview = image_surface(reference_panel, '等待匹配原帖样字')
+        reference_image.pack(fill='both', expand=True)
         self.reference_caption=tk.StringVar(value='')
-        ttk.Label(reference_panel,textvariable=self.reference_caption,wraplength=270,justify='center').pack(fill='x')
+        reference_caption = ttk.Label(reference_panel, textvariable=self.reference_caption, justify='center',
+                                      anchor='center', style='Muted.TLabel')
+        reference_caption.pack(fill='x', pady=(4, 0))
+        reference_caption.bind('<Configure>', lambda event: reference_caption.configure(wraplength=event.width))
         self.numbered_entries = {}
         self.numbered_entry = None
         self.reference_timer = ReferenceTimer()
@@ -120,68 +132,83 @@ class App:
         self.reference_countdown = tk.StringVar()
         navigation = ttk.Frame(reference_panel)
         navigation.pack(fill='x',pady=(5,0))
-        self.previous_reference_button = ttk.Button(navigation,text='上一字',width=8,state='disabled',
+        self.previous_reference_button = ttk.Button(navigation,text='上一字',width=5,state='disabled',
                                                     command=lambda: self.step_reference(-1))
         self.previous_reference_button.pack(side='left')
-        self.next_reference_button = ttk.Button(navigation,text='下一字',width=8,state='disabled',
+        self.next_reference_button = ttk.Button(navigation,text='下一字',width=5,state='disabled',
                                                 command=lambda: self.step_reference(1))
         self.next_reference_button.pack(side='left',padx=(4,0))
-        timing = ttk.Frame(reference_panel)
-        timing.pack(fill='x',pady=(4,0))
-        ttk.Label(timing,text='自动换字').pack(side='left')
-        interval = ttk.Combobox(timing,textvariable=self.reference_interval,state='readonly',width=8,
+        ttk.Label(navigation, text='自动换字', style='Muted.TLabel').pack(side='left', padx=(9, 3))
+        interval = ttk.Combobox(navigation,textvariable=self.reference_interval,state='readonly',width=6,
                                 values=('关闭',*(f'{sec} 秒' for sec in REFERENCE_INTERVALS)))
-        interval.pack(side='left',padx=4)
+        interval.pack(side='left')
         interval.bind('<<ComboboxSelected>>',lambda _: self.reset_reference_timer())
-        ttk.Label(timing,textvariable=self.reference_countdown).pack(side='left')
+        countdown = ttk.Label(reference_panel, textvariable=self.reference_countdown, style='Muted.TLabel')
+        def show_countdown(*_):
+            if self.reference_countdown.get():
+                countdown.pack(anchor='e', after=navigation)
+            else:
+                countdown.pack_forget()
+        self.reference_countdown.trace_add('write', show_countdown)
 
-        camera_panel=ttk.LabelFrame(left,text='摄像头取景',padding=9)
+        camera_panel = ttk.LabelFrame(left, text='摄像头取景', padding=11, style='Card.TLabelframe')
         camera_panel.grid(row=1,column=0,sticky='nsew')
         camera_controls=ttk.Frame(camera_panel)
         camera_controls.pack(fill='x')
         ttk.Checkbutton(camera_controls,text='旋转 180°',variable=self.rotation,command=self.change_rotation).pack(side='left')
-        ttk.Button(camera_controls,text='关闭',command=self.close_camera).pack(side='right')
-        ttk.Button(camera_controls,text='连接 / 重试',command=self.open_cam).pack(side='right',padx=(0,5))
-        ttk.Label(camera_panel,textvariable=self.camera_status,wraplength=275).pack(fill='x',pady=(3,0))
-        self.tracking_status = tk.StringVar(value='默认识别纸张区域')
-        ttk.Label(camera_panel,textvariable=self.tracking_status,wraplength=275).pack(fill='x')
-        self.preview=ttk.Label(camera_panel,text='摄像头开启后显示取景',anchor='center')
-        self.preview.pack(fill='both',expand=True)
+        ttk.Button(camera_controls,text='关闭',width=5,command=self.close_camera).pack(side='right')
+        ttk.Button(camera_controls,text='连接 / 重试',width=9,command=self.open_cam).pack(side='right',padx=(0,5))
+        camera_image, self.preview = image_surface(camera_panel, '连接摄像头后显示取景')
+        camera_image.pack(fill='both', expand=True, pady=(5, 0))
 
-        right.columnconfigure(0,weight=1)
-        right.rowconfigure(0,weight=3,minsize=300)
-        right.rowconfigure(1,weight=2,minsize=230)
-        practice_panel=ttk.LabelFrame(right,text='当前字迹 / 习作',padding=9)
-        practice_panel.grid(row=0,column=0,sticky='nsew',pady=(0,8))
-        picture_row=ttk.Frame(practice_panel)
-        picture_row.pack(fill='both',expand=True)
-        self.finalview=ttk.Label(picture_row,text='把习作放进画面，停笔后自动截取',anchor='center')
-        self.finalview.pack(side='left',fill='both',expand=True)
-        overlay_panel=ttk.LabelFrame(picture_row,text='同字叠图 · 原帖灰黑 / 习作蓝',padding=6)
-        overlay_panel.pack(side='right',fill='both',expand=True,padx=(8,0))
-        self.overlayview=ttk.Label(overlay_panel,text='等待同字对照',anchor='center',width=18)
-        self.overlayview.pack(fill='both',expand=True)
+        right.columnconfigure(0, weight=1)
+        right.rowconfigure(0, weight=5, minsize=216)
+        right.rowconfigure(1, weight=4, minsize=216)
+        pictures = ttk.Frame(right, style='Desk.TFrame')
+        pictures.grid(row=0, column=0, sticky='nsew', pady=(0, 8))
+        pictures.columnconfigure((0, 1), uniform='comparison', weight=1)
+        pictures.rowconfigure(0, weight=1)
 
-        review_panel=ttk.LabelFrame(right,text='点评、问题与改进',padding=9)
-        review_panel.grid(row=1,column=0,sticky='nsew')
+        practice_panel = ttk.LabelFrame(pictures, text='习作', padding=11, style='Card.TLabelframe')
+        practice_panel.grid(row=0, column=0, sticky='nsew', padx=(0, 4))
+        practice_image, self.finalview = image_surface(practice_panel, '放好习作，停笔后自动截取')
+        practice_image.pack(fill='both', expand=True)
+
+        overlay_panel = ttk.LabelFrame(pictures, padding=11, style='Card.TLabelframe')
+        overlay_panel.grid(row=0, column=1, sticky='nsew', padx=(4, 0))
+        legend = ttk.Frame(overlay_panel)
+        ttk.Label(legend, text='同字叠图', font=(UI_FONT, 10, 'bold')).pack(side='left', padx=(0, 12))
+        ttk.Label(legend, text='■ 原帖', foreground=INK, style='Muted.TLabel').pack(side='left', padx=(0, 8))
+        ttk.Label(legend, text='■ 习作', foreground=BLUE, style='Muted.TLabel').pack(side='left')
+        overlay_panel.configure(labelwidget=legend)
+        overlay_image, self.overlayview = image_surface(overlay_panel, '等待同字对照')
+        overlay_image.pack(fill='both', expand=True)
+
+        review_panel = ttk.LabelFrame(right, text='点评与复练建议', padding=11, style='Card.TLabelframe')
+        review_panel.grid(row=1, column=0, sticky='nsew')
         review_panel.columnconfigure(1,weight=1)
         review_panel.rowconfigure(0,weight=1)
         results_panel=ttk.Frame(review_panel)
         results_panel.grid(row=0,column=0,sticky='ns',padx=(0,8))
-        ttk.Label(results_panel,text='本轮识字').pack(anchor='w')
+        ttk.Label(results_panel,text='本轮识字',font=(UI_FONT, 10, 'bold')).pack(anchor='w')
         self.next_button=ttk.Button(results_panel,text='下一字',command=self.next_character,state='disabled')
         self.next_button.pack(fill='x',pady=(3,0))
         ttk.Checkbutton(results_panel,text='自动朗读',variable=self.speech_requested).pack(anchor='w')
         ttk.Button(results_panel,text='朗读点评',command=self.speak_selected).pack(fill='x')
-        self.auto_list=tk.Listbox(results_panel,height=5,width=23,exportselection=False)
+        self.auto_list = tk.Listbox(results_panel, height=4, width=21, exportselection=False,
+                                    background=MOUNT, foreground=INK, selectbackground=JADE,
+                                    selectforeground='white', relief='flat', borderwidth=0,
+                                    highlightthickness=1, highlightbackground=LINE,
+                                    highlightcolor=JADE, activestyle='none', font=(UI_FONT, 10))
+        ttk.Button(results_panel,text='打开完整对照',command=self.open_auto_result).pack(side='bottom',fill='x')
         self.auto_list.pack(fill='both',expand=True,pady=(4,4))
-        ttk.Button(results_panel,text='打开完整对照',command=self.open_auto_result).pack(fill='x')
-        note_panel=ttk.Frame(review_panel)
-        note_panel.grid(row=0,column=1,sticky='nsew')
+        note_panel = ttk.Frame(review_panel)
+        note_panel.grid(row=0, column=1, sticky='nsew', padx=(6, 0))
         scrollbar=ttk.Scrollbar(note_panel)
         scrollbar.pack(side='right',fill='y')
         self.output=tk.Text(note_panel,wrap='word',height=8,width=36,padx=10,pady=8,
-                            yscrollcommand=scrollbar.set,font=('Microsoft YaHei UI',11))
+                            yscrollcommand=scrollbar.set,font=(UI_FONT,11))
+        style_report(self.output)
         self.output.pack(fill='both',expand=True)
         scrollbar.configure(command=self.output.yview)
         self.output.insert('end','纸面稳定后，这里会显示所选字的点评和下一遍的改法。')
@@ -263,7 +290,6 @@ class App:
         self.stop_auto()
         self.live_enabled = True
         self.live_button.configure(text='停止实时临写')
-        self.tracking_status.set('实时临写已开启 · 正在准备')
         self.status.set('实时临写已开启。先露出纸面，看到可以书写后再落笔。')
 
     def reset_writing_area(self):
@@ -282,17 +308,15 @@ class App:
             if self.roi is None and self.writer is None and stamp-self.paper_scan_time >= .7:
                 self.paper_scan_time = stamp
                 self.paper_area = self.detect_camera_paper()
-            label = '手动书写区' if self.roi else ('已定位纸面' if self.paper_area else '寻找纸面，可手动框选书写区')
         else:
             if stamp-self.live_sample_time < .075:
                 return
             self.live_sample_time = stamp
             result = self.live_tracker.update(self.frame,stamp,self.roi)
+            if not self.busy and (self.live_result is None or result.status != self.live_result.status):
+                self.status.set(f'实时临写 · {result.status}')
             self.live_result = result
             self.paper_area = result.paper
-            segments = f' · 笔迹段 {result.count}' if result.count else ''
-            brush = ' · 笔尖候选' if result.brush_tip is not None else ''
-            label = f'实时 · {result.status}{segments}{brush}'
             preview_key = (result.count,result.glyph) if result.glyph else None
             if (preview_key is not None and result.ink_mask is not None and
                     (preview_key != self.live_preview_count or stamp-self.live_visual_time >= .10)):
@@ -318,8 +342,6 @@ class App:
                 self.live_pending = None
                 self.auto_cancel = threading.Event()
                 self.submit_auto(finished, tracking=event, capture_source=original)
-        if label != self.tracking_status.get():
-            self.tracking_status.set(label)
 
     def sample_auto(self, frame, timestamp):
         if not self.auto_enabled or self.busy or self.writer is not None or self.roi_window is not None:
@@ -447,7 +469,7 @@ class App:
                 return
             if kind == 'reading':
                 index, total = value
-                self.status.set(f"整页识字复核 {index} / {total}，复核后定位原帖段落。")
+                self.status.set(f"整页识字复核 {index} / {total}，复核后去重并定位原帖段落。")
             elif kind == 'evidence':
                 self.render_auto_item(value)
                 self.status.set(f"第 {value['index']} / {value['total']} 字「{value['char']}」，正在生成点评。")
@@ -491,8 +513,11 @@ class App:
                         self.status.set(f'已停止整页点评，已完成 {len(self.auto_items)} 字。')
                     elif not self.status.get().startswith('自动点评出错'):
                         count = len(self.auto_items)
-                        self.status.set(f'整页已处理 {count} 个字，可点击列表回看。' if count else
-                                        '整页未取得清晰的单字，请把整页铺平、移开遮挡后重试。')
+                        if count:
+                            detected = self.auto_items[0]['detection_count']
+                            self.status.set(f'检测到 {detected} 个字框，去重后处理 {count} 个字，可点击列表回看。')
+                        else:
+                            self.status.set('整页未取得清晰的单字，请把整页铺平、移开遮挡后重试。')
                 elif self.auto_enabled:
                     if self.auto_items:
                         self.status.set(f'本轮归档 {len(self.auto_items)} 字。点击「识字并对照」开始下一轮。')
@@ -541,7 +566,7 @@ class App:
 
     def render_auto_item(self, item):
         self.output.delete('1.0','end')
-        self.output.insert('end',f"识别候选：{item['char']}\n\n")
+        self.output.insert('end',f"识别候选：{item['char']}\n\n", 'report-title')
         if not item.get('confirmed', True):
             detected = item.get('detected')
             readout = f'单字复核读作「{detected}」' if detected else '单字复核未能确认字形'
@@ -580,7 +605,7 @@ class App:
             if name == 'reference.jpg' and original.is_file():
                 path = original
             if path.is_file():
-                self.show_study_image(widget,read_image(path),220 if widget is self.refview else 210 if widget is self.finalview else 260)
+                self.show_study_image(widget, read_image(path), 300)
             else:
                 widget.configure(image='',text=placeholder)
                 widget.image = None
@@ -603,10 +628,7 @@ class App:
             backend = CAMERA_BACKENDS.get(mode, cv2.CAP_DSHOW)
             fallback = cv2.CAP_MSMF if mode == '自动' else None
             self.cap = Camera(index, backend, fallback_backend=fallback)
-            self.camera_index = index
-            self.camera_source = f'{mode} {index}'
-            self.camera_status.set(f'正在打开 {self.camera_source}…')
-            self.preview.configure(image='',text='等待摄像头画面')
+            self.preview.configure(image='', text='正在连接摄像头…')
         except Exception as e:messagebox.showerror('摄像头',str(e))
     def change_rotation(self):
         if self.writer is not None or self.busy:
@@ -624,7 +646,7 @@ class App:
             self.status.set('请先停止录像，再关闭摄像头。')
             return
         if self.cap and not self.cap.close(timeout=0.25):
-            self.camera_status.set('正在释放设备，请稍后再试。')
+            self.preview.configure(image='', text='正在释放摄像头，请稍后重试。')
             return
         self.cap = None
         self.frame = None
@@ -632,7 +654,6 @@ class App:
         self.reset_writing_area()
         self.stop_auto()
         self.preview.configure(image='',text='摄像头已关闭')
-        self.camera_status.set('摄像头已关闭')
 
     def select_roi(self):
         if self.frame is None or self.writer is not None or self.busy:return
@@ -888,7 +909,9 @@ class App:
         text_frame.pack(fill='both', expand=True)
         scrollbar = ttk.Scrollbar(text_frame)
         scrollbar.pack(side='right', fill='y')
-        text = tk.Text(text_frame, width=65, height=15, wrap='word', yscrollcommand=scrollbar.set)
+        text = tk.Text(text_frame, width=65, height=15, wrap='word', padx=10, pady=8,
+                       yscrollcommand=scrollbar.set)
+        style_report(text)
         scrollbar.configure(command=text.yview)
         text.pack(side='left', fill='both', expand=True)
         self.render_report(text, report)
@@ -911,8 +934,14 @@ class App:
         import os
         if self.folder and self.folder.exists():os.startfile(self.folder)
     def show(self,label,img):
+        if isinstance(label, ImageView):
+            label.display(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)))
+            return
         photo=ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(img,cv2.COLOR_BGR2RGB)));label.configure(image=photo,text='');label.image=photo
     def show_study_image(self,label,img,limit):
+        if isinstance(label, ImageView):
+            label.display(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)), limit)
+            return
         height,width = img.shape[:2]
         scale = limit / max(height,width)
         if scale > 1:
@@ -1115,17 +1144,10 @@ class App:
                 first_frame = self.frame is None
                 self.frame_time=stamp
                 self.frame = cv2.rotate(frame,cv2.ROTATE_180) if self.rotate_preview else frame
-                if first_frame:
-                    active = getattr(self.cap, 'active_backend', None)
-                    name = next((name for name, backend in CAMERA_BACKENDS.items() if backend == active), None)
-                    if name:
-                        self.camera_source = f'{name} {self.camera_index}'
-                    height,width=self.frame.shape[:2]
-                    self.camera_status.set(f'{self.camera_source or "摄像头"} · {width} × {height} · 已取帧')
                 self.update_writing(stamp)
                 if first_frame or stamp-self.preview_time >= .1:
                     self.preview_time = stamp
-                    display = resize(self.frame,285).copy()
+                    display = resize(self.frame,320).copy()
                     sx,sy = display.shape[1]/frame.shape[1],display.shape[0]/frame.shape[0]
                     boxes = [(self.roi or self.paper_area,(0,180,0))]
                     if self.live_result is not None:
@@ -1163,10 +1185,8 @@ class App:
                     self.writer.release()
                     self.writer=None
                     (self.folder/'video_timestamps.json').write_text(json.dumps(self.frame_times),encoding='utf-8')
-                self.preview.configure(image='', text='未收到摄像头画面')
-                self.preview.image = None
-                self.camera_status.set(
-                    f'{error or "摄像头帧超时"}。请关闭 Windows「相机」等预览，再点「连接 / 重试」。'
+                self.preview.configure(
+                    image='', text=f'{error or "摄像头帧超时"}。请关闭其他相机预览后重试。'
                 )
                 if self.cap.close():
                     self.cap = None
@@ -1212,25 +1232,29 @@ class App:
             if score['value'] is None:
                 widget.insert('end',score['reason']+'\n\n')
             else:
-                widget.insert('end',f"临帖匹配 {score['value']} / 100 · 字形测量\n")
+                widget.insert('end', f"临帖匹配 {score['value']} / 100", 'report-score')
+                widget.insert('end', '  ·  字形测量\n', 'report-muted')
                 widget.insert('end','　'.join(f'{name} {value}' for name,value in score['components'].items())+'\n\n')
         result = r.get('structured')
         if result:
-            widget.insert('end', 'AI 辅助建议 · 未经专业人工确认\n\n')
-            widget.insert('end', '目标字核对\n' + result['target_check'] + '\n\n')
+            widget.insert('end', 'AI 辅助建议 · 未经专业人工确认\n\n', 'report-muted')
+            widget.insert('end', '目标字核对\n', 'report-section')
+            widget.insert('end', result['target_check'] + '\n\n')
             if result['strengths']:
-                widget.insert('end', '可见优点\n' + '\n'.join(result['strengths']) + '\n\n')
+                widget.insert('end', '可见优点\n', 'report-section')
+                widget.insert('end', '\n'.join(result['strengths']) + '\n\n')
             for issue in result['issues']:
                 text = (f"{issue['location']} · {'、'.join(issue['evidence_ids'])}\n"
                         f"{issue['observation']}\n{issue['comparison']}\n"
                         f"建议：{issue['suggestion']}\n限制：{issue['uncertainty']}\n\n")
                 widget.insert('end', text)
             exercise = result['next_exercise']
-            widget.insert('end', f"下一轮练习 · {exercise['focus']}\n"
-                               + '\n'.join(exercise['steps'])
+            widget.insert('end', f"下一轮练习 · {exercise['focus']}\n", 'report-section')
+            widget.insert('end', '\n'.join(exercise['steps'])
                                + f"\n检查方法：{exercise['success_check']}\n\n")
             if result['limitations']:
-                widget.insert('end', '评价局限\n' + '\n'.join(result['limitations']) + '\n\n')
+                widget.insert('end', '评价局限\n', 'report-section')
+                widget.insert('end', '\n'.join(result['limitations']) + '\n\n')
         else:
             widget.insert('end', (r.get('error') or r.get('validation_error') or r.get('comment') or '模型未生成可展示的点评')+'\n\n')
         if r.get('metrics'):
@@ -1259,4 +1283,7 @@ class App:
         if self.cap:self.cap.close(timeout=0.25)
         self.root.destroy()
 if __name__=='__main__':
-    root=tk.Tk();App(root);root.mainloop()
+    register_desktop_app()
+    root = tk.Tk()
+    App(root)
+    root.mainloop()

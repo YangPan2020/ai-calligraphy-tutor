@@ -91,6 +91,7 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
     if rejected:
         attempt.advance('RETAKE_REQUIRED')
         report={'status':'QUALITY_REJECTED','metrics':metrics,'work':work,'character':char,
+                'reference_source':source if reference is not None else '',
                 'error':'需要重拍或重裁：'+'、'.join(rejected)}
         (folder/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8');return report
     transforms = {}

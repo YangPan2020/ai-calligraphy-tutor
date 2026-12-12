@@ -54,6 +54,7 @@ class Tests(unittest.TestCase):
                               '颜勤礼碑', '十', '测试', folder, session=session)
             self.assertEqual(report['status'], 'QUALITY_REJECTED')
             self.assertIn('参考', report['error'])
+            self.assertEqual(report['reference_source'], '测试')
             session.post.assert_not_called()
 
     def test_qwen4_routes_through_native_vision_with_thinking_off(self):
