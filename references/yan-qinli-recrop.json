@@ -1,0 +1,9413 @@
+{
+  "schema_version": 1,
+  "work": "颜勤礼碑",
+  "page_sha256": {
+    "2": "3feff4744f27f8dd9db44e3eed3be0bf27e7cec1a6807725b52d6bec6c319326",
+    "3": "5498bddec58c86f6bd3c8b20be62bfa136f4dc82cb5ec2dc54d916a80e0abd4f",
+    "4": "e675f51c8cb80d96911af1f7f9b6e469488e1cd3f72f95e863fbc9dd5538e15d",
+    "5": "82d92f146fa8ca022bb7ec8a413d9def532d430b69b9465668c70c6dc2844694",
+    "6": "ed71946f0f7e8b86aad5f39ee5f2d931705b52178f39a7a96e6a8eab989e0ac3",
+    "7": "0b987115ced47bfd753b7aaf043214bbee04e403d2af13323f46424a96fd0d56",
+    "8": "fed0a675e65a3de6c571f9f41ac766cadb666162503ea984ecf75a22b8d6af27",
+    "9": "46f8cc15c0b647000509ce7b4fc4825c0362f41adaa463fe462be7ebb5035efa",
+    "10": "7d91d62f08282e2fbf25992d6f4a95a0a15e0dbfe67c038fac674af6ca94b58d",
+    "11": "f275797d2fcef3c4ceaa9f564eebcd2ba3cc28e45a68671270ef3bcbff6d8ef5",
+    "12": "b420d37e928cc64612984851229f68f3f991df39a55f5750cda442f0753d989e",
+    "13": "8126956b72ba43b58d6f769594858a03aa64da305036bcbeb810e1104581168e",
+    "14": "6d66f7867fba2013e75d7b3f276b51392cd8a04b00ddf459318a5870f593579d",
+    "15": "98a70347cd0a7d077bf4f3a4d1465e20246d5de866e1f2716ccac812fd968c40",
+    "16": "765305732ea934d6c1cbcca28fb779c48862e2b8de0886bf585e210694528cf0",
+    "17": "1e50b0df4262452357647f909145751d949c5dff62bc2510962828e595767af4",
+    "18": "e8eafbefd1a5db6fc8de99b98021b11ae5d7585386b66024df7a9795f745c382",
+    "19": "1926cda12951e84bbf507d35428004138241ab3aa67a2be627e60e32d9f5987c",
+    "20": "37aa9358b2d359b6adba30ba46621bbe94766122f6e5b2646d4a6128e9245336",
+    "21": "332a561e854210e11bbca44f99d7100406ed828219ddf06cd07e5ddd99c3c53e",
+    "22": "b9ea86e3303e044a01b95a82bf8eeb99b058c01b1d2fa9e6892088ac85435ec7",
+    "23": "d557ee697f133a6f80b849dcc424c9ab46ce8e01d576cdcc3fc7b4438c0d977f",
+    "24": "dee58e6230d70dd6e2bee27875bfdf35d1248d642cb53f80661555814a8a0036",
+    "25": "87f0aa6f05042edd59ac3fd709ba1dde7c05c1dfedd5347aaf3a2f2c15f780fc",
+    "26": "543c11813bc6d061842cc306accd9dbd28d483d268290a166a6a1e6788391124",
+    "27": "eb6a83ed7a1aacf5a4f06a42fbe51b36d5399c30738def1176ad1d8be3058d27",
+    "28": "dec4cb48c2a1abd8273761e81d97e07d470432eb1c9ffeb69ce3ebbd94d54608",
+    "29": "a0bb5b36c1be8ba91c841964ed5f960ed9c2ab7afa41e33c4af176a35e95d5f2",
+    "30": "ca9d6da3e44c42e4b65bd8c5c15fc10f8b9e10d1819ccdee65d6a870b8a49c23",
+    "31": "e26d8136c8e670a26b3a329883c5c39b29553cf4fa3213bb321945ce12641b20",
+    "32": "5efb348fe080abdb203675a7f527665b9c6534df2761c72c085284e225cc0c02",
+    "33": "21d796583342375808d819b3ab644040c175dd6d2220ae30a25a009a440669b9",
+    "34": "91fbad9c378a72fe041e367448067b714a099657db6ba04edeae2a060aadc3e7",
+    "35": "1b7b3811562657acef1d615667f234c9e83fc7ccc6db4c99d412c14282e666fd",
+    "36": "12550785eab68eb68199ef791b510416afc0439eb1cdc05c51db7690bd769ec5",
+    "37": "a6829d9ae305a3c2de0fa31225dc2842785804e435349f78c5ffe3d38cc502a4",
+    "38": "9769f087bd754ecaeee2ef0cddccf203b8e66a6126c2c85902ffc02cb1c76c79",
+    "39": "d5571c4e65cac182ff7cf4a77af4f84b7b5693b909a5d63487a8301c130a8990",
+    "40": "75136f490bd1f30b3b72bb835bd8f1e111c0446dd4f81c951502396328f3779e",
+    "41": "4c9a2b55f372fc317335ec3c0e4fb6d572d49804f77bef034f9122c9311d52b2",
+    "42": "353d416e5d500cc90f4b0430fed2c984c5ef4ed1a3698efac428d76b203a6ea7",
+    "43": "3f95fce37ed84402181dd2835de8e02c4477cfc5a199e62ed9f0dfa10b65bb7c",
+    "44": "248de455e51cde11b1c0f5bb47560b3c8af17b005d9754d66388f82c6dc429d7",
+    "45": "6612c7efee9aa517e07df74efb79cb595d9aaf0b35b852bc99a06adc6a53cfaf",
+    "46": "5e574c056148216c40479792d1b8bbf76dc2a45c9fd601ba22ffe78b5228ee61",
+    "47": "e78ca7eb3633e5c17e9f663b765640f44cebfb0ef6c2215a28873d3c3158f2c4",
+    "48": "17c7f3b9586c98fd16d7bb27da9fc05f97233ead01c67185fafd70abb2e96ee2",
+    "49": "fa319ed2a8b31f0259637bde35803fb2bc16573c71a25fd1023bfe07354de142",
+    "50": "508bd2bd586e594463142e379892a431604a97e7be2056545616478baa068a8b",
+    "51": "2330e39a5d2f6e4a9cc8fdbaea50b11a736736c4b7a3993c19a2a18ae54a04a3",
+    "52": "4df3f9600c2b46110ed3e971a24ae241160d252b0814390ee6e8c494a9868385",
+    "53": "12d4e526c45c6775de1da70273ffe43c4d20bf880d78e30b9daf79d26623e6c5",
+    "54": "9c3f73f086010fd74fec6535df1e82660e6ca12d55b4664cb0258a05b2235eed",
+    "55": "ccec727fc2a60129426271dce7aa2be6b8d8f82fe4ee531a77ff8e6f6b56f0e7",
+    "56": "74393be17fcb20f60f82a3be204980d18b226f9032956e368b536a5e8a1c7d52"
+  },
+  "crops": {
+    "1": {
+      "page": 2,
+      "character": "唐",
+      "bbox_xyxy": [
+        778,
+        160,
+        888,
+        281
+      ],
+      "review": "screened"
+    },
+    "4": {
+      "page": 2,
+      "character": "書",
+      "bbox_xyxy": [
+        770,
+        503,
+        878,
+        634
+      ],
+      "review": "visual"
+    },
+    "16": {
+      "page": 2,
+      "character": "上",
+      "bbox_xyxy": [
+        363,
+        156,
+        481,
+        260
+      ],
+      "review": "screened"
+    },
+    "17": {
+      "page": 2,
+      "character": "護",
+      "bbox_xyxy": [
+        365,
+        285,
+        482,
+        396
+      ],
+      "review": "screened"
+    },
+    "18": {
+      "page": 2,
+      "character": "軍",
+      "bbox_xyxy": [
+        365,
+        403,
+        482,
+        527
+      ],
+      "review": "screened"
+    },
+    "21": {
+      "page": 2,
+      "character": "神",
+      "bbox_xyxy": [
+        256,
+        162,
+        363,
+        270
+      ],
+      "review": "screened"
+    },
+    "22": {
+      "page": 2,
+      "character": "道",
+      "bbox_xyxy": [
+        249,
+        276,
+        360,
+        403
+      ],
+      "review": "screened"
+    },
+    "23": {
+      "page": 2,
+      "character": "碑",
+      "bbox_xyxy": [
+        242,
+        405,
+        362,
+        532
+      ],
+      "review": "screened"
+    },
+    "28": {
+      "page": 2,
+      "character": "孫",
+      "bbox_xyxy": [
+        143,
+        401,
+        261,
+        510
+      ],
+      "review": "screened"
+    },
+    "29": {
+      "page": 2,
+      "character": "魯",
+      "bbox_xyxy": [
+        154,
+        509,
+        243,
+        639
+      ],
+      "review": "screened"
+    },
+    "30": {
+      "page": 2,
+      "character": "郡",
+      "bbox_xyxy": [
+        143,
+        633,
+        253,
+        746
+      ],
+      "review": "screened"
+    },
+    "32": {
+      "page": 3,
+      "character": "開",
+      "bbox_xyxy": [
+        783,
+        281,
+        881,
+        406
+      ],
+      "review": "screened"
+    },
+    "33": {
+      "page": 3,
+      "character": "國",
+      "bbox_xyxy": [
+        785,
+        406,
+        879,
+        523
+      ],
+      "review": "screened"
+    },
+    "35": {
+      "page": 3,
+      "character": "真",
+      "bbox_xyxy": [
+        774,
+        631,
+        879,
+        750
+      ],
+      "review": "screened"
+    },
+    "37": {
+      "page": 3,
+      "character": "卿",
+      "bbox_xyxy": [
+        667,
+        273,
+        779,
+        391
+      ],
+      "review": "screened"
+    },
+    "38": {
+      "page": 3,
+      "character": "撰",
+      "bbox_xyxy": [
+        663,
+        395,
+        780,
+        512
+      ],
+      "review": "screened"
+    },
+    "40": {
+      "page": 3,
+      "character": "書",
+      "bbox_xyxy": [
+        668,
+        630,
+        778,
+        757
+      ],
+      "review": "screened"
+    },
+    "53": {
+      "page": 3,
+      "character": "祖",
+      "bbox_xyxy": [
+        247,
+        417,
+        362,
+        514
+      ],
+      "review": "screened"
+    },
+    "54": {
+      "page": 3,
+      "character": "諱",
+      "bbox_xyxy": [
+        257,
+        520,
+        379,
+        638
+      ],
+      "review": "screened"
+    },
+    "59": {
+      "page": 3,
+      "character": "史",
+      "bbox_xyxy": [
+        139,
+        514,
+        240,
+        621
+      ],
+      "review": "screened"
+    },
+    "61": {
+      "page": 4,
+      "character": "丞",
+      "bbox_xyxy": [
+        782,
+        173,
+        885,
+        279
+      ],
+      "review": "screened"
+    },
+    "62": {
+      "page": 4,
+      "character": "梁",
+      "bbox_xyxy": [
+        775,
+        283,
+        881,
+        402
+      ],
+      "review": "screened"
+    },
+    "66": {
+      "page": 4,
+      "character": "禪",
+      "bbox_xyxy": [
+        663,
+        162,
+        771,
+        287
+      ],
+      "review": "screened"
+    },
+    "68": {
+      "page": 4,
+      "character": "食",
+      "bbox_xyxy": [
+        679,
+        395,
+        773,
+        522
+      ],
+      "review": "screened"
+    },
+    "69": {
+      "page": 4,
+      "character": "數",
+      "bbox_xyxy": [
+        659,
+        521,
+        778,
+        638
+      ],
+      "review": "screened"
+    },
+    "72": {
+      "page": 4,
+      "character": "慟",
+      "bbox_xyxy": [
+        547,
+        275,
+        666,
+        380
+      ],
+      "review": "screened"
+    },
+    "73": {
+      "page": 4,
+      "character": "而",
+      "bbox_xyxy": [
+        558,
+        399,
+        662,
+        499
+      ],
+      "review": "screened"
+    },
+    "75": {
+      "page": 4,
+      "character": "事",
+      "bbox_xyxy": [
+        565,
+        623,
+        663,
+        751
+      ],
+      "review": "screened"
+    },
+    "78": {
+      "page": 4,
+      "character": "齊",
+      "bbox_xyxy": [
+        363,
+        384,
+        479,
+        512
+      ],
+      "review": "screened"
+    },
+    "86": {
+      "page": 4,
+      "character": "湘",
+      "bbox_xyxy": [
+        136,
+        162,
+        251,
+        265
+      ],
+      "review": "screened"
+    },
+    "87": {
+      "page": 4,
+      "character": "東",
+      "bbox_xyxy": [
+        147,
+        276,
+        247,
+        398
+      ],
+      "review": "screened"
+    },
+    "88": {
+      "page": 4,
+      "character": "王",
+      "bbox_xyxy": [
+        153,
+        402,
+        233,
+        500
+      ],
+      "review": "screened"
+    },
+    "95": {
+      "page": 5,
+      "character": "有",
+      "bbox_xyxy": [
+        787,
+        632,
+        883,
+        758
+      ],
+      "review": "screened"
+    },
+    "96": {
+      "page": 5,
+      "character": "傳",
+      "bbox_xyxy": [
+        668,
+        161,
+        784,
+        287
+      ],
+      "review": "screened"
+    },
+    "100": {
+      "page": 5,
+      "character": "推",
+      "bbox_xyxy": [
+        666,
+        639,
+        777,
+        760
+      ],
+      "review": "screened"
+    },
+    "102": {
+      "page": 5,
+      "character": "齊",
+      "bbox_xyxy": [
+        554,
+        273,
+        669,
+        405
+      ],
+      "review": "screened"
+    },
+    "103": {
+      "page": 5,
+      "character": "給",
+      "bbox_xyxy": [
+        550,
+        410,
+        668,
+        514
+      ],
+      "review": "screened"
+    },
+    "104": {
+      "page": 5,
+      "character": "事",
+      "bbox_xyxy": [
+        556,
+        514,
+        664,
+        651
+      ],
+      "review": "screened"
+    },
+    "105": {
+      "page": 5,
+      "character": "黃",
+      "bbox_xyxy": [
+        559,
+        639,
+        661,
+        758
+      ],
+      "review": "screened"
+    },
+    "106": {
+      "page": 5,
+      "character": "門",
+      "bbox_xyxy": [
+        373,
+        162,
+        470,
+        282
+      ],
+      "review": "screened"
+    },
+    "107": {
+      "page": 5,
+      "character": "侍",
+      "bbox_xyxy": [
+        364,
+        278,
+        478,
+        403
+      ],
+      "review": "screened"
+    },
+    "108": {
+      "page": 5,
+      "character": "郎",
+      "bbox_xyxy": [
+        362,
+        403,
+        477,
+        514
+      ],
+      "review": "screened"
+    },
+    "109": {
+      "page": 5,
+      "character": "隋",
+      "bbox_xyxy": [
+        367,
+        520,
+        472,
+        645
+      ],
+      "review": "screened"
+    },
+    "111": {
+      "page": 5,
+      "character": "宮",
+      "bbox_xyxy": [
+        256,
+        163,
+        355,
+        281
+      ],
+      "review": "screened"
+    },
+    "112": {
+      "page": 5,
+      "character": "學",
+      "bbox_xyxy": [
+        254,
+        274,
+        364,
+        413
+      ],
+      "review": "screened"
+    },
+    "114": {
+      "page": 5,
+      "character": "齊",
+      "bbox_xyxy": [
+        247,
+        513,
+        358,
+        642
+      ],
+      "review": "visual"
+    },
+    "116": {
+      "page": 5,
+      "character": "有",
+      "bbox_xyxy": [
+        141,
+        163,
+        241,
+        281
+      ],
+      "review": "screened"
+    },
+    "120": {
+      "page": 5,
+      "character": "南",
+      "bbox_xyxy": [
+        135,
+        635,
+        244,
+        757
+      ],
+      "review": "visual"
+    },
+    "130": {
+      "page": 6,
+      "character": "父",
+      "bbox_xyxy": [
+        654,
+        645,
+        777,
+        758
+      ],
+      "review": "screened"
+    },
+    "133": {
+      "page": 6,
+      "character": "魯",
+      "bbox_xyxy": [
+        555,
+        391,
+        652,
+        514
+      ],
+      "review": "screened"
+    },
+    "135": {
+      "page": 6,
+      "character": "學",
+      "bbox_xyxy": [
+        550,
+        628,
+        651,
+        751
+      ],
+      "review": "visual"
+    },
+    "136": {
+      "page": 6,
+      "character": "善",
+      "bbox_xyxy": [
+        362,
+        168,
+        468,
+        281
+      ],
+      "review": "screened"
+    },
+    "137": {
+      "page": 6,
+      "character": "屬",
+      "bbox_xyxy": [
+        364,
+        280,
+        468,
+        407
+      ],
+      "review": "screened"
+    },
+    "138": {
+      "page": 6,
+      "character": "文",
+      "bbox_xyxy": [
+        377,
+        406,
+        471,
+        517
+      ],
+      "review": "screened"
+    },
+    "139": {
+      "page": 6,
+      "character": "尤",
+      "bbox_xyxy": [
+        367,
+        523,
+        475,
+        628
+      ],
+      "review": "screened"
+    },
+    "141": {
+      "page": 6,
+      "character": "詁",
+      "bbox_xyxy": [
+        247,
+        167,
+        361,
+        281
+      ],
+      "review": "screened"
+    },
+    "142": {
+      "page": 6,
+      "character": "訓",
+      "bbox_xyxy": [
+        248,
+        279,
+        362,
+        394
+      ],
+      "review": "screened"
+    },
+    "144": {
+      "page": 6,
+      "character": "隋",
+      "bbox_xyxy": [
+        251,
+        506,
+        355,
+        639
+      ],
+      "review": "screened"
+    },
+    "145": {
+      "page": 6,
+      "character": "司",
+      "bbox_xyxy": [
+        265,
+        643,
+        354,
+        750
+      ],
+      "review": "screened"
+    },
+    "146": {
+      "page": 6,
+      "character": "經",
+      "bbox_xyxy": [
+        134,
+        168,
+        244,
+        266
+      ],
+      "review": "screened"
+    },
+    "147": {
+      "page": 6,
+      "character": "局",
+      "bbox_xyxy": [
+        141,
+        276,
+        244,
+        393
+      ],
+      "review": "screened"
+    },
+    "148": {
+      "page": 6,
+      "character": "校",
+      "bbox_xyxy": [
+        135,
+        391,
+        245,
+        501
+      ],
+      "review": "screened"
+    },
+    "149": {
+      "page": 6,
+      "character": "書",
+      "bbox_xyxy": [
+        150,
+        505,
+        237,
+        628
+      ],
+      "review": "screened"
+    },
+    "150": {
+      "page": 6,
+      "character": "東",
+      "bbox_xyxy": [
+        155,
+        622,
+        246,
+        752
+      ],
+      "review": "visual"
+    },
+    "151": {
+      "page": 7,
+      "character": "宮",
+      "bbox_xyxy": [
+        779,
+        157,
+        872,
+        268
+      ],
+      "review": "screened"
+    },
+    "152": {
+      "page": 7,
+      "character": "學",
+      "bbox_xyxy": [
+        770,
+        268,
+        880,
+        397
+      ],
+      "review": "screened"
+    },
+    "153": {
+      "page": 7,
+      "character": "士",
+      "bbox_xyxy": [
+        770,
+        396,
+        880,
+        519
+      ],
+      "review": "visual"
+    },
+    "154": {
+      "page": 7,
+      "character": "長",
+      "bbox_xyxy": [
+        765,
+        499,
+        885,
+        645
+      ],
+      "review": "screened"
+    },
+    "155": {
+      "page": 7,
+      "character": "寧",
+      "bbox_xyxy": [
+        776,
+        617,
+        868,
+        746
+      ],
+      "review": "visual"
+    },
+    "167": {
+      "page": 7,
+      "character": "義",
+      "bbox_xyxy": [
+        373,
+        264,
+        468,
+        397
+      ],
+      "review": "screened"
+    },
+    "170": {
+      "page": 7,
+      "character": "屈",
+      "bbox_xyxy": [
+        357,
+        628,
+        465,
+        742
+      ],
+      "review": "screened"
+    },
+    "171": {
+      "page": 7,
+      "character": "焉",
+      "bbox_xyxy": [
+        247,
+        157,
+        354,
+        275
+      ],
+      "review": "screened"
+    },
+    "175": {
+      "page": 7,
+      "character": "門",
+      "bbox_xyxy": [
+        260,
+        624,
+        350,
+        738
+      ],
+      "review": "screened"
+    },
+    "178": {
+      "page": 7,
+      "character": "集",
+      "bbox_xyxy": [
+        141,
+        383,
+        248,
+        502
+      ],
+      "review": "screened"
+    },
+    "179": {
+      "page": 7,
+      "character": "序",
+      "bbox_xyxy": [
+        139,
+        506,
+        234,
+        629
+      ],
+      "review": "screened"
+    },
+    "180": {
+      "page": 7,
+      "character": "君",
+      "bbox_xyxy": [
+        140,
+        633,
+        242,
+        734
+      ],
+      "review": "screened"
+    },
+    "182": {
+      "page": 8,
+      "character": "作",
+      "bbox_xyxy": [
+        775,
+        283,
+        885,
+        391
+      ],
+      "review": "screened"
+    },
+    "183": {
+      "page": 8,
+      "character": "後",
+      "bbox_xyxy": [
+        779,
+        396,
+        880,
+        507
+      ],
+      "review": "screened"
+    },
+    "184": {
+      "page": 8,
+      "character": "加",
+      "bbox_xyxy": [
+        775,
+        510,
+        886,
+        608
+      ],
+      "review": "screened"
+    },
+    "185": {
+      "page": 8,
+      "character": "踰",
+      "bbox_xyxy": [
+        774,
+        626,
+        882,
+        739
+      ],
+      "review": "screened"
+    },
+    "186": {
+      "page": 8,
+      "character": "岷",
+      "bbox_xyxy": [
+        663,
+        167,
+        777,
+        267
+      ],
+      "review": "screened"
+    },
+    "187": {
+      "page": 8,
+      "character": "將",
+      "bbox_xyxy": [
+        663,
+        273,
+        777,
+        379
+      ],
+      "review": "screened"
+    },
+    "188": {
+      "page": 8,
+      "character": "軍",
+      "bbox_xyxy": [
+        668,
+        393,
+        771,
+        510
+      ],
+      "review": "screened"
+    },
+    "191": {
+      "page": 8,
+      "character": "太",
+      "bbox_xyxy": [
+        558,
+        158,
+        661,
+        268
+      ],
+      "review": "screened"
+    },
+    "192": {
+      "page": 8,
+      "character": "宗",
+      "bbox_xyxy": [
+        554,
+        277,
+        650,
+        390
+      ],
+      "review": "screened"
+    },
+    "193": {
+      "page": 8,
+      "character": "為",
+      "bbox_xyxy": [
+        557,
+        394,
+        658,
+        515
+      ],
+      "review": "screened"
+    },
+    "197": {
+      "page": 8,
+      "character": "選",
+      "bbox_xyxy": [
+        368,
+        284,
+        481,
+        400
+      ],
+      "review": "screened"
+    },
+    "199": {
+      "page": 8,
+      "character": "屬",
+      "bbox_xyxy": [
+        379,
+        516,
+        476,
+        630
+      ],
+      "review": "screened"
+    },
+    "201": {
+      "page": 8,
+      "character": "記",
+      "bbox_xyxy": [
+        255,
+        162,
+        371,
+        269
+      ],
+      "review": "screened"
+    },
+    "208": {
+      "page": 8,
+      "character": "娶",
+      "bbox_xyxy": [
+        146,
+        394,
+        251,
+        512
+      ],
+      "review": "screened"
+    },
+    "209": {
+      "page": 8,
+      "character": "御",
+      "bbox_xyxy": [
+        145,
+        513,
+        253,
+        617
+      ],
+      "review": "screened"
+    },
+    "212": {
+      "page": 9,
+      "character": "大",
+      "bbox_xyxy": [
+        772,
+        296,
+        881,
+        406
+      ],
+      "review": "screened"
+    },
+    "213": {
+      "page": 9,
+      "character": "夫",
+      "bbox_xyxy": [
+        774,
+        404,
+        876,
+        523
+      ],
+      "review": "screened"
+    },
+    "214": {
+      "page": 9,
+      "character": "殷",
+      "bbox_xyxy": [
+        764,
+        515,
+        880,
+        640
+      ],
+      "review": "screened"
+    },
+    "215": {
+      "page": 9,
+      "character": "英",
+      "bbox_xyxy": [
+        764,
+        637,
+        878,
+        752
+      ],
+      "review": "screened"
+    },
+    "216": {
+      "page": 9,
+      "character": "童",
+      "bbox_xyxy": [
+        654,
+        167,
+        757,
+        285
+      ],
+      "review": "screened"
+    },
+    "218": {
+      "page": 9,
+      "character": "英",
+      "bbox_xyxy": [
+        653,
+        402,
+        761,
+        517
+      ],
+      "review": "screened"
+    },
+    "219": {
+      "page": 9,
+      "character": "童",
+      "bbox_xyxy": [
+        650,
+        518,
+        754,
+        643
+      ],
+      "review": "screened"
+    },
+    "220": {
+      "page": 9,
+      "character": "集",
+      "bbox_xyxy": [
+        653,
+        638,
+        763,
+        758
+      ],
+      "review": "screened"
+    },
+    "223": {
+      "page": 9,
+      "character": "郎",
+      "bbox_xyxy": [
+        549,
+        402,
+        649,
+        517
+      ],
+      "review": "screened"
+    },
+    "224": {
+      "page": 9,
+      "character": "是",
+      "bbox_xyxy": [
+        546,
+        518,
+        636,
+        631
+      ],
+      "review": "screened"
+    },
+    "225": {
+      "page": 9,
+      "character": "也",
+      "bbox_xyxy": [
+        539,
+        650,
+        651,
+        732
+      ],
+      "review": "screened"
+    },
+    "226": {
+      "page": 9,
+      "character": "更",
+      "bbox_xyxy": [
+        371,
+        165,
+        456,
+        262
+      ],
+      "review": "screened"
+    },
+    "227": {
+      "page": 9,
+      "character": "唱",
+      "bbox_xyxy": [
+        354,
+        278,
+        464,
+        388
+      ],
+      "review": "screened"
+    },
+    "228": {
+      "page": 9,
+      "character": "和",
+      "bbox_xyxy": [
+        348,
+        403,
+        467,
+        499
+      ],
+      "review": "screened"
+    },
+    "229": {
+      "page": 9,
+      "character": "者",
+      "bbox_xyxy": [
+        351,
+        534,
+        468,
+        647
+      ],
+      "review": "screened"
+    },
+    "231": {
+      "page": 9,
+      "character": "十",
+      "bbox_xyxy": [
+        246,
+        172,
+        349,
+        271
+      ],
+      "review": "screened"
+    },
+    "232": {
+      "page": 9,
+      "character": "餘",
+      "bbox_xyxy": [
+        244,
+        284,
+        355,
+        392
+      ],
+      "review": "screened"
+    },
+    "233": {
+      "page": 9,
+      "character": "首",
+      "bbox_xyxy": [
+        246,
+        399,
+        345,
+        514
+      ],
+      "review": "screened"
+    },
+    "234": {
+      "page": 9,
+      "character": "溫",
+      "bbox_xyxy": [
+        244,
+        523,
+        353,
+        623
+      ],
+      "review": "screened"
+    },
+    "235": {
+      "page": 9,
+      "character": "大",
+      "bbox_xyxy": [
+        243,
+        638,
+        348,
+        739
+      ],
+      "review": "screened"
+    },
+    "237": {
+      "page": 9,
+      "character": "傳",
+      "bbox_xyxy": [
+        127,
+        283,
+        245,
+        405
+      ],
+      "review": "screened"
+    },
+    "239": {
+      "page": 9,
+      "character": "初",
+      "bbox_xyxy": [
+        132,
+        509,
+        243,
+        622
+      ],
+      "review": "screened"
+    },
+    "245": {
+      "page": 10,
+      "character": "雅",
+      "bbox_xyxy": [
+        771,
+        638,
+        876,
+        748
+      ],
+      "review": "screened"
+    },
+    "246": {
+      "page": 10,
+      "character": "俱",
+      "bbox_xyxy": [
+        659,
+        157,
+        787,
+        271
+      ],
+      "review": "screened"
+    },
+    "247": {
+      "page": 10,
+      "character": "仕",
+      "bbox_xyxy": [
+        664,
+        289,
+        765,
+        383
+      ],
+      "review": "screened"
+    },
+    "251": {
+      "page": 10,
+      "character": "愍",
+      "bbox_xyxy": [
+        552,
+        161,
+        657,
+        278
+      ],
+      "review": "screened"
+    },
+    "252": {
+      "page": 10,
+      "character": "楚",
+      "bbox_xyxy": [
+        557,
+        273,
+        658,
+        399
+      ],
+      "review": "screened"
+    },
+    "253": {
+      "page": 10,
+      "character": "與",
+      "bbox_xyxy": [
+        548,
+        398,
+        661,
+        515
+      ],
+      "review": "screened"
+    },
+    "254": {
+      "page": 10,
+      "character": "彥",
+      "bbox_xyxy": [
+        565,
+        509,
+        648,
+        628
+      ],
+      "review": "screened"
+    },
+    "255": {
+      "page": 10,
+      "character": "博",
+      "bbox_xyxy": [
+        553,
+        633,
+        664,
+        756
+      ],
+      "review": "screened"
+    },
+    "256": {
+      "page": 10,
+      "character": "同",
+      "bbox_xyxy": [
+        367,
+        162,
+        465,
+        282
+      ],
+      "review": "screened"
+    },
+    "258": {
+      "page": 10,
+      "character": "內",
+      "bbox_xyxy": [
+        368,
+        398,
+        462,
+        515
+      ],
+      "review": "screened"
+    },
+    "259": {
+      "page": 10,
+      "character": "史",
+      "bbox_xyxy": [
+        353,
+        513,
+        479,
+        635
+      ],
+      "review": "screened"
+    },
+    "261": {
+      "page": 10,
+      "character": "愍",
+      "bbox_xyxy": [
+        249,
+        158,
+        364,
+        275
+      ],
+      "review": "screened"
+    },
+    "262": {
+      "page": 10,
+      "character": "楚",
+      "bbox_xyxy": [
+        253,
+        275,
+        356,
+        398
+      ],
+      "review": "screened"
+    },
+    "263": {
+      "page": 10,
+      "character": "弟",
+      "bbox_xyxy": [
+        261,
+        395,
+        346,
+        517
+      ],
+      "review": "screened"
+    },
+    "264": {
+      "page": 10,
+      "character": "遊",
+      "bbox_xyxy": [
+        248,
+        526,
+        350,
+        627
+      ],
+      "review": "screened"
+    },
+    "265": {
+      "page": 10,
+      "character": "秦",
+      "bbox_xyxy": [
+        262,
+        634,
+        359,
+        757
+      ],
+      "review": "screened"
+    },
+    "266": {
+      "page": 10,
+      "character": "與",
+      "bbox_xyxy": [
+        139,
+        163,
+        251,
+        278
+      ],
+      "review": "screened"
+    },
+    "270": {
+      "page": 10,
+      "character": "典",
+      "bbox_xyxy": [
+        135,
+        643,
+        248,
+        749
+      ],
+      "review": "screened"
+    },
+    "272": {
+      "page": 11,
+      "character": "閣",
+      "bbox_xyxy": [
+        770,
+        279,
+        869,
+        400
+      ],
+      "review": "screened"
+    },
+    "274": {
+      "page": 11,
+      "character": "家",
+      "bbox_xyxy": [
+        768,
+        510,
+        874,
+        631
+      ],
+      "review": "screened"
+    },
+    "275": {
+      "page": 11,
+      "character": "兄",
+      "bbox_xyxy": [
+        777,
+        637,
+        873,
+        722
+      ],
+      "review": "screened"
+    },
+    "278": {
+      "page": 11,
+      "character": "為",
+      "bbox_xyxy": [
+        663,
+        391,
+        759,
+        516
+      ],
+      "review": "screened"
+    },
+    "280": {
+      "page": 11,
+      "character": "時",
+      "bbox_xyxy": [
+        662,
+        625,
+        769,
+        741
+      ],
+      "review": "screened"
+    },
+    "285": {
+      "page": 11,
+      "character": "少",
+      "bbox_xyxy": [
+        558,
+        639,
+        641,
+        731
+      ],
+      "review": "screened"
+    },
+    "286": {
+      "page": 11,
+      "character": "時",
+      "bbox_xyxy": [
+        362,
+        167,
+        470,
+        276
+      ],
+      "review": "screened"
+    },
+    "287": {
+      "page": 11,
+      "character": "學",
+      "bbox_xyxy": [
+        363,
+        269,
+        463,
+        403
+      ],
+      "review": "screened"
+    },
+    "290": {
+      "page": 11,
+      "character": "氏",
+      "bbox_xyxy": [
+        364,
+        629,
+        474,
+        737
+      ],
+      "review": "screened"
+    },
+    "291": {
+      "page": 11,
+      "character": "為",
+      "bbox_xyxy": [
+        257,
+        160,
+        354,
+        276
+      ],
+      "review": "screened"
+    },
+    "292": {
+      "page": 11,
+      "character": "優",
+      "bbox_xyxy": [
+        249,
+        275,
+        354,
+        398
+      ],
+      "review": "screened"
+    },
+    "293": {
+      "page": 11,
+      "character": "其",
+      "bbox_xyxy": [
+        252,
+        397,
+        348,
+        503
+      ],
+      "review": "screened"
+    },
+    "294": {
+      "page": 11,
+      "character": "後",
+      "bbox_xyxy": [
+        253,
+        510,
+        354,
+        616
+      ],
+      "review": "screened"
+    },
+    "295": {
+      "page": 11,
+      "character": "職",
+      "bbox_xyxy": [
+        247,
+        622,
+        362,
+        739
+      ],
+      "review": "screened"
+    },
+    "297": {
+      "page": 11,
+      "character": "溫",
+      "bbox_xyxy": [
+        141,
+        291,
+        248,
+        390
+      ],
+      "review": "screened"
+    },
+    "298": {
+      "page": 11,
+      "character": "氏",
+      "bbox_xyxy": [
+        137,
+        396,
+        241,
+        504
+      ],
+      "review": "screened"
+    },
+    "299": {
+      "page": 11,
+      "character": "為",
+      "bbox_xyxy": [
+        142,
+        501,
+        246,
+        624
+      ],
+      "review": "screened"
+    },
+    "300": {
+      "page": 11,
+      "character": "盛",
+      "bbox_xyxy": [
+        143,
+        620,
+        248,
+        728
+      ],
+      "review": "screened"
+    },
+    "302": {
+      "page": 12,
+      "character": "具",
+      "bbox_xyxy": [
+        778,
+        289,
+        886,
+        391
+      ],
+      "review": "screened"
+    },
+    "303": {
+      "page": 12,
+      "character": "唐",
+      "bbox_xyxy": [
+        786,
+        402,
+        881,
+        522
+      ],
+      "review": "screened"
+    },
+    "304": {
+      "page": 12,
+      "character": "史",
+      "bbox_xyxy": [
+        779,
+        526,
+        891,
+        635
+      ],
+      "review": "screened"
+    },
+    "311": {
+      "page": 12,
+      "character": "量",
+      "bbox_xyxy": [
+        556,
+        160,
+        657,
+        282
+      ],
+      "review": "screened"
+    },
+    "315": {
+      "page": 12,
+      "character": "於",
+      "bbox_xyxy": [
+        552,
+        643,
+        671,
+        746
+      ],
+      "review": "screened"
+    },
+    "316": {
+      "page": 12,
+      "character": "篆",
+      "bbox_xyxy": [
+        380,
+        157,
+        480,
+        290
+      ],
+      "review": "screened"
+    },
+    "321": {
+      "page": 12,
+      "character": "訓",
+      "bbox_xyxy": [
+        253,
+        165,
+        365,
+        282
+      ],
+      "review": "screened"
+    },
+    "322": {
+      "page": 12,
+      "character": "祕",
+      "bbox_xyxy": [
+        258,
+        289,
+        366,
+        388
+      ],
+      "review": "screened"
+    },
+    "323": {
+      "page": 12,
+      "character": "閣",
+      "bbox_xyxy": [
+        266,
+        396,
+        363,
+        522
+      ],
+      "review": "screened"
+    },
+    "325": {
+      "page": 12,
+      "character": "經",
+      "bbox_xyxy": [
+        255,
+        650,
+        367,
+        752
+      ],
+      "review": "screened"
+    },
+    "326": {
+      "page": 12,
+      "character": "史",
+      "bbox_xyxy": [
+        150,
+        163,
+        255,
+        279
+      ],
+      "review": "screened"
+    },
+    "327": {
+      "page": 12,
+      "character": "籍",
+      "bbox_xyxy": [
+        148,
+        282,
+        256,
+        406
+      ],
+      "review": "screened"
+    },
+    "328": {
+      "page": 12,
+      "character": "多",
+      "bbox_xyxy": [
+        170,
+        408,
+        243,
+        517
+      ],
+      "review": "screened"
+    },
+    "336": {
+      "page": 13,
+      "character": "十",
+      "bbox_xyxy": [
+        655,
+        169,
+        768,
+        265
+      ],
+      "review": "screened"
+    },
+    "339": {
+      "page": 13,
+      "character": "從",
+      "bbox_xyxy": [
+        655,
+        517,
+        764,
+        623
+      ],
+      "review": "screened"
+    },
+    "341": {
+      "page": 13,
+      "character": "太",
+      "bbox_xyxy": [
+        549,
+        162,
+        659,
+        266
+      ],
+      "review": "screened"
+    },
+    "348": {
+      "page": 13,
+      "character": "散",
+      "bbox_xyxy": [
+        357,
+        395,
+        468,
+        509
+      ],
+      "review": "screened"
+    },
+    "352": {
+      "page": 13,
+      "character": "夫",
+      "bbox_xyxy": [
+        251,
+        273,
+        361,
+        394
+      ],
+      "review": "screened"
+    },
+    "353": {
+      "page": 13,
+      "character": "勳",
+      "bbox_xyxy": [
+        248,
+        395,
+        355,
+        512
+      ],
+      "review": "screened"
+    },
+    "363": {
+      "page": 14,
+      "character": "德",
+      "bbox_xyxy": [
+        772,
+        395,
+        879,
+        509
+      ],
+      "review": "screened"
+    },
+    "364": {
+      "page": 14,
+      "character": "中",
+      "bbox_xyxy": [
+        769,
+        511,
+        885,
+        617
+      ],
+      "review": "screened"
+    },
+    "365": {
+      "page": 14,
+      "character": "授",
+      "bbox_xyxy": [
+        768,
+        625,
+        875,
+        734
+      ],
+      "review": "screened"
+    },
+    "366": {
+      "page": 14,
+      "character": "右",
+      "bbox_xyxy": [
+        663,
+        166,
+        765,
+        263
+      ],
+      "review": "screened"
+    },
+    "367": {
+      "page": 14,
+      "character": "領",
+      "bbox_xyxy": [
+        663,
+        278,
+        763,
+        390
+      ],
+      "review": "screened"
+    },
+    "368": {
+      "page": 14,
+      "character": "左",
+      "bbox_xyxy": [
+        672,
+        394,
+        764,
+        492
+      ],
+      "review": "screened"
+    },
+    "370": {
+      "page": 14,
+      "character": "府",
+      "bbox_xyxy": [
+        670,
+        615,
+        768,
+        738
+      ],
+      "review": "screened"
+    },
+    "371": {
+      "page": 14,
+      "character": "鎧",
+      "bbox_xyxy": [
+        550,
+        165,
+        662,
+        279
+      ],
+      "review": "screened"
+    },
+    "373": {
+      "page": 14,
+      "character": "參",
+      "bbox_xyxy": [
+        546,
+        396,
+        666,
+        515
+      ],
+      "review": "screened"
+    },
+    "374": {
+      "page": 14,
+      "character": "軍",
+      "bbox_xyxy": [
+        554,
+        511,
+        656,
+        634
+      ],
+      "review": "screened"
+    },
+    "375": {
+      "page": 14,
+      "character": "九",
+      "bbox_xyxy": [
+        554,
+        636,
+        662,
+        713
+      ],
+      "review": "screened"
+    },
+    "376": {
+      "page": 14,
+      "character": "秊",
+      "bbox_xyxy": [
+        368,
+        162,
+        476,
+        292
+      ],
+      "review": "screened"
+    },
+    "377": {
+      "page": 14,
+      "character": "十",
+      "bbox_xyxy": [
+        363,
+        298,
+        465,
+        393
+      ],
+      "review": "screened"
+    },
+    "383": {
+      "page": 14,
+      "character": "都",
+      "bbox_xyxy": [
+        253,
+        397,
+        368,
+        516
+      ],
+      "review": "screened"
+    },
+    "385": {
+      "page": 14,
+      "character": "兼",
+      "bbox_xyxy": [
+        264,
+        627,
+        358,
+        734
+      ],
+      "review": "screened"
+    },
+    "388": {
+      "page": 14,
+      "character": "書",
+      "bbox_xyxy": [
+        147,
+        390,
+        258,
+        504
+      ],
+      "review": "screened"
+    },
+    "389": {
+      "page": 14,
+      "character": "省",
+      "bbox_xyxy": [
+        157,
+        515,
+        235,
+        623
+      ],
+      "review": "screened"
+    },
+    "396": {
+      "page": 15,
+      "character": "兼",
+      "bbox_xyxy": [
+        666,
+        163,
+        759,
+        276
+      ],
+      "review": "screened"
+    },
+    "397": {
+      "page": 15,
+      "character": "行",
+      "bbox_xyxy": [
+        666,
+        281,
+        774,
+        401
+      ],
+      "review": "screened"
+    },
+    "400": {
+      "page": 15,
+      "character": "參",
+      "bbox_xyxy": [
+        672,
+        633,
+        774,
+        755
+      ],
+      "review": "screened"
+    },
+    "402": {
+      "page": 15,
+      "character": "事",
+      "bbox_xyxy": [
+        553,
+        276,
+        663,
+        414
+      ],
+      "review": "screened"
+    },
+    "404": {
+      "page": 15,
+      "character": "秊",
+      "bbox_xyxy": [
+        557,
+        509,
+        650,
+        634
+      ],
+      "review": "screened"
+    },
+    "410": {
+      "page": 15,
+      "character": "佐",
+      "bbox_xyxy": [
+        364,
+        644,
+        470,
+        745
+      ],
+      "review": "screened"
+    },
+    "411": {
+      "page": 15,
+      "character": "郎",
+      "bbox_xyxy": [
+        251,
+        161,
+        356,
+        292
+      ],
+      "review": "screened"
+    },
+    "413": {
+      "page": 15,
+      "character": "秊",
+      "bbox_xyxy": [
+        245,
+        394,
+        351,
+        519
+      ],
+      "review": "screened"
+    },
+    "415": {
+      "page": 15,
+      "character": "月",
+      "bbox_xyxy": [
+        261,
+        631,
+        338,
+        756
+      ],
+      "review": "screened"
+    },
+    "416": {
+      "page": 15,
+      "character": "授",
+      "bbox_xyxy": [
+        143,
+        157,
+        244,
+        266
+      ],
+      "review": "screened"
+    },
+    "422": {
+      "page": 16,
+      "character": "太",
+      "bbox_xyxy": [
+        790,
+        284,
+        891,
+        388
+      ],
+      "review": "screened"
+    },
+    "424": {
+      "page": 16,
+      "character": "內",
+      "bbox_xyxy": [
+        792,
+        516,
+        887,
+        633
+      ],
+      "review": "screened"
+    },
+    "429": {
+      "page": 16,
+      "character": "賢",
+      "bbox_xyxy": [
+        668,
+        521,
+        773,
+        657
+      ],
+      "review": "screened"
+    },
+    "430": {
+      "page": 16,
+      "character": "館",
+      "bbox_xyxy": [
+        666,
+        651,
+        780,
+        771
+      ],
+      "review": "screened"
+    },
+    "434": {
+      "page": 16,
+      "character": "廢",
+      "bbox_xyxy": [
+        550,
+        521,
+        659,
+        650
+      ],
+      "review": "screened"
+    },
+    "435": {
+      "page": 16,
+      "character": "出",
+      "bbox_xyxy": [
+        560,
+        652,
+        656,
+        762
+      ],
+      "review": "screened"
+    },
+    "436": {
+      "page": 16,
+      "character": "補",
+      "bbox_xyxy": [
+        356,
+        151,
+        469,
+        276
+      ],
+      "review": "screened"
+    },
+    "437": {
+      "page": 16,
+      "character": "蔣",
+      "bbox_xyxy": [
+        363,
+        269,
+        470,
+        407
+      ],
+      "review": "screened"
+    },
+    "440": {
+      "page": 16,
+      "character": "學",
+      "bbox_xyxy": [
+        364,
+        641,
+        468,
+        777
+      ],
+      "review": "screened"
+    },
+    "446": {
+      "page": 16,
+      "character": "永",
+      "bbox_xyxy": [
+        140,
+        159,
+        247,
+        270
+      ],
+      "review": "screened"
+    },
+    "447": {
+      "page": 16,
+      "character": "徽",
+      "bbox_xyxy": [
+        134,
+        286,
+        251,
+        398
+      ],
+      "review": "screened"
+    },
+    "448": {
+      "page": 16,
+      "character": "元",
+      "bbox_xyxy": [
+        136,
+        413,
+        242,
+        505
+      ],
+      "review": "screened"
+    },
+    "449": {
+      "page": 16,
+      "character": "年",
+      "bbox_xyxy": [
+        139,
+        522,
+        230,
+        653
+      ],
+      "review": "screened"
+    },
+    "451": {
+      "page": 17,
+      "character": "月",
+      "bbox_xyxy": [
+        785,
+        170,
+        861,
+        287
+      ],
+      "review": "screened"
+    },
+    "456": {
+      "page": 17,
+      "character": "制",
+      "bbox_xyxy": [
+        661,
+        166,
+        772,
+        281
+      ],
+      "review": "screened"
+    },
+    "458": {
+      "page": 17,
+      "character": "具",
+      "bbox_xyxy": [
+        662,
+        402,
+        773,
+        520
+      ],
+      "review": "screened"
+    },
+    "468": {
+      "page": 17,
+      "character": "擢",
+      "bbox_xyxy": [
+        361,
+        412,
+        469,
+        532
+      ],
+      "review": "screened"
+    },
+    "473": {
+      "page": 17,
+      "character": "屬",
+      "bbox_xyxy": [
+        256,
+        388,
+        354,
+        525
+      ],
+      "review": "screened"
+    },
+    "474": {
+      "page": 17,
+      "character": "學",
+      "bbox_xyxy": [
+        258,
+        520,
+        352,
+        650
+      ],
+      "review": "screened"
+    },
+    "477": {
+      "page": 17,
+      "character": "故",
+      "bbox_xyxy": [
+        137,
+        293,
+        248,
+        387
+      ],
+      "review": "screened"
+    },
+    "478": {
+      "page": 17,
+      "character": "遷",
+      "bbox_xyxy": [
+        138,
+        398,
+        241,
+        517
+      ],
+      "review": "screened"
+    },
+    "479": {
+      "page": 17,
+      "character": "曹",
+      "bbox_xyxy": [
+        143,
+        521,
+        244,
+        641
+      ],
+      "review": "screened"
+    },
+    "480": {
+      "page": 17,
+      "character": "王",
+      "bbox_xyxy": [
+        146,
+        647,
+        230,
+        738
+      ],
+      "review": "screened"
+    },
+    "486": {
+      "page": 18,
+      "character": "書",
+      "bbox_xyxy": [
+        662,
+        159,
+        757,
+        278
+      ],
+      "review": "screened"
+    },
+    "487": {
+      "page": 18,
+      "character": "省",
+      "bbox_xyxy": [
+        668,
+        281,
+        751,
+        395
+      ],
+      "review": "screened"
+    },
+    "488": {
+      "page": 18,
+      "character": "著",
+      "bbox_xyxy": [
+        664,
+        396,
+        766,
+        516
+      ],
+      "review": "screened"
+    },
+    "489": {
+      "page": 18,
+      "character": "作",
+      "bbox_xyxy": [
+        662,
+        516,
+        763,
+        623
+      ],
+      "review": "screened"
+    },
+    "490": {
+      "page": 18,
+      "character": "郎",
+      "bbox_xyxy": [
+        667,
+        622,
+        765,
+        745
+      ],
+      "review": "screened"
+    },
+    "491": {
+      "page": 18,
+      "character": "君",
+      "bbox_xyxy": [
+        555,
+        163,
+        653,
+        268
+      ],
+      "review": "screened"
+    },
+    "492": {
+      "page": 18,
+      "character": "與",
+      "bbox_xyxy": [
+        546,
+        274,
+        660,
+        389
+      ],
+      "review": "screened"
+    },
+    "500": {
+      "page": 18,
+      "character": "部",
+      "bbox_xyxy": [
+        373,
+        629,
+        475,
+        735
+      ],
+      "review": "screened"
+    },
+    "506": {
+      "page": 18,
+      "character": "名",
+      "bbox_xyxy": [
+        151,
+        168,
+        245,
+        272
+      ],
+      "review": "screened"
+    },
+    "516": {
+      "page": 19,
+      "character": "文",
+      "bbox_xyxy": [
+        678,
+        169,
+        771,
+        275
+      ],
+      "review": "screened"
+    },
+    "517": {
+      "page": 19,
+      "character": "館",
+      "bbox_xyxy": [
+        669,
+        284,
+        780,
+        401
+      ],
+      "review": "screened"
+    },
+    "522": {
+      "page": 19,
+      "character": "為",
+      "bbox_xyxy": [
+        563,
+        289,
+        663,
+        407
+      ],
+      "review": "screened"
+    },
+    "523": {
+      "page": 19,
+      "character": "天",
+      "bbox_xyxy": [
+        567,
+        406,
+        663,
+        509
+      ],
+      "review": "screened"
+    },
+    "524": {
+      "page": 19,
+      "character": "冊",
+      "bbox_xyxy": [
+        566,
+        521,
+        661,
+        659
+      ],
+      "review": "screened"
+    },
+    "525": {
+      "page": 19,
+      "character": "府",
+      "bbox_xyxy": [
+        563,
+        654,
+        667,
+        765
+      ],
+      "review": "screened"
+    },
+    "531": {
+      "page": 19,
+      "character": "通",
+      "bbox_xyxy": [
+        251,
+        167,
+        369,
+        294
+      ],
+      "review": "screened"
+    },
+    "534": {
+      "page": 19,
+      "character": "人",
+      "bbox_xyxy": [
+        257,
+        548,
+        363,
+        661
+      ],
+      "review": "screened"
+    },
+    "539": {
+      "page": 19,
+      "character": "令",
+      "bbox_xyxy": [
+        156,
+        532,
+        253,
+        646
+      ],
+      "review": "screened"
+    },
+    "543": {
+      "page": 20,
+      "character": "局",
+      "bbox_xyxy": [
+        771,
+        399,
+        873,
+        519
+      ],
+      "review": "screened"
+    },
+    "544": {
+      "page": 20,
+      "character": "校",
+      "bbox_xyxy": [
+        763,
+        525,
+        879,
+        639
+      ],
+      "review": "screened"
+    },
+    "551": {
+      "page": 20,
+      "character": "太",
+      "bbox_xyxy": [
+        554,
+        168,
+        654,
+        269
+      ],
+      "review": "screened"
+    },
+    "553": {
+      "page": 20,
+      "character": "嘗",
+      "bbox_xyxy": [
+        543,
+        405,
+        648,
+        523
+      ],
+      "review": "screened"
+    },
+    "555": {
+      "page": 20,
+      "character": "畫",
+      "bbox_xyxy": [
+        547,
+        633,
+        634,
+        760
+      ],
+      "review": "screened"
+    },
+    "559": {
+      "page": 20,
+      "character": "學",
+      "bbox_xyxy": [
+        358,
+        534,
+        468,
+        653
+      ],
+      "review": "screened"
+    },
+    "560": {
+      "page": 20,
+      "character": "士",
+      "bbox_xyxy": [
+        351,
+        662,
+        468,
+        749
+      ],
+      "review": "screened"
+    },
+    "561": {
+      "page": 20,
+      "character": "命",
+      "bbox_xyxy": [
+        256,
+        172,
+        354,
+        281
+      ],
+      "review": "screened"
+    },
+    "565": {
+      "page": 20,
+      "character": "以",
+      "bbox_xyxy": [
+        240,
+        640,
+        353,
+        737
+      ],
+      "review": "screened"
+    },
+    "568": {
+      "page": 20,
+      "character": "監",
+      "bbox_xyxy": [
+        133,
+        404,
+        246,
+        529
+      ],
+      "review": "screened"
+    },
+    "573": {
+      "page": 21,
+      "character": "相",
+      "bbox_xyxy": [
+        771,
+        398,
+        876,
+        531
+      ],
+      "review": "screened"
+    },
+    "575": {
+      "page": 21,
+      "character": "述",
+      "bbox_xyxy": [
+        779,
+        632,
+        878,
+        738
+      ],
+      "review": "screened"
+    },
+    "577": {
+      "page": 21,
+      "character": "命",
+      "bbox_xyxy": [
+        671,
+        271,
+        775,
+        402
+      ],
+      "review": "screened"
+    },
+    "582": {
+      "page": 21,
+      "character": "蕭",
+      "bbox_xyxy": [
+        565,
+        270,
+        652,
+        397
+      ],
+      "review": "screened"
+    },
+    "583": {
+      "page": 21,
+      "character": "鈞",
+      "bbox_xyxy": [
+        555,
+        399,
+        667,
+        510
+      ],
+      "review": "screened"
+    },
+    "588": {
+      "page": 21,
+      "character": "依",
+      "bbox_xyxy": [
+        368,
+        413,
+        477,
+        525
+      ],
+      "review": "screened"
+    },
+    "590": {
+      "page": 21,
+      "character": "服",
+      "bbox_xyxy": [
+        373,
+        644,
+        477,
+        751
+      ],
+      "review": "screened"
+    },
+    "594": {
+      "page": 21,
+      "character": "守",
+      "bbox_xyxy": [
+        260,
+        523,
+        365,
+        648
+      ],
+      "review": "screened"
+    },
+    "606": {
+      "page": 22,
+      "character": "素",
+      "bbox_xyxy": [
+        666,
+        165,
+        780,
+        286
+      ],
+      "review": "screened"
+    },
+    "608": {
+      "page": 22,
+      "character": "行",
+      "bbox_xyxy": [
+        665,
+        383,
+        767,
+        508
+      ],
+      "review": "screened"
+    },
+    "610": {
+      "page": 22,
+      "character": "蘭",
+      "bbox_xyxy": [
+        669,
+        620,
+        759,
+        746
+      ],
+      "review": "screened"
+    },
+    "613": {
+      "page": 22,
+      "character": "籥",
+      "bbox_xyxy": [
+        563,
+        385,
+        656,
+        507
+      ],
+      "review": "screened"
+    },
+    "620": {
+      "page": 22,
+      "character": "當",
+      "bbox_xyxy": [
+        371,
+        619,
+        466,
+        741
+      ],
+      "review": "screened"
+    },
+    "645": {
+      "page": 23,
+      "character": "史",
+      "bbox_xyxy": [
+        573,
+        655,
+        657,
+        753
+      ],
+      "review": "screened"
+    },
+    "646": {
+      "page": 23,
+      "character": "明",
+      "bbox_xyxy": [
+        372,
+        172,
+        480,
+        275
+      ],
+      "review": "screened"
+    },
+    "647": {
+      "page": 23,
+      "character": "慶",
+      "bbox_xyxy": [
+        370,
+        274,
+        471,
+        406
+      ],
+      "review": "screened"
+    },
+    "652": {
+      "page": 23,
+      "character": "護",
+      "bbox_xyxy": [
+        257,
+        287,
+        366,
+        404
+      ],
+      "review": "screened"
+    },
+    "653": {
+      "page": 23,
+      "character": "軍",
+      "bbox_xyxy": [
+        259,
+        405,
+        357,
+        528
+      ],
+      "review": "screened"
+    },
+    "658": {
+      "page": 23,
+      "character": "順",
+      "bbox_xyxy": [
+        136,
+        413,
+        250,
+        517
+      ],
+      "review": "screened"
+    },
+    "664": {
+      "page": 24,
+      "character": "幸",
+      "bbox_xyxy": [
+        786,
+        517,
+        886,
+        639
+      ],
+      "review": "screened"
+    },
+    "665": {
+      "page": 24,
+      "character": "遇",
+      "bbox_xyxy": [
+        781,
+        639,
+        886,
+        749
+      ],
+      "review": "screened"
+    },
+    "670": {
+      "page": 24,
+      "character": "府",
+      "bbox_xyxy": [
+        673,
+        626,
+        767,
+        744
+      ],
+      "review": "screened"
+    },
+    "674": {
+      "page": 24,
+      "character": "既",
+      "bbox_xyxy": [
+        559,
+        525,
+        672,
+        644
+      ],
+      "review": "screened"
+    },
+    "681": {
+      "page": 24,
+      "character": "東",
+      "bbox_xyxy": [
+        273,
+        162,
+        369,
+        286
+      ],
+      "review": "screened"
+    },
+    "682": {
+      "page": 24,
+      "character": "南",
+      "bbox_xyxy": [
+        270,
+        285,
+        375,
+        397
+      ],
+      "review": "screened"
+    },
+    "685": {
+      "page": 24,
+      "character": "縣",
+      "bbox_xyxy": [
+        264,
+        641,
+        365,
+        752
+      ],
+      "review": "screened"
+    },
+    "696": {
+      "page": 25,
+      "character": "陳",
+      "bbox_xyxy": [
+        668,
+        163,
+        772,
+        289
+      ],
+      "review": "screened"
+    },
+    "701": {
+      "page": 25,
+      "character": "柳",
+      "bbox_xyxy": [
+        564,
+        169,
+        662,
+        282
+      ],
+      "review": "screened"
+    },
+    "704": {
+      "page": 25,
+      "character": "同",
+      "bbox_xyxy": [
+        571,
+        522,
+        661,
+        637
+      ],
+      "review": "screened"
+    },
+    "706": {
+      "page": 25,
+      "character": "祔",
+      "bbox_xyxy": [
+        373,
+        165,
+        468,
+        279
+      ],
+      "review": "screened"
+    },
+    "707": {
+      "page": 25,
+      "character": "焉",
+      "bbox_xyxy": [
+        366,
+        288,
+        479,
+        410
+      ],
+      "review": "screened"
+    },
+    "710": {
+      "page": 25,
+      "character": "七",
+      "bbox_xyxy": [
+        363,
+        658,
+        472,
+        739
+      ],
+      "review": "screened"
+    },
+    "718": {
+      "page": 25,
+      "character": "侍",
+      "bbox_xyxy": [
+        139,
+        394,
+        251,
+        528
+      ],
+      "review": "screened"
+    },
+    "719": {
+      "page": 25,
+      "character": "讀",
+      "bbox_xyxy": [
+        135,
+        523,
+        247,
+        646
+      ],
+      "review": "screened"
+    },
+    "723": {
+      "page": 26,
+      "character": "刺",
+      "bbox_xyxy": [
+        779,
+        386,
+        888,
+        500
+      ],
+      "review": "screened"
+    },
+    "724": {
+      "page": 26,
+      "character": "史",
+      "bbox_xyxy": [
+        784,
+        504,
+        880,
+        618
+      ],
+      "review": "screened"
+    },
+    "725": {
+      "page": 26,
+      "character": "事",
+      "bbox_xyxy": [
+        792,
+        620,
+        880,
+        743
+      ],
+      "review": "screened"
+    },
+    "726": {
+      "page": 26,
+      "character": "具",
+      "bbox_xyxy": [
+        673,
+        168,
+        768,
+        278
+      ],
+      "review": "screened"
+    },
+    "727": {
+      "page": 26,
+      "character": "真",
+      "bbox_xyxy": [
+        672,
+        276,
+        776,
+        393
+      ],
+      "review": "screened"
+    },
+    "728": {
+      "page": 26,
+      "character": "卿",
+      "bbox_xyxy": [
+        669,
+        391,
+        785,
+        505
+      ],
+      "review": "screened"
+    },
+    "729": {
+      "page": 26,
+      "character": "所",
+      "bbox_xyxy": [
+        656,
+        509,
+        779,
+        622
+      ],
+      "review": "screened"
+    },
+    "730": {
+      "page": 26,
+      "character": "撰",
+      "bbox_xyxy": [
+        669,
+        621,
+        778,
+        726
+      ],
+      "review": "screened"
+    },
+    "731": {
+      "page": 26,
+      "character": "神",
+      "bbox_xyxy": [
+        557,
+        164,
+        670,
+        283
+      ],
+      "review": "screened"
+    },
+    "732": {
+      "page": 26,
+      "character": "道",
+      "bbox_xyxy": [
+        561,
+        278,
+        663,
+        397
+      ],
+      "review": "screened"
+    },
+    "733": {
+      "page": 26,
+      "character": "碑",
+      "bbox_xyxy": [
+        557,
+        399,
+        667,
+        519
+      ],
+      "review": "screened"
+    },
+    "734": {
+      "page": 26,
+      "character": "敬",
+      "bbox_xyxy": [
+        558,
+        509,
+        672,
+        618
+      ],
+      "review": "screened"
+    },
+    "735": {
+      "page": 26,
+      "character": "仲",
+      "bbox_xyxy": [
+        557,
+        626,
+        670,
+        744
+      ],
+      "review": "screened"
+    },
+    "737": {
+      "page": 26,
+      "character": "部",
+      "bbox_xyxy": [
+        368,
+        280,
+        472,
+        393
+      ],
+      "review": "screened"
+    },
+    "738": {
+      "page": 26,
+      "character": "郎",
+      "bbox_xyxy": [
+        373,
+        392,
+        476,
+        507
+      ],
+      "review": "screened"
+    },
+    "740": {
+      "page": 26,
+      "character": "事",
+      "bbox_xyxy": [
+        379,
+        615,
+        466,
+        743
+      ],
+      "review": "screened"
+    },
+    "742": {
+      "page": 26,
+      "character": "劉",
+      "bbox_xyxy": [
+        256,
+        275,
+        368,
+        399
+      ],
+      "review": "screened"
+    },
+    "743": {
+      "page": 26,
+      "character": "子",
+      "bbox_xyxy": [
+        263,
+        395,
+        366,
+        503
+      ],
+      "review": "screened"
+    },
+    "745": {
+      "page": 26,
+      "character": "神",
+      "bbox_xyxy": [
+        259,
+        616,
+        375,
+        731
+      ],
+      "review": "screened"
+    },
+    "746": {
+      "page": 26,
+      "character": "道",
+      "bbox_xyxy": [
+        145,
+        162,
+        260,
+        285
+      ],
+      "review": "screened"
+    },
+    "748": {
+      "page": 26,
+      "character": "殆",
+      "bbox_xyxy": [
+        147,
+        399,
+        252,
+        510
+      ],
+      "review": "screened"
+    },
+    "749": {
+      "page": 26,
+      "character": "庶",
+      "bbox_xyxy": [
+        149,
+        507,
+        254,
+        629
+      ],
+      "review": "screened"
+    },
+    "752": {
+      "page": 27,
+      "character": "辟",
+      "bbox_xyxy": [
+        774,
+        263,
+        885,
+        401
+      ],
+      "review": "screened"
+    },
+    "753": {
+      "page": 27,
+      "character": "非",
+      "bbox_xyxy": [
+        776,
+        394,
+        888,
+        516
+      ],
+      "review": "screened"
+    },
+    "755": {
+      "page": 27,
+      "character": "連",
+      "bbox_xyxy": [
+        766,
+        619,
+        889,
+        750
+      ],
+      "review": "screened"
+    },
+    "756": {
+      "page": 27,
+      "character": "務",
+      "bbox_xyxy": [
+        653,
+        158,
+        784,
+        282
+      ],
+      "review": "screened"
+    },
+    "761": {
+      "page": 27,
+      "character": "行",
+      "bbox_xyxy": [
+        555,
+        170,
+        647,
+        278
+      ],
+      "review": "screened"
+    },
+    "763": {
+      "page": 27,
+      "character": "柳",
+      "bbox_xyxy": [
+        542,
+        389,
+        661,
+        504
+      ],
+      "review": "screened"
+    },
+    "764": {
+      "page": 27,
+      "character": "令",
+      "bbox_xyxy": [
+        551,
+        506,
+        657,
+        623
+      ],
+      "review": "screened"
+    },
+    "765": {
+      "page": 27,
+      "character": "外",
+      "bbox_xyxy": [
+        549,
+        624,
+        656,
+        740
+      ],
+      "review": "screened"
+    },
+    "766": {
+      "page": 27,
+      "character": "甥",
+      "bbox_xyxy": [
+        360,
+        162,
+        470,
+        273
+      ],
+      "review": "screened"
+    },
+    "767": {
+      "page": 27,
+      "character": "不",
+      "bbox_xyxy": [
+        360,
+        280,
+        467,
+        383
+      ],
+      "review": "screened"
+    },
+    "768": {
+      "page": 27,
+      "character": "得",
+      "bbox_xyxy": [
+        359,
+        384,
+        468,
+        509
+      ],
+      "review": "screened"
+    },
+    "771": {
+      "page": 27,
+      "character": "孫",
+      "bbox_xyxy": [
+        249,
+        154,
+        358,
+        269
+      ],
+      "review": "screened"
+    },
+    "775": {
+      "page": 27,
+      "character": "進",
+      "bbox_xyxy": [
+        242,
+        630,
+        350,
+        739
+      ],
+      "review": "screened"
+    },
+    "776": {
+      "page": 27,
+      "character": "士",
+      "bbox_xyxy": [
+        132,
+        170,
+        243,
+        262
+      ],
+      "review": "screened"
+    },
+    "777": {
+      "page": 27,
+      "character": "考",
+      "bbox_xyxy": [
+        137,
+        277,
+        243,
+        405
+      ],
+      "review": "screened"
+    },
+    "779": {
+      "page": 27,
+      "character": "員",
+      "bbox_xyxy": [
+        148,
+        494,
+        222,
+        615
+      ],
+      "review": "screened"
+    },
+    "780": {
+      "page": 27,
+      "character": "外",
+      "bbox_xyxy": [
+        136,
+        608,
+        245,
+        732
+      ],
+      "review": "screened"
+    },
+    "781": {
+      "page": 28,
+      "character": "劉",
+      "bbox_xyxy": [
+        779,
+        159,
+        886,
+        287
+      ],
+      "review": "screened"
+    },
+    "783": {
+      "page": 28,
+      "character": "特",
+      "bbox_xyxy": [
+        780,
+        411,
+        889,
+        538
+      ],
+      "review": "screened"
+    },
+    "784": {
+      "page": 28,
+      "character": "標",
+      "bbox_xyxy": [
+        785,
+        537,
+        884,
+        647
+      ],
+      "review": "screened"
+    },
+    "785": {
+      "page": 28,
+      "character": "牓",
+      "bbox_xyxy": [
+        783,
+        647,
+        892,
+        767
+      ],
+      "review": "screened"
+    },
+    "786": {
+      "page": 28,
+      "character": "之",
+      "bbox_xyxy": [
+        666,
+        176,
+        773,
+        261
+      ],
+      "review": "screened"
+    },
+    "788": {
+      "page": 28,
+      "character": "動",
+      "bbox_xyxy": [
+        668,
+        387,
+        778,
+        517
+      ],
+      "review": "screened"
+    },
+    "789": {
+      "page": 28,
+      "character": "海",
+      "bbox_xyxy": [
+        673,
+        526,
+        779,
+        638
+      ],
+      "review": "screened"
+    },
+    "791": {
+      "page": 28,
+      "character": "從",
+      "bbox_xyxy": [
+        555,
+        168,
+        666,
+        281
+      ],
+      "review": "screened"
+    },
+    "792": {
+      "page": 28,
+      "character": "調",
+      "bbox_xyxy": [
+        558,
+        282,
+        672,
+        413
+      ],
+      "review": "screened"
+    },
+    "794": {
+      "page": 28,
+      "character": "書",
+      "bbox_xyxy": [
+        564,
+        505,
+        668,
+        628
+      ],
+      "review": "screened"
+    },
+    "795": {
+      "page": 28,
+      "character": "判",
+      "bbox_xyxy": [
+        564,
+        642,
+        670,
+        759
+      ],
+      "review": "screened"
+    },
+    "796": {
+      "page": 28,
+      "character": "入",
+      "bbox_xyxy": [
+        368,
+        165,
+        482,
+        267
+      ],
+      "review": "screened"
+    },
+    "797": {
+      "page": 28,
+      "character": "高",
+      "bbox_xyxy": [
+        375,
+        285,
+        471,
+        417
+      ],
+      "review": "screened"
+    },
+    "798": {
+      "page": 28,
+      "character": "等",
+      "bbox_xyxy": [
+        368,
+        412,
+        464,
+        539
+      ],
+      "review": "screened"
+    },
+    "799": {
+      "page": 28,
+      "character": "者",
+      "bbox_xyxy": [
+        367,
+        538,
+        476,
+        644
+      ],
+      "review": "screened"
+    },
+    "800": {
+      "page": 28,
+      "character": "三",
+      "bbox_xyxy": [
+        369,
+        657,
+        478,
+        743
+      ],
+      "review": "screened"
+    },
+    "801": {
+      "page": 28,
+      "character": "累",
+      "bbox_xyxy": [
+        274,
+        164,
+        363,
+        293
+      ],
+      "review": "screened"
+    },
+    "804": {
+      "page": 28,
+      "character": "子",
+      "bbox_xyxy": [
+        255,
+        521,
+        370,
+        635
+      ],
+      "review": "screened"
+    },
+    "805": {
+      "page": 28,
+      "character": "舍",
+      "bbox_xyxy": [
+        260,
+        638,
+        365,
+        758
+      ],
+      "review": "screened"
+    },
+    "807": {
+      "page": 28,
+      "character": "屬",
+      "bbox_xyxy": [
+        134,
+        286,
+        256,
+        412
+      ],
+      "review": "screened"
+    },
+    "812": {
+      "page": 29,
+      "character": "宗",
+      "bbox_xyxy": [
+        783,
+        276,
+        879,
+        395
+      ],
+      "review": "screened"
+    },
+    "813": {
+      "page": 29,
+      "character": "監",
+      "bbox_xyxy": [
+        774,
+        394,
+        878,
+        510
+      ],
+      "review": "screened"
+    },
+    "814": {
+      "page": 29,
+      "character": "國",
+      "bbox_xyxy": [
+        778,
+        512,
+        881,
+        627
+      ],
+      "review": "screened"
+    },
+    "815": {
+      "page": 29,
+      "character": "專",
+      "bbox_xyxy": [
+        767,
+        620,
+        876,
+        744
+      ],
+      "review": "screened"
+    },
+    "816": {
+      "page": 29,
+      "character": "掌",
+      "bbox_xyxy": [
+        672,
+        158,
+        782,
+        289
+      ],
+      "review": "screened"
+    },
+    "818": {
+      "page": 29,
+      "character": "畫",
+      "bbox_xyxy": [
+        678,
+        379,
+        763,
+        512
+      ],
+      "review": "screened"
+    },
+    "820": {
+      "page": 29,
+      "character": "沂",
+      "bbox_xyxy": [
+        664,
+        623,
+        767,
+        731
+      ],
+      "review": "screened"
+    },
+    "821": {
+      "page": 29,
+      "character": "豪",
+      "bbox_xyxy": [
+        556,
+        160,
+        657,
+        299
+      ],
+      "review": "screened"
+    },
+    "825": {
+      "page": 29,
+      "character": "史",
+      "bbox_xyxy": [
+        558,
+        616,
+        666,
+        731
+      ],
+      "review": "screened"
+    },
+    "826": {
+      "page": 29,
+      "character": "贈",
+      "bbox_xyxy": [
+        363,
+        165,
+        477,
+        280
+      ],
+      "review": "screened"
+    },
+    "827": {
+      "page": 29,
+      "character": "秘",
+      "bbox_xyxy": [
+        365,
+        288,
+        482,
+        393
+      ],
+      "review": "screened"
+    },
+    "830": {
+      "page": 29,
+      "character": "惟",
+      "bbox_xyxy": [
+        364,
+        626,
+        475,
+        746
+      ],
+      "review": "screened"
+    },
+    "831": {
+      "page": 29,
+      "character": "貞",
+      "bbox_xyxy": [
+        267,
+        163,
+        359,
+        284
+      ],
+      "review": "screened"
+    },
+    "834": {
+      "page": 29,
+      "character": "書",
+      "bbox_xyxy": [
+        265,
+        496,
+        355,
+        620
+      ],
+      "review": "screened"
+    },
+    "836": {
+      "page": 29,
+      "character": "入",
+      "bbox_xyxy": [
+        153,
+        178,
+        261,
+        260
+      ],
+      "review": "screened"
+    },
+    "837": {
+      "page": 29,
+      "character": "高",
+      "bbox_xyxy": [
+        161,
+        259,
+        253,
+        390
+      ],
+      "review": "screened"
+    },
+    "838": {
+      "page": 29,
+      "character": "等",
+      "bbox_xyxy": [
+        155,
+        386,
+        263,
+        516
+      ],
+      "review": "screened"
+    },
+    "839": {
+      "page": 29,
+      "character": "歷",
+      "bbox_xyxy": [
+        158,
+        514,
+        255,
+        622
+      ],
+      "review": "screened"
+    },
+    "840": {
+      "page": 29,
+      "character": "畿",
+      "bbox_xyxy": [
+        153,
+        620,
+        260,
+        738
+      ],
+      "review": "screened"
+    },
+    "841": {
+      "page": 30,
+      "character": "赤",
+      "bbox_xyxy": [
+        787,
+        170,
+        883,
+        291
+      ],
+      "review": "screened"
+    },
+    "842": {
+      "page": 30,
+      "character": "尉",
+      "bbox_xyxy": [
+        787,
+        294,
+        892,
+        410
+      ],
+      "review": "screened"
+    },
+    "843": {
+      "page": 30,
+      "character": "丞",
+      "bbox_xyxy": [
+        788,
+        417,
+        887,
+        527
+      ],
+      "review": "screened"
+    },
+    "844": {
+      "page": 30,
+      "character": "太",
+      "bbox_xyxy": [
+        786,
+        539,
+        888,
+        634
+      ],
+      "review": "screened"
+    },
+    "845": {
+      "page": 30,
+      "character": "子",
+      "bbox_xyxy": [
+        788,
+        655,
+        888,
+        766
+      ],
+      "review": "screened"
+    },
+    "846": {
+      "page": 30,
+      "character": "文",
+      "bbox_xyxy": [
+        675,
+        171,
+        783,
+        281
+      ],
+      "review": "screened"
+    },
+    "848": {
+      "page": 30,
+      "character": "薛",
+      "bbox_xyxy": [
+        668,
+        413,
+        775,
+        555
+      ],
+      "review": "screened"
+    },
+    "851": {
+      "page": 30,
+      "character": "贈",
+      "bbox_xyxy": [
+        558,
+        171,
+        666,
+        289
+      ],
+      "review": "screened"
+    },
+    "852": {
+      "page": 30,
+      "character": "國",
+      "bbox_xyxy": [
+        559,
+        292,
+        664,
+        412
+      ],
+      "review": "screened"
+    },
+    "853": {
+      "page": 30,
+      "character": "子",
+      "bbox_xyxy": [
+        559,
+        418,
+        664,
+        533
+      ],
+      "review": "screened"
+    },
+    "854": {
+      "page": 30,
+      "character": "祭",
+      "bbox_xyxy": [
+        555,
+        534,
+        673,
+        663
+      ],
+      "review": "screened"
+    },
+    "855": {
+      "page": 30,
+      "character": "酒",
+      "bbox_xyxy": [
+        562,
+        659,
+        670,
+        770
+      ],
+      "review": "screened"
+    },
+    "856": {
+      "page": 30,
+      "character": "太",
+      "bbox_xyxy": [
+        366,
+        167,
+        477,
+        280
+      ],
+      "review": "screened"
+    },
+    "857": {
+      "page": 30,
+      "character": "子",
+      "bbox_xyxy": [
+        370,
+        291,
+        483,
+        413
+      ],
+      "review": "screened"
+    },
+    "858": {
+      "page": 30,
+      "character": "少",
+      "bbox_xyxy": [
+        380,
+        414,
+        473,
+        524
+      ],
+      "review": "screened"
+    },
+    "859": {
+      "page": 30,
+      "character": "保",
+      "bbox_xyxy": [
+        364,
+        536,
+        483,
+        650
+      ],
+      "review": "screened"
+    },
+    "860": {
+      "page": 30,
+      "character": "德",
+      "bbox_xyxy": [
+        368,
+        649,
+        481,
+        774
+      ],
+      "review": "screened"
+    },
+    "861": {
+      "page": 30,
+      "character": "業",
+      "bbox_xyxy": [
+        262,
+        168,
+        365,
+        290
+      ],
+      "review": "screened"
+    },
+    "862": {
+      "page": 30,
+      "character": "具",
+      "bbox_xyxy": [
+        249,
+        281,
+        360,
+        402
+      ],
+      "review": "screened"
+    },
+    "863": {
+      "page": 30,
+      "character": "陸",
+      "bbox_xyxy": [
+        252,
+        404,
+        363,
+        539
+      ],
+      "review": "screened"
+    },
+    "864": {
+      "page": 30,
+      "character": "據",
+      "bbox_xyxy": [
+        247,
+        527,
+        368,
+        656
+      ],
+      "review": "screened"
+    },
+    "865": {
+      "page": 30,
+      "character": "神",
+      "bbox_xyxy": [
+        258,
+        654,
+        371,
+        763
+      ],
+      "review": "screened"
+    },
+    "868": {
+      "page": 30,
+      "character": "會",
+      "bbox_xyxy": [
+        139,
+        387,
+        250,
+        531
+      ],
+      "review": "screened"
+    },
+    "871": {
+      "page": 31,
+      "character": "州",
+      "bbox_xyxy": [
+        772,
+        177,
+        880,
+        288
+      ],
+      "review": "screened"
+    },
+    "872": {
+      "page": 31,
+      "character": "參",
+      "bbox_xyxy": [
+        771,
+        285,
+        881,
+        408
+      ],
+      "review": "screened"
+    },
+    "873": {
+      "page": 31,
+      "character": "軍",
+      "bbox_xyxy": [
+        773,
+        403,
+        881,
+        534
+      ],
+      "review": "screened"
+    },
+    "874": {
+      "page": 31,
+      "character": "孝",
+      "bbox_xyxy": [
+        775,
+        527,
+        883,
+        657
+      ],
+      "review": "screened"
+    },
+    "875": {
+      "page": 31,
+      "character": "友",
+      "bbox_xyxy": [
+        778,
+        653,
+        875,
+        755
+      ],
+      "review": "screened"
+    },
+    "876": {
+      "page": 31,
+      "character": "楚",
+      "bbox_xyxy": [
+        670,
+        169,
+        768,
+        301
+      ],
+      "review": "screened"
+    },
+    "879": {
+      "page": 31,
+      "character": "馬",
+      "bbox_xyxy": [
+        663,
+        524,
+        765,
+        646
+      ],
+      "review": "screened"
+    },
+    "880": {
+      "page": 31,
+      "character": "澄",
+      "bbox_xyxy": [
+        664,
+        659,
+        767,
+        766
+      ],
+      "review": "screened"
+    },
+    "882": {
+      "page": 31,
+      "character": "衛",
+      "bbox_xyxy": [
+        561,
+        281,
+        661,
+        409
+      ],
+      "review": "screened"
+    },
+    "885": {
+      "page": 31,
+      "character": "潤",
+      "bbox_xyxy": [
+        550,
+        650,
+        663,
+        771
+      ],
+      "review": "screened"
+    },
+    "886": {
+      "page": 31,
+      "character": "倜",
+      "bbox_xyxy": [
+        373,
+        169,
+        483,
+        287
+      ],
+      "review": "screened"
+    },
+    "890": {
+      "page": 31,
+      "character": "尉",
+      "bbox_xyxy": [
+        369,
+        644,
+        480,
+        767
+      ],
+      "review": "screened"
+    },
+    "893": {
+      "page": 31,
+      "character": "春",
+      "bbox_xyxy": [
+        267,
+        420,
+        362,
+        534
+      ],
+      "review": "screened"
+    },
+    "894": {
+      "page": 31,
+      "character": "卿",
+      "bbox_xyxy": [
+        254,
+        538,
+        370,
+        656
+      ],
+      "review": "screened"
+    },
+    "898": {
+      "page": 31,
+      "character": "有",
+      "bbox_xyxy": [
+        140,
+        404,
+        242,
+        533
+      ],
+      "review": "screened"
+    },
+    "899": {
+      "page": 31,
+      "character": "風",
+      "bbox_xyxy": [
+        138,
+        535,
+        254,
+        660
+      ],
+      "review": "screened"
+    },
+    "901": {
+      "page": 32,
+      "character": "明",
+      "bbox_xyxy": [
+        774,
+        169,
+        882,
+        284
+      ],
+      "review": "screened"
+    },
+    "909": {
+      "page": 32,
+      "character": "縣",
+      "bbox_xyxy": [
+        668,
+        516,
+        783,
+        634
+      ],
+      "review": "screened"
+    },
+    "911": {
+      "page": 32,
+      "character": "故",
+      "bbox_xyxy": [
+        554,
+        177,
+        662,
+        272
+      ],
+      "review": "screened"
+    },
+    "912": {
+      "page": 32,
+      "character": "相",
+      "bbox_xyxy": [
+        552,
+        290,
+        660,
+        395
+      ],
+      "review": "screened"
+    },
+    "913": {
+      "page": 32,
+      "character": "國",
+      "bbox_xyxy": [
+        558,
+        400,
+        657,
+        523
+      ],
+      "review": "screened"
+    },
+    "923": {
+      "page": 32,
+      "character": "忠",
+      "bbox_xyxy": [
+        263,
+        404,
+        369,
+        520
+      ],
+      "review": "screened"
+    },
+    "924": {
+      "page": 32,
+      "character": "劍",
+      "bbox_xyxy": [
+        260,
+        525,
+        373,
+        637
+      ],
+      "review": "screened"
+    },
+    "925": {
+      "page": 32,
+      "character": "南",
+      "bbox_xyxy": [
+        266,
+        637,
+        375,
+        761
+      ],
+      "review": "screened"
+    },
+    "926": {
+      "page": 32,
+      "character": "節",
+      "bbox_xyxy": [
+        149,
+        165,
+        249,
+        294
+      ],
+      "review": "screened"
+    },
+    "927": {
+      "page": 32,
+      "character": "度",
+      "bbox_xyxy": [
+        141,
+        289,
+        250,
+        413
+      ],
+      "review": "screened"
+    },
+    "929": {
+      "page": 32,
+      "character": "官",
+      "bbox_xyxy": [
+        153,
+        527,
+        253,
+        648
+      ],
+      "review": "screened"
+    },
+    "930": {
+      "page": 32,
+      "character": "偃",
+      "bbox_xyxy": [
+        147,
+        648,
+        258,
+        768
+      ],
+      "review": "screened"
+    },
+    "932": {
+      "page": 33,
+      "character": "丞",
+      "bbox_xyxy": [
+        786,
+        291,
+        887,
+        413
+      ],
+      "review": "screened"
+    },
+    "933": {
+      "page": 33,
+      "character": "杲",
+      "bbox_xyxy": [
+        782,
+        403,
+        892,
+        530
+      ],
+      "review": "screened"
+    },
+    "934": {
+      "page": 33,
+      "character": "卿",
+      "bbox_xyxy": [
+        771,
+        531,
+        892,
+        660
+      ],
+      "review": "screened"
+    },
+    "935": {
+      "page": 33,
+      "character": "忠",
+      "bbox_xyxy": [
+        771,
+        652,
+        874,
+        774
+      ],
+      "review": "screened"
+    },
+    "936": {
+      "page": 33,
+      "character": "烈",
+      "bbox_xyxy": [
+        667,
+        160,
+        767,
+        285
+      ],
+      "review": "screened"
+    },
+    "937": {
+      "page": 33,
+      "character": "有",
+      "bbox_xyxy": [
+        660,
+        281,
+        772,
+        407
+      ],
+      "review": "screened"
+    },
+    "938": {
+      "page": 33,
+      "character": "清",
+      "bbox_xyxy": [
+        661,
+        411,
+        772,
+        537
+      ],
+      "review": "screened"
+    },
+    "939": {
+      "page": 33,
+      "character": "識",
+      "bbox_xyxy": [
+        663,
+        535,
+        776,
+        657
+      ],
+      "review": "screened"
+    },
+    "940": {
+      "page": 33,
+      "character": "吏",
+      "bbox_xyxy": [
+        673,
+        659,
+        787,
+        771
+      ],
+      "review": "screened"
+    },
+    "943": {
+      "page": 33,
+      "character": "遷",
+      "bbox_xyxy": [
+        550,
+        405,
+        659,
+        527
+      ],
+      "review": "screened"
+    },
+    "944": {
+      "page": 33,
+      "character": "太",
+      "bbox_xyxy": [
+        556,
+        530,
+        669,
+        646
+      ],
+      "review": "screened"
+    },
+    "945": {
+      "page": 33,
+      "character": "常",
+      "bbox_xyxy": [
+        557,
+        650,
+        655,
+        776
+      ],
+      "review": "screened"
+    },
+    "946": {
+      "page": 33,
+      "character": "丞",
+      "bbox_xyxy": [
+        374,
+        178,
+        475,
+        283
+      ],
+      "review": "screened"
+    },
+    "947": {
+      "page": 33,
+      "character": "攝",
+      "bbox_xyxy": [
+        366,
+        290,
+        473,
+        410
+      ],
+      "review": "screened"
+    },
+    "952": {
+      "page": 33,
+      "character": "殺",
+      "bbox_xyxy": [
+        255,
+        290,
+        365,
+        398
+      ],
+      "review": "screened"
+    },
+    "953": {
+      "page": 33,
+      "character": "逆",
+      "bbox_xyxy": [
+        246,
+        410,
+        359,
+        538
+      ],
+      "review": "screened"
+    },
+    "959": {
+      "page": 33,
+      "character": "李",
+      "bbox_xyxy": [
+        135,
+        520,
+        237,
+        655
+      ],
+      "review": "screened"
+    },
+    "961": {
+      "page": 34,
+      "character": "湊",
+      "bbox_xyxy": [
+        779,
+        168,
+        889,
+        277
+      ],
+      "review": "screened"
+    },
+    "962": {
+      "page": 34,
+      "character": "開",
+      "bbox_xyxy": [
+        784,
+        278,
+        882,
+        407
+      ],
+      "review": "screened"
+    },
+    "964": {
+      "page": 34,
+      "character": "門",
+      "bbox_xyxy": [
+        781,
+        510,
+        890,
+        638
+      ],
+      "review": "screened"
+    },
+    "965": {
+      "page": 34,
+      "character": "擒",
+      "bbox_xyxy": [
+        777,
+        637,
+        894,
+        760
+      ],
+      "review": "screened"
+    },
+    "968": {
+      "page": 34,
+      "character": "手",
+      "bbox_xyxy": [
+        681,
+        393,
+        778,
+        510
+      ],
+      "review": "screened"
+    },
+    "971": {
+      "page": 34,
+      "character": "年",
+      "bbox_xyxy": [
+        566,
+        163,
+        657,
+        290
+      ],
+      "review": "screened"
+    },
+    "975": {
+      "page": 34,
+      "character": "衛",
+      "bbox_xyxy": [
+        556,
+        633,
+        680,
+        757
+      ],
+      "review": "screened"
+    },
+    "976": {
+      "page": 34,
+      "character": "尉",
+      "bbox_xyxy": [
+        361,
+        170,
+        479,
+        283
+      ],
+      "review": "screened"
+    },
+    "980": {
+      "page": 34,
+      "character": "史",
+      "bbox_xyxy": [
+        363,
+        634,
+        469,
+        736
+      ],
+      "review": "screened"
+    },
+    "981": {
+      "page": 34,
+      "character": "中",
+      "bbox_xyxy": [
+        256,
+        178,
+        351,
+        292
+      ],
+      "review": "screened"
+    },
+    "982": {
+      "page": 34,
+      "character": "丞",
+      "bbox_xyxy": [
+        251,
+        290,
+        362,
+        397
+      ],
+      "review": "screened"
+    },
+    "985": {
+      "page": 34,
+      "character": "陷",
+      "bbox_xyxy": [
+        252,
+        647,
+        360,
+        755
+      ],
+      "review": "screened"
+    },
+    "986": {
+      "page": 34,
+      "character": "賊",
+      "bbox_xyxy": [
+        138,
+        162,
+        254,
+        275
+      ],
+      "review": "screened"
+    },
+    "987": {
+      "page": 34,
+      "character": "東",
+      "bbox_xyxy": [
+        152,
+        281,
+        250,
+        409
+      ],
+      "review": "screened"
+    },
+    "988": {
+      "page": 34,
+      "character": "京",
+      "bbox_xyxy": [
+        148,
+        405,
+        241,
+        521
+      ],
+      "review": "screened"
+    },
+    "990": {
+      "page": 34,
+      "character": "害",
+      "bbox_xyxy": [
+        140,
+        629,
+        251,
+        756
+      ],
+      "review": "screened"
+    },
+    "991": {
+      "page": 35,
+      "character": "楚",
+      "bbox_xyxy": [
+        783,
+        164,
+        875,
+        300
+      ],
+      "review": "screened"
+    },
+    "995": {
+      "page": 35,
+      "character": "詈",
+      "bbox_xyxy": [
+        779,
+        630,
+        869,
+        753
+      ],
+      "review": "screened"
+    },
+    "996": {
+      "page": 35,
+      "character": "言",
+      "bbox_xyxy": [
+        669,
+        164,
+        771,
+        274
+      ],
+      "review": "screened"
+    },
+    "997": {
+      "page": 35,
+      "character": "不",
+      "bbox_xyxy": [
+        681,
+        284,
+        776,
+        386
+      ],
+      "review": "screened"
+    },
+    "999": {
+      "page": 35,
+      "character": "贈",
+      "bbox_xyxy": [
+        663,
+        513,
+        775,
+        634
+      ],
+      "review": "screened"
+    },
+    "1000": {
+      "page": 35,
+      "character": "太",
+      "bbox_xyxy": [
+        665,
+        639,
+        768,
+        749
+      ],
+      "review": "screened"
+    },
+    "1003": {
+      "page": 35,
+      "character": "保",
+      "bbox_xyxy": [
+        549,
+        406,
+        665,
+        518
+      ],
+      "review": "screened"
+    },
+    "1004": {
+      "page": 35,
+      "character": "謚",
+      "bbox_xyxy": [
+        551,
+        527,
+        670,
+        643
+      ],
+      "review": "screened"
+    },
+    "1005": {
+      "page": 35,
+      "character": "曰",
+      "bbox_xyxy": [
+        557,
+        647,
+        661,
+        729
+      ],
+      "review": "screened"
+    },
+    "1006": {
+      "page": 35,
+      "character": "忠",
+      "bbox_xyxy": [
+        375,
+        165,
+        477,
+        278
+      ],
+      "review": "screened"
+    },
+    "1007": {
+      "page": 35,
+      "character": "曜",
+      "bbox_xyxy": [
+        373,
+        284,
+        481,
+        401
+      ],
+      "review": "screened"
+    },
+    "1011": {
+      "page": 35,
+      "character": "善",
+      "bbox_xyxy": [
+        264,
+        161,
+        363,
+        289
+      ],
+      "review": "screened"
+    },
+    "1018": {
+      "page": 35,
+      "character": "學",
+      "bbox_xyxy": [
+        143,
+        386,
+        253,
+        527
+      ],
+      "review": "screened"
+    },
+    "1019": {
+      "page": 35,
+      "character": "直",
+      "bbox_xyxy": [
+        144,
+        523,
+        249,
+        633
+      ],
+      "review": "visual"
+    },
+    "1020": {
+      "page": 35,
+      "character": "崇",
+      "bbox_xyxy": [
+        152,
+        626,
+        245,
+        754
+      ],
+      "review": "visual"
+    },
+    "1022": {
+      "page": 36,
+      "character": "館",
+      "bbox_xyxy": [
+        772,
+        287,
+        884,
+        399
+      ],
+      "review": "screened"
+    },
+    "1023": {
+      "page": 36,
+      "character": "淄",
+      "bbox_xyxy": [
+        772,
+        397,
+        884,
+        508
+      ],
+      "review": "screened"
+    },
+    "1025": {
+      "page": 36,
+      "character": "司",
+      "bbox_xyxy": [
+        784,
+        628,
+        871,
+        744
+      ],
+      "review": "visual"
+    },
+    "1026": {
+      "page": 36,
+      "character": "馬",
+      "bbox_xyxy": [
+        667,
+        160,
+        774,
+        276
+      ],
+      "review": "screened"
+    },
+    "1029": {
+      "page": 36,
+      "character": "善",
+      "bbox_xyxy": [
+        664,
+        499,
+        774,
+        637
+      ],
+      "review": "visual"
+    },
+    "1030": {
+      "page": 36,
+      "character": "草",
+      "bbox_xyxy": [
+        667,
+        630,
+        774,
+        762
+      ],
+      "review": "screened"
+    },
+    "1031": {
+      "page": 36,
+      "character": "書",
+      "bbox_xyxy": [
+        557,
+        162,
+        651,
+        285
+      ],
+      "review": "screened"
+    },
+    "1034": {
+      "page": 36,
+      "character": "令",
+      "bbox_xyxy": [
+        553,
+        496,
+        665,
+        621
+      ],
+      "review": "visual"
+    },
+    "1035": {
+      "page": 36,
+      "character": "茂",
+      "bbox_xyxy": [
+        551,
+        617,
+        664,
+        759
+      ],
+      "review": "visual"
+    },
+    "1037": {
+      "page": 36,
+      "character": "訥",
+      "bbox_xyxy": [
+        354,
+        290,
+        474,
+        411
+      ],
+      "review": "visual"
+    },
+    "1038": {
+      "page": 36,
+      "character": "言",
+      "bbox_xyxy": [
+        353,
+        409,
+        463,
+        525
+      ],
+      "review": "visual"
+    },
+    "1043": {
+      "page": 36,
+      "character": "篆",
+      "bbox_xyxy": [
+        257,
+        384,
+        357,
+        514
+      ],
+      "review": "screened"
+    },
+    "1045": {
+      "page": 36,
+      "character": "犍",
+      "bbox_xyxy": [
+        248,
+        638,
+        363,
+        748
+      ],
+      "review": "screened"
+    },
+    "1046": {
+      "page": 36,
+      "character": "為",
+      "bbox_xyxy": [
+        137,
+        161,
+        235,
+        285
+      ],
+      "review": "screened"
+    },
+    "1047": {
+      "page": 36,
+      "character": "司",
+      "bbox_xyxy": [
+        135,
+        288,
+        230,
+        397
+      ],
+      "review": "screened"
+    },
+    "1048": {
+      "page": 36,
+      "character": "馬",
+      "bbox_xyxy": [
+        134,
+        405,
+        242,
+        523
+      ],
+      "review": "screened"
+    },
+    "1049": {
+      "page": 36,
+      "character": "闕",
+      "bbox_xyxy": [
+        134,
+        516,
+        244,
+        644
+      ],
+      "review": "screened"
+    },
+    "1054": {
+      "page": 37,
+      "character": "詩",
+      "bbox_xyxy": [
+        775,
+        512,
+        888,
+        641
+      ],
+      "review": "screened"
+    },
+    "1058": {
+      "page": 37,
+      "character": "州",
+      "bbox_xyxy": [
+        669,
+        380,
+        770,
+        501
+      ],
+      "review": "screened"
+    },
+    "1060": {
+      "page": 37,
+      "character": "軍",
+      "bbox_xyxy": [
+        667,
+        637,
+        767,
+        757
+      ],
+      "review": "screened"
+    },
+    "1061": {
+      "page": 37,
+      "character": "允",
+      "bbox_xyxy": [
+        556,
+        177,
+        668,
+        276
+      ],
+      "review": "screened"
+    },
+    "1062": {
+      "page": 37,
+      "character": "南",
+      "bbox_xyxy": [
+        555,
+        277,
+        658,
+        402
+      ],
+      "review": "screened"
+    },
+    "1064": {
+      "page": 37,
+      "character": "詩",
+      "bbox_xyxy": [
+        547,
+        504,
+        676,
+        633
+      ],
+      "review": "screened"
+    },
+    "1067": {
+      "page": 37,
+      "character": "諷",
+      "bbox_xyxy": [
+        356,
+        286,
+        482,
+        397
+      ],
+      "review": "screened"
+    },
+    "1068": {
+      "page": 37,
+      "character": "誦",
+      "bbox_xyxy": [
+        359,
+        406,
+        475,
+        527
+      ],
+      "review": "screened"
+    },
+    "1070": {
+      "page": 37,
+      "character": "善",
+      "bbox_xyxy": [
+        365,
+        629,
+        474,
+        757
+      ],
+      "review": "screened"
+    },
+    "1071": {
+      "page": 37,
+      "character": "草",
+      "bbox_xyxy": [
+        248,
+        157,
+        382,
+        288
+      ],
+      "review": "screened"
+    },
+    "1073": {
+      "page": 37,
+      "character": "書",
+      "bbox_xyxy": [
+        259,
+        402,
+        354,
+        522
+      ],
+      "review": "screened"
+    },
+    "1075": {
+      "page": 37,
+      "character": "頻",
+      "bbox_xyxy": [
+        256,
+        639,
+        366,
+        758
+      ],
+      "review": "screened"
+    },
+    "1076": {
+      "page": 37,
+      "character": "入",
+      "bbox_xyxy": [
+        135,
+        181,
+        251,
+        268
+      ],
+      "review": "screened"
+    },
+    "1079": {
+      "page": 37,
+      "character": "歷",
+      "bbox_xyxy": [
+        141,
+        522,
+        260,
+        643
+      ],
+      "review": "screened"
+    },
+    "1080": {
+      "page": 37,
+      "character": "左",
+      "bbox_xyxy": [
+        149,
+        640,
+        256,
+        742
+      ],
+      "review": "screened"
+    },
+    "1081": {
+      "page": 38,
+      "character": "補",
+      "bbox_xyxy": [
+        763,
+        165,
+        882,
+        290
+      ],
+      "review": "screened"
+    },
+    "1082": {
+      "page": 38,
+      "character": "闕",
+      "bbox_xyxy": [
+        772,
+        289,
+        880,
+        414
+      ],
+      "review": "screened"
+    },
+    "1083": {
+      "page": 38,
+      "character": "殿",
+      "bbox_xyxy": [
+        758,
+        416,
+        888,
+        520
+      ],
+      "review": "screened"
+    },
+    "1085": {
+      "page": 38,
+      "character": "侍",
+      "bbox_xyxy": [
+        758,
+        647,
+        886,
+        770
+      ],
+      "review": "screened"
+    },
+    "1090": {
+      "page": 38,
+      "character": "郎",
+      "bbox_xyxy": [
+        649,
+        633,
+        763,
+        762
+      ],
+      "review": "screened"
+    },
+    "1097": {
+      "page": 38,
+      "character": "鄉",
+      "bbox_xyxy": [
+        342,
+        290,
+        460,
+        404
+      ],
+      "review": "screened"
+    },
+    "1098": {
+      "page": 38,
+      "character": "男",
+      "bbox_xyxy": [
+        363,
+        410,
+        445,
+        533
+      ],
+      "review": "screened"
+    },
+    "1099": {
+      "page": 38,
+      "character": "喬",
+      "bbox_xyxy": [
+        347,
+        525,
+        454,
+        660
+      ],
+      "review": "screened"
+    },
+    "1100": {
+      "page": 38,
+      "character": "卿",
+      "bbox_xyxy": [
+        346,
+        655,
+        463,
+        772
+      ],
+      "review": "screened"
+    },
+    "1101": {
+      "page": 38,
+      "character": "仁",
+      "bbox_xyxy": [
+        223,
+        163,
+        352,
+        281
+      ],
+      "review": "screened"
+    },
+    "1103": {
+      "page": 38,
+      "character": "有",
+      "bbox_xyxy": [
+        238,
+        407,
+        336,
+        532
+      ],
+      "review": "screened"
+    },
+    "1105": {
+      "page": 38,
+      "character": "材",
+      "bbox_xyxy": [
+        247,
+        638,
+        346,
+        763
+      ],
+      "review": "screened"
+    },
+    "1106": {
+      "page": 38,
+      "character": "富",
+      "bbox_xyxy": [
+        115,
+        163,
+        221,
+        294
+      ],
+      "review": "screened"
+    },
+    "1108": {
+      "page": 38,
+      "character": "尉",
+      "bbox_xyxy": [
+        118,
+        403,
+        238,
+        529
+      ],
+      "review": "screened"
+    },
+    "1109": {
+      "page": 38,
+      "character": "真",
+      "bbox_xyxy": [
+        123,
+        519,
+        238,
+        648
+      ],
+      "review": "screened"
+    },
+    "1114": {
+      "page": 39,
+      "character": "明",
+      "bbox_xyxy": [
+        767,
+        521,
+        885,
+        638
+      ],
+      "review": "screened"
+    },
+    "1115": {
+      "page": 39,
+      "character": "經",
+      "bbox_xyxy": [
+        772,
+        632,
+        882,
+        748
+      ],
+      "review": "screened"
+    },
+    "1116": {
+      "page": 39,
+      "character": "幼",
+      "bbox_xyxy": [
+        659,
+        178,
+        773,
+        282
+      ],
+      "review": "screened"
+    },
+    "1117": {
+      "page": 39,
+      "character": "輿",
+      "bbox_xyxy": [
+        656,
+        286,
+        772,
+        409
+      ],
+      "review": "screened"
+    },
+    "1118": {
+      "page": 39,
+      "character": "敦",
+      "bbox_xyxy": [
+        661,
+        404,
+        777,
+        524
+      ],
+      "review": "screened"
+    },
+    "1120": {
+      "page": 39,
+      "character": "有",
+      "bbox_xyxy": [
+        671,
+        637,
+        764,
+        754
+      ],
+      "review": "screened"
+    },
+    "1121": {
+      "page": 39,
+      "character": "醞",
+      "bbox_xyxy": [
+        549,
+        179,
+        665,
+        281
+      ],
+      "review": "screened"
+    },
+    "1122": {
+      "page": 39,
+      "character": "藉",
+      "bbox_xyxy": [
+        546,
+        285,
+        666,
+        412
+      ],
+      "review": "screened"
+    },
+    "1123": {
+      "page": 39,
+      "character": "通",
+      "bbox_xyxy": [
+        552,
+        411,
+        665,
+        533
+      ],
+      "review": "screened"
+    },
+    "1125": {
+      "page": 39,
+      "character": "漢",
+      "bbox_xyxy": [
+        560,
+        636,
+        662,
+        754
+      ],
+      "review": "screened"
+    },
+    "1126": {
+      "page": 39,
+      "character": "書",
+      "bbox_xyxy": [
+        371,
+        168,
+        476,
+        300
+      ],
+      "review": "screened"
+    },
+    "1129": {
+      "page": 39,
+      "character": "道",
+      "bbox_xyxy": [
+        367,
+        520,
+        486,
+        639
+      ],
+      "review": "screened"
+    },
+    "1131": {
+      "page": 39,
+      "character": "府",
+      "bbox_xyxy": [
+        251,
+        172,
+        371,
+        301
+      ],
+      "review": "screened"
+    },
+    "1133": {
+      "page": 39,
+      "character": "曹",
+      "bbox_xyxy": [
+        259,
+        397,
+        363,
+        522
+      ],
+      "review": "screened"
+    },
+    "1134": {
+      "page": 39,
+      "character": "真",
+      "bbox_xyxy": [
+        261,
+        523,
+        366,
+        646
+      ],
+      "review": "screened"
+    },
+    "1135": {
+      "page": 39,
+      "character": "卿",
+      "bbox_xyxy": [
+        255,
+        648,
+        369,
+        762
+      ],
+      "review": "screened"
+    },
+    "1136": {
+      "page": 39,
+      "character": "舉",
+      "bbox_xyxy": [
+        145,
+        175,
+        253,
+        303
+      ],
+      "review": "screened"
+    },
+    "1140": {
+      "page": 39,
+      "character": "書",
+      "bbox_xyxy": [
+        157,
+        629,
+        255,
+        759
+      ],
+      "review": "screened"
+    },
+    "1142": {
+      "page": 40,
+      "character": "舉",
+      "bbox_xyxy": [
+        778,
+        268,
+        891,
+        397
+      ],
+      "review": "screened"
+    },
+    "1148": {
+      "page": 40,
+      "character": "泉",
+      "bbox_xyxy": [
+        673,
+        389,
+        781,
+        508
+      ],
+      "review": "screened"
+    },
+    "1151": {
+      "page": 40,
+      "character": "陟",
+      "bbox_xyxy": [
+        555,
+        169,
+        661,
+        281
+      ],
+      "review": "screened"
+    },
+    "1152": {
+      "page": 40,
+      "character": "使",
+      "bbox_xyxy": [
+        551,
+        286,
+        669,
+        405
+      ],
+      "review": "screened"
+    },
+    "1158": {
+      "page": 40,
+      "character": "名",
+      "bbox_xyxy": [
+        370,
+        398,
+        474,
+        513
+      ],
+      "review": "screened"
+    },
+    "1159": {
+      "page": 40,
+      "character": "聞",
+      "bbox_xyxy": [
+        365,
+        516,
+        471,
+        642
+      ],
+      "review": "screened"
+    },
+    "1161": {
+      "page": 40,
+      "character": "為",
+      "bbox_xyxy": [
+        254,
+        157,
+        360,
+        280
+      ],
+      "review": "screened"
+    },
+    "1165": {
+      "page": 40,
+      "character": "為",
+      "bbox_xyxy": [
+        260,
+        632,
+        361,
+        754
+      ],
+      "review": "screened"
+    },
+    "1167": {
+      "page": 40,
+      "character": "官",
+      "bbox_xyxy": [
+        145,
+        267,
+        246,
+        391
+      ],
+      "review": "screened"
+    },
+    "1168": {
+      "page": 40,
+      "character": "薦",
+      "bbox_xyxy": [
+        145,
+        386,
+        246,
+        511
+      ],
+      "review": "screened"
+    },
+    "1170": {
+      "page": 40,
+      "character": "節",
+      "bbox_xyxy": [
+        140,
+        628,
+        246,
+        753
+      ],
+      "review": "screened"
+    },
+    "1172": {
+      "page": 41,
+      "character": "採",
+      "bbox_xyxy": [
+        776,
+        283,
+        900,
+        417
+      ],
+      "review": "screened"
+    },
+    "1174": {
+      "page": 41,
+      "character": "觀",
+      "bbox_xyxy": [
+        788,
+        528,
+        903,
+        659
+      ],
+      "review": "screened"
+    },
+    "1175": {
+      "page": 41,
+      "character": "察",
+      "bbox_xyxy": [
+        783,
+        655,
+        901,
+        787
+      ],
+      "review": "screened"
+    },
+    "1176": {
+      "page": 41,
+      "character": "使",
+      "bbox_xyxy": [
+        665,
+        171,
+        787,
+        293
+      ],
+      "review": "screened"
+    },
+    "1177": {
+      "page": 41,
+      "character": "魯",
+      "bbox_xyxy": [
+        678,
+        293,
+        775,
+        422
+      ],
+      "review": "screened"
+    },
+    "1178": {
+      "page": 41,
+      "character": "郡",
+      "bbox_xyxy": [
+        661,
+        420,
+        783,
+        548
+      ],
+      "review": "screened"
+    },
+    "1180": {
+      "page": 41,
+      "character": "允",
+      "bbox_xyxy": [
+        674,
+        646,
+        787,
+        759
+      ],
+      "review": "screened"
+    },
+    "1181": {
+      "page": 41,
+      "character": "臧",
+      "bbox_xyxy": [
+        556,
+        162,
+        675,
+        286
+      ],
+      "review": "screened"
+    },
+    "1182": {
+      "page": 41,
+      "character": "敦",
+      "bbox_xyxy": [
+        553,
+        288,
+        671,
+        418
+      ],
+      "review": "screened"
+    },
+    "1183": {
+      "page": 41,
+      "character": "實",
+      "bbox_xyxy": [
+        559,
+        412,
+        663,
+        555
+      ],
+      "review": "screened"
+    },
+    "1184": {
+      "page": 41,
+      "character": "有",
+      "bbox_xyxy": [
+        568,
+        547,
+        665,
+        671
+      ],
+      "review": "screened"
+    },
+    "1186": {
+      "page": 41,
+      "character": "能",
+      "bbox_xyxy": [
+        366,
+        166,
+        488,
+        285
+      ],
+      "review": "screened"
+    },
+    "1190": {
+      "page": 41,
+      "character": "宰",
+      "bbox_xyxy": [
+        369,
+        650,
+        474,
+        780
+      ],
+      "review": "screened"
+    },
+    "1191": {
+      "page": 41,
+      "character": "延",
+      "bbox_xyxy": [
+        246,
+        180,
+        369,
+        281
+      ],
+      "review": "screened"
+    },
+    "1192": {
+      "page": 41,
+      "character": "昌",
+      "bbox_xyxy": [
+        267,
+        292,
+        356,
+        409
+      ],
+      "review": "screened"
+    },
+    "1196": {
+      "page": 41,
+      "character": "史",
+      "bbox_xyxy": [
+        136,
+        172,
+        252,
+        279
+      ],
+      "review": "screened"
+    },
+    "1197": {
+      "page": 41,
+      "character": "充",
+      "bbox_xyxy": [
+        142,
+        289,
+        251,
+        409
+      ],
+      "review": "screened"
+    },
+    "1199": {
+      "page": 41,
+      "character": "尉",
+      "bbox_xyxy": [
+        133,
+        529,
+        256,
+        654
+      ],
+      "review": "screened"
+    },
+    "1200": {
+      "page": 41,
+      "character": "郭",
+      "bbox_xyxy": [
+        140,
+        652,
+        248,
+        779
+      ],
+      "review": "screened"
+    },
+    "1202": {
+      "page": 42,
+      "character": "儀",
+      "bbox_xyxy": [
+        767,
+        288,
+        882,
+        420
+      ],
+      "review": "screened"
+    },
+    "1203": {
+      "page": 42,
+      "character": "判",
+      "bbox_xyxy": [
+        771,
+        421,
+        877,
+        542
+      ],
+      "review": "screened"
+    },
+    "1204": {
+      "page": 42,
+      "character": "官",
+      "bbox_xyxy": [
+        783,
+        539,
+        876,
+        658
+      ],
+      "review": "screened"
+    },
+    "1205": {
+      "page": 42,
+      "character": "江",
+      "bbox_xyxy": [
+        771,
+        667,
+        883,
+        765
+      ],
+      "review": "screened"
+    },
+    "1206": {
+      "page": 42,
+      "character": "陵",
+      "bbox_xyxy": [
+        655,
+        180,
+        771,
+        295
+      ],
+      "review": "screened"
+    },
+    "1209": {
+      "page": 42,
+      "character": "荊",
+      "bbox_xyxy": [
+        655,
+        524,
+        772,
+        653
+      ],
+      "review": "screened"
+    },
+    "1210": {
+      "page": 42,
+      "character": "南",
+      "bbox_xyxy": [
+        670,
+        652,
+        774,
+        771
+      ],
+      "review": "screened"
+    },
+    "1211": {
+      "page": 42,
+      "character": "行",
+      "bbox_xyxy": [
+        541,
+        186,
+        655,
+        301
+      ],
+      "review": "screened"
+    },
+    "1212": {
+      "page": 42,
+      "character": "軍",
+      "bbox_xyxy": [
+        540,
+        297,
+        650,
+        422
+      ],
+      "review": "screened"
+    },
+    "1213": {
+      "page": 42,
+      "character": "司",
+      "bbox_xyxy": [
+        550,
+        419,
+        645,
+        538
+      ],
+      "review": "screened"
+    },
+    "1214": {
+      "page": 42,
+      "character": "馬",
+      "bbox_xyxy": [
+        543,
+        538,
+        652,
+        662
+      ],
+      "review": "screened"
+    },
+    "1215": {
+      "page": 42,
+      "character": "長",
+      "bbox_xyxy": [
+        545,
+        659,
+        659,
+        769
+      ],
+      "review": "screened"
+    },
+    "1216": {
+      "page": 42,
+      "character": "卿",
+      "bbox_xyxy": [
+        351,
+        177,
+        466,
+        297
+      ],
+      "review": "screened"
+    },
+    "1217": {
+      "page": 42,
+      "character": "晉",
+      "bbox_xyxy": [
+        350,
+        297,
+        464,
+        416
+      ],
+      "review": "screened"
+    },
+    "1220": {
+      "page": 42,
+      "character": "卿",
+      "bbox_xyxy": [
+        355,
+        649,
+        471,
+        772
+      ],
+      "review": "screened"
+    },
+    "1222": {
+      "page": 42,
+      "character": "國",
+      "bbox_xyxy": [
+        251,
+        300,
+        356,
+        421
+      ],
+      "review": "screened"
+    },
+    "1223": {
+      "page": 42,
+      "character": "質",
+      "bbox_xyxy": [
+        244,
+        416,
+        351,
+        548
+      ],
+      "review": "screened"
+    },
+    "1229": {
+      "page": 42,
+      "character": "名",
+      "bbox_xyxy": [
+        129,
+        531,
+        239,
+        643
+      ],
+      "review": "screened"
+    },
+    "1230": {
+      "page": 42,
+      "character": "卿",
+      "bbox_xyxy": [
+        126,
+        653,
+        246,
+        771
+      ],
+      "review": "screened"
+    },
+    "1231": {
+      "page": 43,
+      "character": "倜",
+      "bbox_xyxy": [
+        765,
+        185,
+        879,
+        302
+      ],
+      "review": "screened"
+    },
+    "1232": {
+      "page": 43,
+      "character": "佶",
+      "bbox_xyxy": [
+        764,
+        305,
+        877,
+        414
+      ],
+      "review": "screened"
+    },
+    "1233": {
+      "page": 43,
+      "character": "伋",
+      "bbox_xyxy": [
+        763,
+        420,
+        890,
+        532
+      ],
+      "review": "screened"
+    },
+    "1234": {
+      "page": 43,
+      "character": "倫",
+      "bbox_xyxy": [
+        761,
+        535,
+        887,
+        650
+      ],
+      "review": "screened"
+    },
+    "1235": {
+      "page": 43,
+      "character": "並",
+      "bbox_xyxy": [
+        770,
+        661,
+        873,
+        763
+      ],
+      "review": "screened"
+    },
+    "1236": {
+      "page": 43,
+      "character": "為",
+      "bbox_xyxy": [
+        650,
+        176,
+        769,
+        309
+      ],
+      "review": "screened"
+    },
+    "1239": {
+      "page": 43,
+      "character": "玄",
+      "bbox_xyxy": [
+        656,
+        535,
+        770,
+        650
+      ],
+      "review": "screened"
+    },
+    "1240": {
+      "page": 43,
+      "character": "孫",
+      "bbox_xyxy": [
+        653,
+        664,
+        769,
+        777
+      ],
+      "review": "screened"
+    },
+    "1241": {
+      "page": 43,
+      "character": "紘",
+      "bbox_xyxy": [
+        541,
+        191,
+        658,
+        291
+      ],
+      "review": "screened"
+    },
+    "1242": {
+      "page": 43,
+      "character": "通",
+      "bbox_xyxy": [
+        538,
+        292,
+        660,
+        417
+      ],
+      "review": "screened"
+    },
+    "1243": {
+      "page": 43,
+      "character": "義",
+      "bbox_xyxy": [
+        548,
+        414,
+        653,
+        550
+      ],
+      "review": "screened"
+    },
+    "1244": {
+      "page": 43,
+      "character": "尉",
+      "bbox_xyxy": [
+        537,
+        546,
+        655,
+        663
+      ],
+      "review": "screened"
+    },
+    "1245": {
+      "page": 43,
+      "character": "沒",
+      "bbox_xyxy": [
+        544,
+        664,
+        654,
+        768
+      ],
+      "review": "screened"
+    },
+    "1246": {
+      "page": 43,
+      "character": "于",
+      "bbox_xyxy": [
+        360,
+        177,
+        450,
+        297
+      ],
+      "review": "screened"
+    },
+    "1247": {
+      "page": 43,
+      "character": "蠻",
+      "bbox_xyxy": [
+        349,
+        293,
+        464,
+        421
+      ],
+      "review": "screened"
+    },
+    "1248": {
+      "page": 43,
+      "character": "泉",
+      "bbox_xyxy": [
+        346,
+        418,
+        465,
+        537
+      ],
+      "review": "screened"
+    },
+    "1249": {
+      "page": 43,
+      "character": "明",
+      "bbox_xyxy": [
+        351,
+        536,
+        459,
+        657
+      ],
+      "review": "screened"
+    },
+    "1250": {
+      "page": 43,
+      "character": "孝",
+      "bbox_xyxy": [
+        350,
+        650,
+        464,
+        780
+      ],
+      "review": "screened"
+    },
+    "1253": {
+      "page": 43,
+      "character": "吏",
+      "bbox_xyxy": [
+        243,
+        418,
+        351,
+        532
+      ],
+      "review": "screened"
+    },
+    "1254": {
+      "page": 43,
+      "character": "道",
+      "bbox_xyxy": [
+        237,
+        535,
+        349,
+        659
+      ],
+      "review": "screened"
+    },
+    "1255": {
+      "page": 43,
+      "character": "父",
+      "bbox_xyxy": [
+        242,
+        656,
+        347,
+        746
+      ],
+      "review": "screened"
+    },
+    "1256": {
+      "page": 43,
+      "character": "開",
+      "bbox_xyxy": [
+        136,
+        177,
+        236,
+        303
+      ],
+      "review": "screened"
+    },
+    "1258": {
+      "page": 43,
+      "character": "門",
+      "bbox_xyxy": [
+        127,
+        407,
+        233,
+        536
+      ],
+      "review": "screened"
+    },
+    "1259": {
+      "page": 43,
+      "character": "佐",
+      "bbox_xyxy": [
+        126,
+        532,
+        237,
+        640
+      ],
+      "review": "screened"
+    },
+    "1260": {
+      "page": 43,
+      "character": "其",
+      "bbox_xyxy": [
+        125,
+        648,
+        236,
+        763
+      ],
+      "review": "screened"
+    },
+    "1261": {
+      "page": 44,
+      "character": "謀",
+      "bbox_xyxy": [
+        775,
+        185,
+        892,
+        302
+      ],
+      "review": "screened"
+    },
+    "1262": {
+      "page": 44,
+      "character": "彭",
+      "bbox_xyxy": [
+        781,
+        302,
+        891,
+        418
+      ],
+      "review": "screened"
+    },
+    "1264": {
+      "page": 44,
+      "character": "司",
+      "bbox_xyxy": [
+        775,
+        531,
+        900,
+        671
+      ],
+      "review": "screened"
+    },
+    "1265": {
+      "page": 44,
+      "character": "馬",
+      "bbox_xyxy": [
+        783,
+        664,
+        894,
+        779
+      ],
+      "review": "screened"
+    },
+    "1266": {
+      "page": 44,
+      "character": "威",
+      "bbox_xyxy": [
+        668,
+        181,
+        786,
+        313
+      ],
+      "review": "screened"
+    },
+    "1267": {
+      "page": 44,
+      "character": "明",
+      "bbox_xyxy": [
+        668,
+        307,
+        779,
+        423
+      ],
+      "review": "screened"
+    },
+    "1268": {
+      "page": 44,
+      "character": "邛",
+      "bbox_xyxy": [
+        669,
+        425,
+        778,
+        537
+      ],
+      "review": "screened"
+    },
+    "1269": {
+      "page": 44,
+      "character": "州",
+      "bbox_xyxy": [
+        656,
+        539,
+        780,
+        654
+      ],
+      "review": "screened"
+    },
+    "1270": {
+      "page": 44,
+      "character": "司",
+      "bbox_xyxy": [
+        671,
+        663,
+        771,
+        775
+      ],
+      "review": "screened"
+    },
+    "1271": {
+      "page": 44,
+      "character": "馬",
+      "bbox_xyxy": [
+        547,
+        180,
+        668,
+        299
+      ],
+      "review": "screened"
+    },
+    "1272": {
+      "page": 44,
+      "character": "季",
+      "bbox_xyxy": [
+        560,
+        303,
+        656,
+        432
+      ],
+      "review": "screened"
+    },
+    "1273": {
+      "page": 44,
+      "character": "明",
+      "bbox_xyxy": [
+        555,
+        430,
+        663,
+        534
+      ],
+      "review": "screened"
+    },
+    "1275": {
+      "page": 44,
+      "character": "幹",
+      "bbox_xyxy": [
+        553,
+        660,
+        676,
+        789
+      ],
+      "review": "screened"
+    },
+    "1279": {
+      "page": 44,
+      "character": "泉",
+      "bbox_xyxy": [
+        366,
+        541,
+        473,
+        667
+      ],
+      "review": "screened"
+    },
+    "1280": {
+      "page": 44,
+      "character": "明",
+      "bbox_xyxy": [
+        360,
+        659,
+        475,
+        780
+      ],
+      "review": "screened"
+    },
+    "1281": {
+      "page": 44,
+      "character": "男",
+      "bbox_xyxy": [
+        253,
+        183,
+        344,
+        310
+      ],
+      "review": "screened"
+    },
+    "1283": {
+      "page": 44,
+      "character": "及",
+      "bbox_xyxy": [
+        234,
+        425,
+        360,
+        522
+      ],
+      "review": "screened"
+    },
+    "1284": {
+      "page": 44,
+      "character": "君",
+      "bbox_xyxy": [
+        241,
+        536,
+        348,
+        655
+      ],
+      "review": "screened"
+    },
+    "1285": {
+      "page": 44,
+      "character": "外",
+      "bbox_xyxy": [
+        245,
+        647,
+        363,
+        768
+      ],
+      "review": "screened"
+    },
+    "1286": {
+      "page": 44,
+      "character": "曾",
+      "bbox_xyxy": [
+        140,
+        178,
+        232,
+        307
+      ],
+      "review": "screened"
+    },
+    "1287": {
+      "page": 44,
+      "character": "孫",
+      "bbox_xyxy": [
+        134,
+        308,
+        240,
+        420
+      ],
+      "review": "screened"
+    },
+    "1288": {
+      "page": 44,
+      "character": "沈",
+      "bbox_xyxy": [
+        126,
+        428,
+        242,
+        530
+      ],
+      "review": "screened"
+    },
+    "1289": {
+      "page": 44,
+      "character": "盈",
+      "bbox_xyxy": [
+        128,
+        532,
+        234,
+        663
+      ],
+      "review": "screened"
+    },
+    "1290": {
+      "page": 44,
+      "character": "盧",
+      "bbox_xyxy": [
+        129,
+        661,
+        246,
+        784
+      ],
+      "review": "screened"
+    },
+    "1291": {
+      "page": 45,
+      "character": "逖",
+      "bbox_xyxy": [
+        770,
+        186,
+        890,
+        292
+      ],
+      "review": "screened"
+    },
+    "1293": {
+      "page": 45,
+      "character": "為",
+      "bbox_xyxy": [
+        772,
+        399,
+        876,
+        534
+      ],
+      "review": "screened"
+    },
+    "1294": {
+      "page": 45,
+      "character": "逆",
+      "bbox_xyxy": [
+        772,
+        530,
+        885,
+        650
+      ],
+      "review": "screened"
+    },
+    "1295": {
+      "page": 45,
+      "character": "賊",
+      "bbox_xyxy": [
+        768,
+        645,
+        888,
+        762
+      ],
+      "review": "screened"
+    },
+    "1296": {
+      "page": 45,
+      "character": "所",
+      "bbox_xyxy": [
+        663,
+        178,
+        776,
+        298
+      ],
+      "review": "screened"
+    },
+    "1298": {
+      "page": 45,
+      "character": "俱",
+      "bbox_xyxy": [
+        658,
+        400,
+        780,
+        532
+      ],
+      "review": "screened"
+    },
+    "1299": {
+      "page": 45,
+      "character": "蒙",
+      "bbox_xyxy": [
+        667,
+        528,
+        773,
+        659
+      ],
+      "review": "screened"
+    },
+    "1300": {
+      "page": 45,
+      "character": "贈",
+      "bbox_xyxy": [
+        660,
+        653,
+        774,
+        767
+      ],
+      "review": "screened"
+    },
+    "1302": {
+      "page": 45,
+      "character": "品",
+      "bbox_xyxy": [
+        545,
+        273,
+        671,
+        387
+      ],
+      "review": "screened"
+    },
+    "1303": {
+      "page": 45,
+      "character": "京",
+      "bbox_xyxy": [
+        555,
+        405,
+        653,
+        524
+      ],
+      "review": "screened"
+    },
+    "1304": {
+      "page": 45,
+      "character": "官",
+      "bbox_xyxy": [
+        552,
+        526,
+        649,
+        648
+      ],
+      "review": "screened"
+    },
+    "1305": {
+      "page": 45,
+      "character": "濬",
+      "bbox_xyxy": [
+        546,
+        649,
+        655,
+        764
+      ],
+      "review": "screened"
+    },
+    "1306": {
+      "page": 45,
+      "character": "好",
+      "bbox_xyxy": [
+        355,
+        174,
+        474,
+        283
+      ],
+      "review": "screened"
+    },
+    "1307": {
+      "page": 45,
+      "character": "屬",
+      "bbox_xyxy": [
+        358,
+        280,
+        469,
+        412
+      ],
+      "review": "screened"
+    },
+    "1310": {
+      "page": 45,
+      "character": "華",
+      "bbox_xyxy": [
+        356,
+        647,
+        466,
+        773
+      ],
+      "review": "screened"
+    },
+    "1311": {
+      "page": 45,
+      "character": "正",
+      "bbox_xyxy": [
+        244,
+        186,
+        347,
+        278
+      ],
+      "review": "screened"
+    },
+    "1315": {
+      "page": 45,
+      "character": "夭",
+      "bbox_xyxy": [
+        249,
+        643,
+        362,
+        743
+      ],
+      "review": "screened"
+    },
+    "1319": {
+      "page": 45,
+      "character": "言",
+      "bbox_xyxy": [
+        136,
+        528,
+        241,
+        647
+      ],
+      "review": "screened"
+    },
+    "1320": {
+      "page": 45,
+      "character": "校",
+      "bbox_xyxy": [
+        131,
+        658,
+        250,
+        768
+      ],
+      "review": "screened"
+    },
+    "1321": {
+      "page": 46,
+      "character": "書",
+      "bbox_xyxy": [
+        779,
+        171,
+        878,
+        294
+      ],
+      "review": "screened"
+    },
+    "1322": {
+      "page": 46,
+      "character": "郎",
+      "bbox_xyxy": [
+        775,
+        291,
+        884,
+        414
+      ],
+      "review": "screened"
+    },
+    "1323": {
+      "page": 46,
+      "character": "頲",
+      "bbox_xyxy": [
+        771,
+        416,
+        883,
+        531
+      ],
+      "review": "screened"
+    },
+    "1325": {
+      "page": 46,
+      "character": "孝",
+      "bbox_xyxy": [
+        773,
+        628,
+        875,
+        752
+      ],
+      "review": "screened"
+    },
+    "1327": {
+      "page": 46,
+      "character": "正",
+      "bbox_xyxy": [
+        668,
+        302,
+        767,
+        396
+      ],
+      "review": "screened"
+    },
+    "1328": {
+      "page": 46,
+      "character": "明",
+      "bbox_xyxy": [
+        665,
+        399,
+        770,
+        509
+      ],
+      "review": "screened"
+    },
+    "1329": {
+      "page": 46,
+      "character": "經",
+      "bbox_xyxy": [
+        665,
+        519,
+        770,
+        621
+      ],
+      "review": "screened"
+    },
+    "1330": {
+      "page": 46,
+      "character": "大",
+      "bbox_xyxy": [
+        664,
+        628,
+        774,
+        733
+      ],
+      "review": "screened"
+    },
+    "1331": {
+      "page": 46,
+      "character": "理",
+      "bbox_xyxy": [
+        549,
+        177,
+        666,
+        272
+      ],
+      "review": "screened"
+    },
+    "1332": {
+      "page": 46,
+      "character": "司",
+      "bbox_xyxy": [
+        559,
+        291,
+        650,
+        402
+      ],
+      "review": "screened"
+    },
+    "1333": {
+      "page": 46,
+      "character": "直",
+      "bbox_xyxy": [
+        550,
+        404,
+        658,
+        517
+      ],
+      "review": "screened"
+    },
+    "1334": {
+      "page": 46,
+      "character": "充",
+      "bbox_xyxy": [
+        559,
+        524,
+        661,
+        634
+      ],
+      "review": "screened"
+    },
+    "1335": {
+      "page": 46,
+      "character": "張",
+      "bbox_xyxy": [
+        550,
+        638,
+        665,
+        746
+      ],
+      "review": "screened"
+    },
+    "1336": {
+      "page": 46,
+      "character": "萬",
+      "bbox_xyxy": [
+        372,
+        167,
+        470,
+        297
+      ],
+      "review": "screened"
+    },
+    "1337": {
+      "page": 46,
+      "character": "頃",
+      "bbox_xyxy": [
+        367,
+        294,
+        481,
+        408
+      ],
+      "review": "screened"
+    },
+    "1338": {
+      "page": 46,
+      "character": "嶺",
+      "bbox_xyxy": [
+        370,
+        402,
+        470,
+        521
+      ],
+      "review": "screened"
+    },
+    "1339": {
+      "page": 46,
+      "character": "南",
+      "bbox_xyxy": [
+        366,
+        524,
+        471,
+        635
+      ],
+      "review": "screened"
+    },
+    "1340": {
+      "page": 46,
+      "character": "營",
+      "bbox_xyxy": [
+        364,
+        634,
+        462,
+        752
+      ],
+      "review": "screened"
+    },
+    "1342": {
+      "page": 46,
+      "character": "判",
+      "bbox_xyxy": [
+        265,
+        284,
+        362,
+        400
+      ],
+      "review": "screened"
+    },
+    "1343": {
+      "page": 46,
+      "character": "官",
+      "bbox_xyxy": [
+        264,
+        397,
+        361,
+        517
+      ],
+      "review": "screened"
+    },
+    "1344": {
+      "page": 46,
+      "character": "顗",
+      "bbox_xyxy": [
+        263,
+        518,
+        365,
+        628
+      ],
+      "review": "screened"
+    },
+    "1348": {
+      "page": 46,
+      "character": "軍",
+      "bbox_xyxy": [
+        153,
+        399,
+        247,
+        517
+      ],
+      "review": "screened"
+    },
+    "1350": {
+      "page": 46,
+      "character": "通",
+      "bbox_xyxy": [
+        143,
+        629,
+        259,
+        745
+      ],
+      "review": "screened"
+    },
+    "1351": {
+      "page": 47,
+      "character": "悟",
+      "bbox_xyxy": [
+        769,
+        179,
+        878,
+        282
+      ],
+      "review": "screened"
+    },
+    "1352": {
+      "page": 47,
+      "character": "頗",
+      "bbox_xyxy": [
+        771,
+        283,
+        883,
+        402
+      ],
+      "review": "screened"
+    },
+    "1353": {
+      "page": 47,
+      "character": "善",
+      "bbox_xyxy": [
+        773,
+        400,
+        880,
+        522
+      ],
+      "review": "screened"
+    },
+    "1354": {
+      "page": 47,
+      "character": "隸",
+      "bbox_xyxy": [
+        770,
+        520,
+        886,
+        637
+      ],
+      "review": "screened"
+    },
+    "1355": {
+      "page": 47,
+      "character": "書",
+      "bbox_xyxy": [
+        778,
+        637,
+        875,
+        760
+      ],
+      "review": "screened"
+    },
+    "1356": {
+      "page": 47,
+      "character": "太",
+      "bbox_xyxy": [
+        666,
+        175,
+        773,
+        270
+      ],
+      "review": "screened"
+    },
+    "1358": {
+      "page": 47,
+      "character": "洗",
+      "bbox_xyxy": [
+        659,
+        404,
+        773,
+        509
+      ],
+      "review": "screened"
+    },
+    "1360": {
+      "page": 47,
+      "character": "鄭",
+      "bbox_xyxy": [
+        654,
+        632,
+        775,
+        763
+      ],
+      "review": "screened"
+    },
+    "1361": {
+      "page": 47,
+      "character": "王",
+      "bbox_xyxy": [
+        566,
+        185,
+        649,
+        285
+      ],
+      "review": "screened"
+    },
+    "1363": {
+      "page": 47,
+      "character": "司",
+      "bbox_xyxy": [
+        557,
+        411,
+        650,
+        524
+      ],
+      "review": "screened"
+    },
+    "1364": {
+      "page": 47,
+      "character": "馬",
+      "bbox_xyxy": [
+        543,
+        532,
+        650,
+        649
+      ],
+      "review": "screened"
+    },
+    "1365": {
+      "page": 47,
+      "character": "並",
+      "bbox_xyxy": [
+        551,
+        656,
+        649,
+        754
+      ],
+      "review": "screened"
+    },
+    "1367": {
+      "page": 47,
+      "character": "幸",
+      "bbox_xyxy": [
+        372,
+        281,
+        462,
+        406
+      ],
+      "review": "screened"
+    },
+    "1368": {
+      "page": 47,
+      "character": "短",
+      "bbox_xyxy": [
+        363,
+        408,
+        472,
+        507
+      ],
+      "review": "screened"
+    },
+    "1369": {
+      "page": 47,
+      "character": "命",
+      "bbox_xyxy": [
+        363,
+        515,
+        474,
+        640
+      ],
+      "review": "screened"
+    },
+    "1370": {
+      "page": 47,
+      "character": "通",
+      "bbox_xyxy": [
+        360,
+        641,
+        479,
+        765
+      ],
+      "review": "screened"
+    },
+    "1371": {
+      "page": 47,
+      "character": "明",
+      "bbox_xyxy": [
+        256,
+        180,
+        367,
+        283
+      ],
+      "review": "screened"
+    },
+    "1375": {
+      "page": 47,
+      "character": "項",
+      "bbox_xyxy": [
+        252,
+        636,
+        362,
+        756
+      ],
+      "review": "screened"
+    },
+    "1376": {
+      "page": 47,
+      "character": "城",
+      "bbox_xyxy": [
+        132,
+        175,
+        254,
+        287
+      ],
+      "review": "screened"
+    },
+    "1377": {
+      "page": 47,
+      "character": "尉",
+      "bbox_xyxy": [
+        130,
+        284,
+        257,
+        419
+      ],
+      "review": "screened"
+    },
+    "1379": {
+      "page": 47,
+      "character": "溫",
+      "bbox_xyxy": [
+        138,
+        522,
+        242,
+        629
+      ],
+      "review": "screened"
+    },
+    "1380": {
+      "page": 47,
+      "character": "江",
+      "bbox_xyxy": [
+        129,
+        649,
+        248,
+        742
+      ],
+      "review": "screened"
+    },
+    "1381": {
+      "page": 48,
+      "character": "丞",
+      "bbox_xyxy": [
+        773,
+        178,
+        883,
+        286
+      ],
+      "review": "screened"
+    },
+    "1382": {
+      "page": 48,
+      "character": "覿",
+      "bbox_xyxy": [
+        766,
+        286,
+        890,
+        409
+      ],
+      "review": "screened"
+    },
+    "1383": {
+      "page": 48,
+      "character": "綿",
+      "bbox_xyxy": [
+        772,
+        410,
+        888,
+        537
+      ],
+      "review": "screened"
+    },
+    "1384": {
+      "page": 48,
+      "character": "州",
+      "bbox_xyxy": [
+        776,
+        529,
+        884,
+        646
+      ],
+      "review": "screened"
+    },
+    "1386": {
+      "page": 48,
+      "character": "軍",
+      "bbox_xyxy": [
+        668,
+        171,
+        765,
+        289
+      ],
+      "review": "screened"
+    },
+    "1388": {
+      "page": 48,
+      "character": "鹽",
+      "bbox_xyxy": [
+        666,
+        408,
+        768,
+        536
+      ],
+      "review": "screened"
+    },
+    "1391": {
+      "page": 48,
+      "character": "顥",
+      "bbox_xyxy": [
+        546,
+        180,
+        655,
+        298
+      ],
+      "review": "screened"
+    },
+    "1393": {
+      "page": 48,
+      "character": "和",
+      "bbox_xyxy": [
+        541,
+        411,
+        658,
+        518
+      ],
+      "review": "screened"
+    },
+    "1394": {
+      "page": 48,
+      "character": "有",
+      "bbox_xyxy": [
+        543,
+        522,
+        656,
+        650
+      ],
+      "review": "screened"
+    },
+    "1396": {
+      "page": 48,
+      "character": "理",
+      "bbox_xyxy": [
+        357,
+        180,
+        470,
+        282
+      ],
+      "review": "screened"
+    },
+    "1397": {
+      "page": 48,
+      "character": "蓬",
+      "bbox_xyxy": [
+        354,
+        287,
+        472,
+        421
+      ],
+      "review": "screened"
+    },
+    "1401": {
+      "page": 48,
+      "character": "慈",
+      "bbox_xyxy": [
+        253,
+        174,
+        358,
+        301
+      ],
+      "review": "screened"
+    },
+    "1405": {
+      "page": 48,
+      "character": "幹",
+      "bbox_xyxy": [
+        239,
+        624,
+        362,
+        757
+      ],
+      "review": "screened"
+    },
+    "1406": {
+      "page": 48,
+      "character": "蠱",
+      "bbox_xyxy": [
+        138,
+        172,
+        238,
+        308
+      ],
+      "review": "screened"
+    },
+    "1409": {
+      "page": 48,
+      "character": "使",
+      "bbox_xyxy": [
+        134,
+        524,
+        244,
+        635
+      ],
+      "review": "screened"
+    },
+    "1411": {
+      "page": 49,
+      "character": "賴",
+      "bbox_xyxy": [
+        773,
+        175,
+        883,
+        295
+      ],
+      "review": "screened"
+    },
+    "1414": {
+      "page": 49,
+      "character": "河",
+      "bbox_xyxy": [
+        784,
+        526,
+        881,
+        633
+      ],
+      "review": "screened"
+    },
+    "1415": {
+      "page": 49,
+      "character": "南",
+      "bbox_xyxy": [
+        765,
+        630,
+        886,
+        766
+      ],
+      "review": "screened"
+    },
+    "1417": {
+      "page": 49,
+      "character": "法",
+      "bbox_xyxy": [
+        670,
+        291,
+        777,
+        394
+      ],
+      "review": "screened"
+    },
+    "1418": {
+      "page": 49,
+      "character": "曹",
+      "bbox_xyxy": [
+        665,
+        404,
+        768,
+        534
+      ],
+      "review": "screened"
+    },
+    "1419": {
+      "page": 49,
+      "character": "頔",
+      "bbox_xyxy": [
+        664,
+        535,
+        776,
+        648
+      ],
+      "review": "screened"
+    },
+    "1420": {
+      "page": 49,
+      "character": "奉",
+      "bbox_xyxy": [
+        661,
+        640,
+        771,
+        764
+      ],
+      "review": "screened"
+    },
+    "1421": {
+      "page": 49,
+      "character": "禮",
+      "bbox_xyxy": [
+        545,
+        168,
+        664,
+        295
+      ],
+      "review": "screened"
+    },
+    "1423": {
+      "page": 49,
+      "character": "頎",
+      "bbox_xyxy": [
+        545,
+        407,
+        665,
+        518
+      ],
+      "review": "screened"
+    },
+    "1425": {
+      "page": 49,
+      "character": "陵",
+      "bbox_xyxy": [
+        555,
+        635,
+        663,
+        757
+      ],
+      "review": "screened"
+    },
+    "1427": {
+      "page": 49,
+      "character": "軍",
+      "bbox_xyxy": [
+        366,
+        286,
+        469,
+        404
+      ],
+      "review": "screened"
+    },
+    "1428": {
+      "page": 49,
+      "character": "頡",
+      "bbox_xyxy": [
+        363,
+        404,
+        473,
+        517
+      ],
+      "review": "screened"
+    },
+    "1432": {
+      "page": 49,
+      "character": "簿",
+      "bbox_xyxy": [
+        258,
+        283,
+        365,
+        411
+      ],
+      "review": "screened"
+    },
+    "1434": {
+      "page": 49,
+      "character": "河",
+      "bbox_xyxy": [
+        249,
+        527,
+        371,
+        645
+      ],
+      "review": "screened"
+    },
+    "1435": {
+      "page": 49,
+      "character": "中",
+      "bbox_xyxy": [
+        263,
+        646,
+        355,
+        758
+      ],
+      "review": "screened"
+    },
+    "1437": {
+      "page": 49,
+      "character": "軍",
+      "bbox_xyxy": [
+        147,
+        287,
+        247,
+        411
+      ],
+      "review": "screened"
+    },
+    "1438": {
+      "page": 49,
+      "character": "頂",
+      "bbox_xyxy": [
+        140,
+        408,
+        246,
+        524
+      ],
+      "review": "screened"
+    },
+    "1439": {
+      "page": 49,
+      "character": "衛",
+      "bbox_xyxy": [
+        139,
+        527,
+        253,
+        649
+      ],
+      "review": "screened"
+    },
+    "1440": {
+      "page": 49,
+      "character": "尉",
+      "bbox_xyxy": [
+        133,
+        648,
+        254,
+        767
+      ],
+      "review": "screened"
+    },
+    "1444": {
+      "page": 50,
+      "character": "左",
+      "bbox_xyxy": [
+        781,
+        535,
+        879,
+        642
+      ],
+      "review": "screened"
+    },
+    "1445": {
+      "page": 50,
+      "character": "千",
+      "bbox_xyxy": [
+        778,
+        649,
+        874,
+        756
+      ],
+      "review": "screened"
+    },
+    "1446": {
+      "page": 50,
+      "character": "牛",
+      "bbox_xyxy": [
+        675,
+        171,
+        773,
+        303
+      ],
+      "review": "screened"
+    },
+    "1447": {
+      "page": 50,
+      "character": "頤",
+      "bbox_xyxy": [
+        663,
+        298,
+        777,
+        413
+      ],
+      "review": "screened"
+    },
+    "1448": {
+      "page": 50,
+      "character": "頮",
+      "bbox_xyxy": [
+        652,
+        419,
+        774,
+        533
+      ],
+      "review": "screened"
+    },
+    "1450": {
+      "page": 50,
+      "character": "京",
+      "bbox_xyxy": [
+        662,
+        647,
+        760,
+        763
+      ],
+      "review": "screened"
+    },
+    "1451": {
+      "page": 50,
+      "character": "兆",
+      "bbox_xyxy": [
+        555,
+        176,
+        668,
+        279
+      ],
+      "review": "screened"
+    },
+    "1452": {
+      "page": 50,
+      "character": "參",
+      "bbox_xyxy": [
+        561,
+        278,
+        663,
+        413
+      ],
+      "review": "screened"
+    },
+    "1455": {
+      "page": 50,
+      "character": "須",
+      "bbox_xyxy": [
+        557,
+        649,
+        663,
+        765
+      ],
+      "review": "screened"
+    },
+    "1456": {
+      "page": 50,
+      "character": "頒",
+      "bbox_xyxy": [
+        361,
+        166,
+        477,
+        286
+      ],
+      "review": "screened"
+    },
+    "1458": {
+      "page": 50,
+      "character": "童",
+      "bbox_xyxy": [
+        364,
+        388,
+        470,
+        512
+      ],
+      "review": "screened"
+    },
+    "1459": {
+      "page": 50,
+      "character": "稚",
+      "bbox_xyxy": [
+        367,
+        524,
+        475,
+        635
+      ],
+      "review": "screened"
+    },
+    "1462": {
+      "page": 50,
+      "character": "自",
+      "bbox_xyxy": [
+        268,
+        273,
+        347,
+        396
+      ],
+      "review": "screened"
+    },
+    "1466": {
+      "page": 50,
+      "character": "正",
+      "bbox_xyxy": [
+        139,
+        188,
+        239,
+        283
+      ],
+      "review": "screened"
+    },
+    "1467": {
+      "page": 50,
+      "character": "至",
+      "bbox_xyxy": [
+        144,
+        294,
+        246,
+        398
+      ],
+      "review": "screened"
+    },
+    "1468": {
+      "page": 50,
+      "character": "君",
+      "bbox_xyxy": [
+        136,
+        404,
+        241,
+        512
+      ],
+      "review": "screened"
+    },
+    "1469": {
+      "page": 50,
+      "character": "父",
+      "bbox_xyxy": [
+        138,
+        532,
+        252,
+        644
+      ],
+      "review": "screened"
+    },
+    "1470": {
+      "page": 50,
+      "character": "叔",
+      "bbox_xyxy": [
+        131,
+        645,
+        255,
+        748
+      ],
+      "review": "screened"
+    },
+    "1472": {
+      "page": 51,
+      "character": "弟",
+      "bbox_xyxy": [
+        784,
+        286,
+        870,
+        412
+      ],
+      "review": "screened"
+    },
+    "1475": {
+      "page": 51,
+      "character": "姪",
+      "bbox_xyxy": [
+        771,
+        646,
+        886,
+        751
+      ],
+      "review": "screened"
+    },
+    "1476": {
+      "page": 51,
+      "character": "揚",
+      "bbox_xyxy": [
+        658,
+        175,
+        791,
+        301
+      ],
+      "review": "screened"
+    },
+    "1480": {
+      "page": 51,
+      "character": "昭",
+      "bbox_xyxy": [
+        663,
+        649,
+        776,
+        750
+      ],
+      "review": "screened"
+    },
+    "1482": {
+      "page": 51,
+      "character": "強",
+      "bbox_xyxy": [
+        548,
+        304,
+        656,
+        410
+      ],
+      "review": "screened"
+    },
+    "1483": {
+      "page": 51,
+      "character": "學",
+      "bbox_xyxy": [
+        549,
+        408,
+        661,
+        545
+      ],
+      "review": "screened"
+    },
+    "1485": {
+      "page": 51,
+      "character": "三",
+      "bbox_xyxy": [
+        547,
+        648,
+        664,
+        753
+      ],
+      "review": "screened"
+    },
+    "1486": {
+      "page": 51,
+      "character": "人",
+      "bbox_xyxy": [
+        365,
+        189,
+        471,
+        268
+      ],
+      "review": "screened"
+    },
+    "1490": {
+      "page": 51,
+      "character": "學",
+      "bbox_xyxy": [
+        364,
+        635,
+        469,
+        767
+      ],
+      "review": "screened"
+    },
+    "1498": {
+      "page": 51,
+      "character": "續",
+      "bbox_xyxy": [
+        139,
+        404,
+        248,
+        531
+      ],
+      "review": "screened"
+    },
+    "1501": {
+      "page": 52,
+      "character": "殷",
+      "bbox_xyxy": [
+        763,
+        171,
+        882,
+        290
+      ],
+      "review": "screened"
+    },
+    "1504": {
+      "page": 52,
+      "character": "姓",
+      "bbox_xyxy": [
+        774,
+        531,
+        877,
+        617
+      ],
+      "review": "screened"
+    },
+    "1505": {
+      "page": 52,
+      "character": "略",
+      "bbox_xyxy": [
+        775,
+        642,
+        883,
+        734
+      ],
+      "review": "screened"
+    },
+    "1507": {
+      "page": 52,
+      "character": "監",
+      "bbox_xyxy": [
+        665,
+        277,
+        767,
+        403
+      ],
+      "review": "screened"
+    },
+    "1512": {
+      "page": 52,
+      "character": "行",
+      "bbox_xyxy": [
+        540,
+        284,
+        654,
+        400
+      ],
+      "review": "screened"
+    },
+    "1513": {
+      "page": 52,
+      "character": "詞",
+      "bbox_xyxy": [
+        543,
+        397,
+        658,
+        522
+      ],
+      "review": "screened"
+    },
+    "1514": {
+      "page": 52,
+      "character": "翰",
+      "bbox_xyxy": [
+        540,
+        521,
+        660,
+        636
+      ],
+      "review": "screened"
+    },
+    "1516": {
+      "page": 52,
+      "character": "天",
+      "bbox_xyxy": [
+        357,
+        173,
+        463,
+        276
+      ],
+      "review": "screened"
+    },
+    "1519": {
+      "page": 52,
+      "character": "推",
+      "bbox_xyxy": [
+        355,
+        511,
+        469,
+        629
+      ],
+      "review": "screened"
+    },
+    "1520": {
+      "page": 52,
+      "character": "春",
+      "bbox_xyxy": [
+        357,
+        628,
+        468,
+        758
+      ],
+      "review": "screened"
+    },
+    "1521": {
+      "page": 52,
+      "character": "卿",
+      "bbox_xyxy": [
+        248,
+        166,
+        368,
+        275
+      ],
+      "review": "screened"
+    },
+    "1522": {
+      "page": 52,
+      "character": "杲",
+      "bbox_xyxy": [
+        252,
+        276,
+        358,
+        398
+      ],
+      "review": "screened"
+    },
+    "1524": {
+      "page": 52,
+      "character": "曜",
+      "bbox_xyxy": [
+        245,
+        509,
+        358,
+        648
+      ],
+      "review": "screened"
+    },
+    "1525": {
+      "page": 52,
+      "character": "卿",
+      "bbox_xyxy": [
+        244,
+        648,
+        361,
+        766
+      ],
+      "review": "screened"
+    },
+    "1526": {
+      "page": 52,
+      "character": "允",
+      "bbox_xyxy": [
+        144,
+        167,
+        243,
+        265
+      ],
+      "review": "screened"
+    },
+    "1528": {
+      "page": 52,
+      "character": "而",
+      "bbox_xyxy": [
+        132,
+        395,
+        245,
+        498
+      ],
+      "review": "screened"
+    },
+    "1533": {
+      "page": 53,
+      "character": "羣",
+      "bbox_xyxy": [
+        774,
+        406,
+        888,
+        542
+      ],
+      "review": "screened"
+    },
+    "1534": {
+      "page": 53,
+      "character": "從",
+      "bbox_xyxy": [
+        777,
+        541,
+        891,
+        641
+      ],
+      "review": "screened"
+    },
+    "1535": {
+      "page": 53,
+      "character": "光",
+      "bbox_xyxy": [
+        783,
+        650,
+        889,
+        753
+      ],
+      "review": "screened"
+    },
+    "1536": {
+      "page": 53,
+      "character": "庭",
+      "bbox_xyxy": [
+        659,
+        178,
+        772,
+        297
+      ],
+      "review": "screened"
+    },
+    "1538": {
+      "page": 53,
+      "character": "里",
+      "bbox_xyxy": [
+        675,
+        422,
+        765,
+        527
+      ],
+      "review": "screened"
+    },
+    "1539": {
+      "page": 53,
+      "character": "康",
+      "bbox_xyxy": [
+        661,
+        529,
+        765,
+        654
+      ],
+      "review": "screened"
+    },
+    "1540": {
+      "page": 53,
+      "character": "成",
+      "bbox_xyxy": [
+        660,
+        658,
+        771,
+        775
+      ],
+      "review": "screened"
+    },
+    "1541": {
+      "page": 53,
+      "character": "希",
+      "bbox_xyxy": [
+        546,
+        176,
+        658,
+        306
+      ],
+      "review": "screened"
+    },
+    "1542": {
+      "page": 53,
+      "character": "莊",
+      "bbox_xyxy": [
+        555,
+        299,
+        658,
+        422
+      ],
+      "review": "screened"
+    },
+    "1543": {
+      "page": 53,
+      "character": "日",
+      "bbox_xyxy": [
+        578,
+        428,
+        657,
+        519
+      ],
+      "review": "screened"
+    },
+    "1546": {
+      "page": 53,
+      "character": "朝",
+      "bbox_xyxy": [
+        358,
+        173,
+        471,
+        288
+      ],
+      "review": "screened"
+    },
+    "1547": {
+      "page": 53,
+      "character": "匡",
+      "bbox_xyxy": [
+        363,
+        287,
+        468,
+        409
+      ],
+      "review": "screened"
+    },
+    "1548": {
+      "page": 53,
+      "character": "朝",
+      "bbox_xyxy": [
+        355,
+        404,
+        468,
+        523
+      ],
+      "review": "screened"
+    },
+    "1549": {
+      "page": 53,
+      "character": "昇",
+      "bbox_xyxy": [
+        356,
+        524,
+        472,
+        653
+      ],
+      "review": "screened"
+    },
+    "1550": {
+      "page": 53,
+      "character": "庠",
+      "bbox_xyxy": [
+        360,
+        640,
+        469,
+        775
+      ],
+      "review": "screened"
+    },
+    "1551": {
+      "page": 53,
+      "character": "恭",
+      "bbox_xyxy": [
+        240,
+        177,
+        365,
+        304
+      ],
+      "review": "screened"
+    },
+    "1552": {
+      "page": 53,
+      "character": "敏",
+      "bbox_xyxy": [
+        240,
+        308,
+        365,
+        407
+      ],
+      "review": "screened"
+    },
+    "1553": {
+      "page": 53,
+      "character": "鄰",
+      "bbox_xyxy": [
+        242,
+        413,
+        352,
+        539
+      ],
+      "review": "screened"
+    },
+    "1554": {
+      "page": 53,
+      "character": "幾",
+      "bbox_xyxy": [
+        249,
+        537,
+        353,
+        673
+      ],
+      "review": "screened"
+    },
+    "1556": {
+      "page": 53,
+      "character": "淑",
+      "bbox_xyxy": [
+        131,
+        182,
+        247,
+        300
+      ],
+      "review": "screened"
+    },
+    "1557": {
+      "page": 53,
+      "character": "溫",
+      "bbox_xyxy": [
+        139,
+        302,
+        241,
+        406
+      ],
+      "review": "screened"
+    },
+    "1558": {
+      "page": 53,
+      "character": "之",
+      "bbox_xyxy": [
+        127,
+        425,
+        234,
+        510
+      ],
+      "review": "screened"
+    },
+    "1559": {
+      "page": 53,
+      "character": "舒",
+      "bbox_xyxy": [
+        127,
+        533,
+        242,
+        657
+      ],
+      "review": "screened"
+    },
+    "1560": {
+      "page": 53,
+      "character": "說",
+      "bbox_xyxy": [
+        128,
+        650,
+        245,
+        767
+      ],
+      "review": "screened"
+    },
+    "1561": {
+      "page": 54,
+      "character": "順",
+      "bbox_xyxy": [
+        778,
+        190,
+        888,
+        294
+      ],
+      "review": "screened"
+    },
+    "1562": {
+      "page": 54,
+      "character": "勝",
+      "bbox_xyxy": [
+        783,
+        301,
+        891,
+        423
+      ],
+      "review": "screened"
+    },
+    "1563": {
+      "page": 54,
+      "character": "怡",
+      "bbox_xyxy": [
+        785,
+        412,
+        891,
+        529
+      ],
+      "review": "screened"
+    },
+    "1564": {
+      "page": 54,
+      "character": "渾",
+      "bbox_xyxy": [
+        784,
+        537,
+        891,
+        658
+      ],
+      "review": "screened"
+    },
+    "1565": {
+      "page": 54,
+      "character": "允",
+      "bbox_xyxy": [
+        792,
+        663,
+        889,
+        757
+      ],
+      "review": "screened"
+    },
+    "1566": {
+      "page": 54,
+      "character": "濟",
+      "bbox_xyxy": [
+        660,
+        170,
+        772,
+        297
+      ],
+      "review": "screened"
+    },
+    "1567": {
+      "page": 54,
+      "character": "挺",
+      "bbox_xyxy": [
+        658,
+        298,
+        782,
+        430
+      ],
+      "review": "screened"
+    },
+    "1569": {
+      "page": 54,
+      "character": "宣",
+      "bbox_xyxy": [
+        673,
+        538,
+        777,
+        664
+      ],
+      "review": "screened"
+    },
+    "1571": {
+      "page": 54,
+      "character": "等",
+      "bbox_xyxy": [
+        549,
+        181,
+        660,
+        313
+      ],
+      "review": "screened"
+    },
+    "1575": {
+      "page": 54,
+      "character": "德",
+      "bbox_xyxy": [
+        555,
+        643,
+        675,
+        765
+      ],
+      "review": "screened"
+    },
+    "1577": {
+      "page": 54,
+      "character": "述",
+      "bbox_xyxy": [
+        361,
+        306,
+        475,
+        415
+      ],
+      "review": "screened"
+    },
+    "1578": {
+      "page": 54,
+      "character": "學",
+      "bbox_xyxy": [
+        366,
+        412,
+        472,
+        545
+      ],
+      "review": "screened"
+    },
+    "1579": {
+      "page": 54,
+      "character": "業",
+      "bbox_xyxy": [
+        361,
+        543,
+        476,
+        664
+      ],
+      "review": "screened"
+    },
+    "1580": {
+      "page": 54,
+      "character": "文",
+      "bbox_xyxy": [
+        357,
+        667,
+        475,
+        778
+      ],
+      "review": "screened"
+    },
+    "1581": {
+      "page": 54,
+      "character": "翰",
+      "bbox_xyxy": [
+        242,
+        176,
+        363,
+        295
+      ],
+      "review": "screened"
+    },
+    "1582": {
+      "page": 54,
+      "character": "交",
+      "bbox_xyxy": [
+        251,
+        295,
+        355,
+        405
+      ],
+      "review": "screened"
+    },
+    "1584": {
+      "page": 54,
+      "character": "儒",
+      "bbox_xyxy": [
+        236,
+        523,
+        364,
+        655
+      ],
+      "review": "screened"
+    },
+    "1585": {
+      "page": 54,
+      "character": "林",
+      "bbox_xyxy": [
+        240,
+        652,
+        365,
+        774
+      ],
+      "review": "screened"
+    },
+    "1586": {
+      "page": 54,
+      "character": "故",
+      "bbox_xyxy": [
+        124,
+        178,
+        242,
+        278
+      ],
+      "review": "screened"
+    },
+    "1587": {
+      "page": 54,
+      "character": "當",
+      "bbox_xyxy": [
+        129,
+        278,
+        233,
+        413
+      ],
+      "review": "screened"
+    },
+    "1588": {
+      "page": 54,
+      "character": "代",
+      "bbox_xyxy": [
+        126,
+        414,
+        240,
+        529
+      ],
+      "review": "screened"
+    },
+    "1589": {
+      "page": 54,
+      "character": "謂",
+      "bbox_xyxy": [
+        128,
+        535,
+        243,
+        664
+      ],
+      "review": "screened"
+    },
+    "1590": {
+      "page": 54,
+      "character": "之",
+      "bbox_xyxy": [
+        126,
+        666,
+        245,
+        765
+      ],
+      "review": "screened"
+    },
+    "1591": {
+      "page": 55,
+      "character": "學",
+      "bbox_xyxy": [
+        773,
+        174,
+        890,
+        310
+      ],
+      "review": "screened"
+    },
+    "1593": {
+      "page": 55,
+      "character": "非",
+      "bbox_xyxy": [
+        781,
+        430,
+        890,
+        564
+      ],
+      "review": "screened"
+    },
+    "1595": {
+      "page": 55,
+      "character": "君",
+      "bbox_xyxy": [
+        782,
+        661,
+        890,
+        769
+      ],
+      "review": "screened"
+    },
+    "1597": {
+      "page": 55,
+      "character": "積",
+      "bbox_xyxy": [
+        669,
+        295,
+        781,
+        421
+      ],
+      "review": "screened"
+    },
+    "1598": {
+      "page": 55,
+      "character": "德",
+      "bbox_xyxy": [
+        671,
+        415,
+        783,
+        528
+      ],
+      "review": "screened"
+    },
+    "1600": {
+      "page": 55,
+      "character": "仁",
+      "bbox_xyxy": [
+        667,
+        660,
+        787,
+        755
+      ],
+      "review": "screened"
+    },
+    "1601": {
+      "page": 55,
+      "character": "貽",
+      "bbox_xyxy": [
+        554,
+        183,
+        668,
+        286
+      ],
+      "review": "screened"
+    },
+    "1603": {
+      "page": 55,
+      "character": "有",
+      "bbox_xyxy": [
+        563,
+        419,
+        658,
+        541
+      ],
+      "review": "screened"
+    },
+    "1604": {
+      "page": 55,
+      "character": "裕",
+      "bbox_xyxy": [
+        551,
+        539,
+        673,
+        654
+      ],
+      "review": "screened"
+    },
+    "1605": {
+      "page": 55,
+      "character": "則",
+      "bbox_xyxy": [
+        559,
+        663,
+        662,
+        771
+      ],
+      "review": "screened"
+    },
+    "1606": {
+      "page": 55,
+      "character": "何",
+      "bbox_xyxy": [
+        366,
+        171,
+        482,
+        298
+      ],
+      "review": "screened"
+    },
+    "1607": {
+      "page": 55,
+      "character": "以",
+      "bbox_xyxy": [
+        360,
+        305,
+        479,
+        396
+      ],
+      "review": "screened"
+    },
+    "1608": {
+      "page": 55,
+      "character": "流",
+      "bbox_xyxy": [
+        364,
+        422,
+        476,
+        530
+      ],
+      "review": "screened"
+    },
+    "1609": {
+      "page": 55,
+      "character": "光",
+      "bbox_xyxy": [
+        369,
+        537,
+        476,
+        645
+      ],
+      "review": "screened"
+    },
+    "1610": {
+      "page": 55,
+      "character": "末",
+      "bbox_xyxy": [
+        359,
+        654,
+        464,
+        766
+      ],
+      "review": "screened"
+    },
+    "1611": {
+      "page": 55,
+      "character": "裔",
+      "bbox_xyxy": [
+        265,
+        173,
+        356,
+        302
+      ],
+      "review": "screened"
+    },
+    "1612": {
+      "page": 55,
+      "character": "錫",
+      "bbox_xyxy": [
+        252,
+        295,
+        367,
+        417
+      ],
+      "review": "screened"
+    },
+    "1615": {
+      "page": 55,
+      "character": "時",
+      "bbox_xyxy": [
+        248,
+        657,
+        361,
+        777
+      ],
+      "review": "screened"
+    },
+    "1617": {
+      "page": 55,
+      "character": "子",
+      "bbox_xyxy": [
+        133,
+        287,
+        247,
+        405
+      ],
+      "review": "screened"
+    },
+    "1619": {
+      "page": 55,
+      "character": "卿",
+      "bbox_xyxy": [
+        128,
+        526,
+        252,
+        647
+      ],
+      "review": "screened"
+    },
+    "1621": {
+      "page": 56,
+      "character": "修",
+      "bbox_xyxy": [
+        772,
+        171,
+        885,
+        295
+      ],
+      "review": "screened"
+    },
+    "1622": {
+      "page": 56,
+      "character": "是",
+      "bbox_xyxy": [
+        771,
+        294,
+        888,
+        412
+      ],
+      "review": "screened"
+    },
+    "1623": {
+      "page": 56,
+      "character": "忝",
+      "bbox_xyxy": [
+        768,
+        408,
+        885,
+        533
+      ],
+      "review": "screened"
+    },
+    "1624": {
+      "page": 56,
+      "character": "嬰",
+      "bbox_xyxy": [
+        768,
+        524,
+        884,
+        649
+      ],
+      "review": "screened"
+    },
+    "1625": {
+      "page": 56,
+      "character": "孩",
+      "bbox_xyxy": [
+        769,
+        649,
+        888,
+        761
+      ],
+      "review": "screened"
+    },
+    "1629": {
+      "page": 56,
+      "character": "及",
+      "bbox_xyxy": [
+        656,
+        517,
+        774,
+        630
+      ],
+      "review": "screened"
+    },
+    "1630": {
+      "page": 56,
+      "character": "過",
+      "bbox_xyxy": [
+        657,
+        635,
+        759,
+        747
+      ],
+      "review": "screened"
+    },
+    "1631": {
+      "page": 56,
+      "character": "庭",
+      "bbox_xyxy": [
+        554,
+        169,
+        661,
+        292
+      ],
+      "review": "screened"
+    },
+    "1633": {
+      "page": 56,
+      "character": "訓",
+      "bbox_xyxy": [
+        555,
+        394,
+        662,
+        522
+      ],
+      "review": "screened"
+    },
+    "1635": {
+      "page": 56,
+      "character": "暮",
+      "bbox_xyxy": [
+        561,
+        625,
+        659,
+        754
+      ],
+      "review": "screened"
+    },
+    "1637": {
+      "page": 56,
+      "character": "譔",
+      "bbox_xyxy": [
+        366,
+        290,
+        478,
+        399
+      ],
+      "review": "screened"
+    },
+    "1638": {
+      "page": 56,
+      "character": "莫",
+      "bbox_xyxy": [
+        367,
+        401,
+        470,
+        517
+      ],
+      "review": "screened"
+    },
+    "1640": {
+      "page": 56,
+      "character": "長",
+      "bbox_xyxy": [
+        373,
+        630,
+        484,
+        746
+      ],
+      "review": "screened"
+    },
+    "1641": {
+      "page": 56,
+      "character": "老",
+      "bbox_xyxy": [
+        255,
+        176,
+        366,
+        283
+      ],
+      "review": "screened"
+    },
+    "1642": {
+      "page": 56,
+      "character": "之",
+      "bbox_xyxy": [
+        250,
+        297,
+        355,
+        391
+      ],
+      "review": "screened"
+    },
+    "1644": {
+      "page": 56,
+      "character": "故",
+      "bbox_xyxy": [
+        244,
+        520,
+        375,
+        626
+      ],
+      "review": "screened"
+    },
+    "1645": {
+      "page": 56,
+      "character": "君",
+      "bbox_xyxy": [
+        247,
+        642,
+        364,
+        756
+      ],
+      "review": "screened"
+    },
+    "1646": {
+      "page": 56,
+      "character": "之",
+      "bbox_xyxy": [
+        138,
+        176,
+        252,
+        271
+      ],
+      "review": "screened"
+    },
+    "1647": {
+      "page": 56,
+      "character": "德",
+      "bbox_xyxy": [
+        139,
+        285,
+        254,
+        404
+      ],
+      "review": "screened"
+    },
+    "1648": {
+      "page": 56,
+      "character": "美",
+      "bbox_xyxy": [
+        134,
+        407,
+        249,
+        531
+      ],
+      "review": "screened"
+    },
+    "1650": {
+      "page": 56,
+      "character": "恨",
+      "bbox_xyxy": [
+        138,
+        653,
+        250,
+        757
+      ],
+      "review": "screened"
+    }
+  }
+}

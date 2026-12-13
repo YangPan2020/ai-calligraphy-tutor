@@ -8,7 +8,8 @@ import cv2
 import numpy as np
 import requests
 
-from passage_match import align_passage, load_passage_entries, nearby_reference_hints
+from passage_match import align_passage, expected_passage_entries, load_passage_entries, nearby_reference_hints
+from comparison import compare
 from vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from engine import evaluate, geometry, image_part, read_image, save_image
 from study_scoring import study_overlay
@@ -246,6 +247,24 @@ def recognition_model(selected):
     return selected
 
 
+def verify_against_reference(crop, reference, model, *, cancel):
+    # Similar geometry alone is insufficient. A low overlap also makes a
+    # positive model answer unreliable, especially for partial or mixed crops.
+    try:
+        metrics, _ = compare(crop,reference)
+    except ValueError:
+        return False
+    if metrics['归一化轮廓交并比'] < .38:
+        return False
+    practice, sample = [cv2.resize(live_ocr_crop(image),(224,224))
+                        for image in (crop,reference)]
+    divider = np.full((224,16,3),255,np.uint8)
+    pair = np.hstack([practice,divider,sample])
+    prompt = ('左边为习作，右边为原帖候选。只据看得见的部件和点画判断两个字是否相同。'
+              '左边部件不全或字形不同就只回答否，看不清只回答不确定，相同只回答是。')
+    return image_query(pair,prompt,model,max_tokens=12,cancel=cancel).strip() == '是'
+
+
 def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, verify=None, advance=None, update=None, selection=None, tracking=None, whole_page=False, capture_source=None, review_progress=None):
     if cancel.is_set():
         return
@@ -274,6 +293,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
     matched = {}
     nearby = {}
     confirmed_readings = []
+    context_reviews = {}
     detection_count = len(items)
     if whole_page:
         confirmed_chars = set()
@@ -320,6 +340,26 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                  for (char, _, _), reading in zip(items, confirmed_readings)],
                 passage_entries,
             )
+        if passage_status == 'matched':
+            for i, entry in expected_passage_entries(confirmed_readings,passage_entries,matched).items():
+                if cancel.is_set():
+                    return
+                candidate,box,crop = items[i]
+                if same_character(candidate, confirmed_readings[i]):
+                    continue
+                try:
+                    reference,_ = library.load(entry['ref_id'])
+                    verified = verify_against_reference(crop,reference,detector,cancel=cancel)
+                except (OSError, ValueError, cv2.error, requests.RequestException):
+                    continue
+                if verified:
+                    accepted = entry['character']
+                    context_reviews[i] = {'candidate': candidate,
+                                          'reading': confirmed_readings[i],
+                                          'reference_number': entry['number']}
+                    items[i] = (accepted,box,crop)
+                    confirmed_readings[i] = accepted
+                    matched[i] = entry
         nearby = {i: [{"number": e['number'], "page": e['page'], "character": e['character'],
                        "ref_id": e.get('ref_id'), "preview": e.get('preview')}
                       for e in hints]
@@ -328,6 +368,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                       passage_entries, matched).items()}
         passage = {"status": passage_status, "observations": observations, "glyphs": [
             {"candidate": char, "reading": reading, "capture_index": selected[position] + 1,
+             "context_review": context_reviews.get(position),
              "number": matched.get(position, {}).get("number"),
              "ref_id": matched.get(position, {}).get("ref_id"),
              "nearby_candidates": nearby.get(position, [])}
@@ -376,6 +417,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                 "folder":attempt,"confirmed":same_character(char, confirmed),"detected":confirmed,
                 "index":index,"total":len(items),"pinned":selection is not None,
                 "reference_resolution":resolution, "detection_count":detection_count,
+                "context_review":context_reviews.get(index - 1),
                 "nearby_candidates": nearby.get(index - 1, []),
                 "reference_number":entry["number"] if entry is not None else None}
         # Save a unique hint separately; it must never become scoring evidence.

@@ -31,3 +31,13 @@
 - [故宫博物院《竹山堂连句》](https://www.dpm.org.cn/collection/handwriting/231115.html)
 - [《竹山连句题潘氏书堂》校读参考](https://f5f8.com/tangsi.php?id=8PU43X7&type=view)
 - [《自书告身帖》释文校读参考](https://zh.wikisource.org/w/index.php?oldid=2709757)
+
+### 更新已安装的故宫本裁框
+
+首次建好故宫本《颜勤礼碑》后，可在项目根目录应用当前裁框。脚本在入库前核对册页哈希、原帖编号和释字，并保留既有练习所引用的旧图。
+
+```powershell
+.\.venv\Scripts\python.exe scripts/recrop_qinli.py
+```
+
+清单中的 `visual` 表示回到原页核对过的裁框，`screened` 表示通过墨迹边界和质量筛查的裁框。原拓残泐照实保留。

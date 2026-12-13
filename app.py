@@ -3,7 +3,7 @@ from collections import deque
 from queue import Empty, Full, Queue
 from capture import CAMERA_BACKENDS, Camera
 from roi_picker import pick_roi
-from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, load_glyph,
+from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, center_original, load_glyph,
                                 open_numbered_picker, read_numbered_entries)
 from speech_output import speak, summary_for
 from automatic_tutor import StablePage, assess_page, live_ocr_crop, recognition_model, verify_character
@@ -620,6 +620,10 @@ class App:
     def render_auto_item(self, item):
         self.output.delete('1.0','end')
         self.output.insert('end',f"识别候选：{item['char']}\n\n", 'report-title')
+        context = item.get('context_review')
+        if context:
+            readings = f"{context['candidate']}／{context['reading'] or '未读出'}"
+            self.output.insert('end',f"初读 {readings}，经原帖 #{context['reference_number']:04d} 对照复核。\n\n")
         if not item.get('confirmed', True):
             detected = item.get('detected')
             readout = f'单字复核读作「{detected}」' if detected else '单字复核未能确认字形'
@@ -684,7 +688,11 @@ class App:
                     path = hint_image
                     self.reference_caption.set(f"邻页候选 #{hints[0]['number']:04d} · 不计分")
             if path.is_file():
-                self.show_study_image(widget, read_image(path), 300)
+                image = read_image(path)
+                scoring_file = item['folder']/'reference.jpg'
+                if widget is self.refview and path == original and scoring_file.is_file():
+                    image = center_original(image,read_image(scoring_file))
+                self.show_study_image(widget, image, 300)
                 if self.live_enabled and widget is self.overlayview and self.held_overlay != path:
                     self.held_overlay = path
                     self.overlay_hold_until = time.monotonic() + 15.0
@@ -1106,7 +1114,8 @@ class App:
         self.numbered_original = original
         self.numbered_entry = entry
         self.numbered_target = (entry['work'],self.char.get(),self.source.get())
-        self.show_study_image(self.refview, original, 245)
+        self.show_study_image(self.refview, center_original(original,reference)
+                              if isinstance(reference,np.ndarray) else original, 245)
         self.reference_caption.set(f"{entry.get('edition', '故宫本')} #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}")
         self.auto_list.delete(0,'end')
         self.auto_items = []

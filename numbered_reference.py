@@ -5,6 +5,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 import cv2
+import numpy as np
+
+from comparison import ink_mask
 from PIL import Image, ImageTk
 
 from engine import read_image
@@ -33,6 +36,32 @@ def select_entries(entries, query):
         return [entry for entry in entries if entry['number'] == int(query)]
     return [entry for entry in entries if query in (entry.get('character'), entry.get('transcription_variant'),
                                                     entry.get('shuge_reading'))]
+
+
+def center_original(original, scoring):
+    """Center the ink in previews without rewriting the stored source crop."""
+    try:
+        _, (x,y,w,h) = ink_mask(scoring,include_bbox=True)
+    except ValueError:
+        return original
+    height,width = original.shape[:2]
+    if scoring.shape[:2] == (height+24,width+24):
+        x,y = x-12,y-12
+    elif scoring.shape[:2] == (2*(height+12),2*(width+12)):
+        x,y,w,h = x/2-6,y/2-6,w/2,h/2
+    elif scoring.shape[:2] != original.shape[:2]:
+        return original
+    if x < 0 or y < 0 or x+w > width or y+h > height:
+        return original
+    # Balance the visible paper margins using only pixels in the source crop.
+    # A synthetic solid frame makes tightly cropped manuscript pages look clipped.
+    x0,y0 = int(np.floor(x)),int(np.floor(y))
+    x1,y1 = int(np.ceil(x+w)),int(np.ceil(y+h))
+    margin = max(4,round(max(w,h)*.10))
+    mx = min(x0,width-x1,margin)
+    my = min(y0,height-y1,margin)
+    return original[y0-my:y1+my,x0-mx:x1+mx].copy()
+
 
 
 def load_glyph(library, entry):
@@ -119,6 +148,9 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
             path = (library.root / (selected['ref_id'] + '-original.png')
                     if selected['ref_id'] else library.root / selected['preview'])
             data = read_image(path)
+            if selected['ref_id']:
+                scoring, _ = library.load(selected['ref_id'])
+                data = center_original(data,scoring)
             display = Image.fromarray(cv2.cvtColor(data, cv2.COLOR_BGR2RGB))
             display.thumbnail((290, 350))
             image.photo = ImageTk.PhotoImage(display, master=window)
@@ -143,6 +175,9 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
             proposed = selected.get('shuge_reading')
             if proposed:
                 message += f" 书格对齐候选「{proposed}」。"
+            reason = selected.get('review_note')
+            if reason:
+                message += f' {reason}。'
             note.configure(text=message)
 
     def refresh(*_):

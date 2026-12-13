@@ -42,7 +42,8 @@ class PassageMatchTests(unittest.TestCase):
     def test_unique_candidate_can_have_visual_overlay_without_scoring_reference(self):
         from scripts.tutor_smoke import glyph
         crop = glyph(190)
-        with TemporaryDirectory() as temporary, patch('automatic_tutor.evaluate', return_value={}) as review:
+        with TemporaryDirectory() as temporary, patch('automatic_tutor.evaluate', return_value={}) as review, \
+             patch('automatic_tutor.verify_against_reference', return_value=False):
             root = Path(temporary)
             library = Mock(root=root)
             library.load.return_value = (glyph(171), 'fixture')
@@ -142,3 +143,24 @@ class PassageMatchTests(unittest.TestCase):
             self.assertFalse(result[0]["confirmed"])
             self.assertEqual(result[0]["box"][0], 0)
             library.find.assert_not_called()
+
+    def test_context_rechecks_conflicting_readings_at_a_numbered_position(self):
+        from scripts.tutor_smoke import glyph
+        crop = glyph(190)
+        source = entries(65,'懿文碩學為')
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            library = Mock(root=root)
+            library.load.return_value = (crop,'fixture')
+            (root/'numbered-glyphs.json').write_text(json.dumps(source),'utf-8')
+            items = [(c,(0,0,360,360),crop) for c in '懿文頑學為']
+            with patch('automatic_tutor.evaluate', return_value={}), patch(
+                    'automatic_tutor.verify_against_reference',return_value=True) as verify:
+                results = list(assess_page(crop,'颜勤礼碑',root/'session',library,'local',Event(),
+                    recognize=lambda _: items,verify=Mock(side_effect=list('懿文頌學為')),
+                    whole_page=True))
+            result = results[2]
+            self.assertEqual(result['char'],'碩')
+            self.assertEqual(result['reference_number'],67)
+            self.assertEqual(result['context_review']['reading'],'頌')
+            verify.assert_called_once()

@@ -63,6 +63,25 @@ def align_passage(readings, entries):
     return "matched", {index: by_number[number] for index, number in selected.items()}
 
 
+def expected_passage_entries(readings, entries, matched):
+    """Suggest a position when two nearby anchors agree on a continuous run."""
+    by_number = {entry['number']: entry for entry in entries}
+    suggestions = {}
+    for i in range(len(readings)):
+        if i in matched:
+            continue
+        anchors = sorted((j for j in matched if abs(j-i) <= 4),key=lambda j:abs(j-i))
+        if len(anchors) < 2:
+            continue
+        offsets = {matched[j]['number']-j for j in anchors}
+        if len(offsets) != 1:
+            continue
+        entry = by_number.get(i+offsets.pop())
+        if entry and entry.get('ref_id') and entry.get('character'):
+            suggestions[i] = entry
+    return suggestions
+
+
 def nearby_reference_hints(readings, entries, matched):
     """Find same-character candidates near trusted anchors, never score from these hints."""
     anchors = sorted((i, entry['page']) for i, entry in matched.items()
