@@ -26,7 +26,7 @@ Qwen4 需要 Ollama 0.40.21 或更高。若默认服务还在运行旧版，需�
 
 ## 本机试用入口
 
-- 双击项目根目录 `local-tutor.cmd` 开启摄像头预览。默认模型为 `qwen3-vl:4b-instruct`。切换到 Qwen4 后，实时单字识别、裁字复核和点评会使用 Qwen4；整页及目标字的字框定位仍由 Qwen3-VL 完成，因此请保留 4B 模型。模型切换对新任务生效。Qwen4 冷加载及多字点评通常更慢。
+- 双击项目根目录 `local-tutor.cmd` 开启摄像头预览。默认模型为 `qwen3-vl:4b-instruct`。系统 Ollama 下，实时和整页识字、定位与复核统一使用 Qwen3-VL 4B，请保留该模型。切换到 Qwen4 后，新的点评由 Qwen4 生成，冷加载和多字点评通常更慢。
 - Qwen4 的 Ollama 请求关闭 MTP 草稿推理（`draft_num_predict: 0`）并启用内存映射（`use_mmap: true`）；仅关闭 MTP 时，本机 Windows CUDA runner 仍曾在冷启动预热阶段崩溃。若仍报 HTTP 500，检查 `%LOCALAPPDATA%\Ollama\server.log`；提高点评超时不会修复 runner 崩溃。界面保留习作及字形测量，可切回 4B 后直接重新点评。
 - 直接查看任何本地已归档点评，可运行 .\start.ps1 -ReviewReport <报告所在目录>。
 - 验收时先预览纸面再写一个参考库已有的字。等结果出来，用“朗读点评”检查 Windows 当前默认输出。若要用蓝牙音箱，先将其设为 Windows 的声音输出设备。

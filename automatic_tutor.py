@@ -235,13 +235,21 @@ def verify_character(crop, model=DEFAULT_MODEL, *, cancel=None):
     return char if HAN.fullmatch(char) else None
 
 
+def same_character(target, reading):
+    # Preserve the observed spelling for display; compare the actual shapes separately.
+    return target == reading or {target, reading} == {'温', '溫'}
+
+
+def recognition_model(selected):
+    if os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama':
+        return DEFAULT_MODEL
+    return selected
+
+
 def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, verify=None, advance=None, update=None, selection=None, tracking=None, whole_page=False, capture_source=None, review_progress=None):
     if cancel.is_set():
         return
-    # The 4B vision model gives better glyph boxes on the local comparison fixture.
-    # The selected model still independently verifies crops and writes the reports.
-    detector = (DEFAULT_MODEL if model == 'qwen4:35b-a3b'
-                and os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama' else model)
+    detector = recognition_model(model)
     if recognize is not None:
         items = recognize(frame)
     elif selection is not None:
@@ -260,7 +268,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
     if tracking is not None:
         (folder/'tracking.json').write_text(json.dumps(tracking,ensure_ascii=False,indent=2),'utf-8')
     def read_character(crop):
-        return verify(crop) if verify else verify_character(crop,model,cancel=cancel)
+        return verify(crop) if verify else verify_character(crop,detector,cancel=cancel)
 
     passage_entries = []
     matched = {}
@@ -281,7 +289,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                 review_progress(position, detection_count)
             reading = read_character(crop)
             confirmed_readings.append(reading)
-            if reading == candidate:
+            if same_character(candidate, reading):
                 confirmed_chars.add(candidate)
         if cancel.is_set():
             return
@@ -292,7 +300,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         selected_positions = {}
         for position, ((char, _, _), reading) in enumerate(zip(items, confirmed_readings)):
             first_positions.setdefault(char, position)
-            if char == reading:
+            if same_character(char, reading):
                 selected_positions.setdefault(char, position)
         selected = [selected_positions.get(char, first) for char, first in first_positions.items()]
         observations = [
@@ -308,7 +316,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         passage_status = "no_index"
         if passage_entries:
             passage_status, matched = align_passage(
-                [char if char == reading else None
+                [char if same_character(char, reading) else None
                  for (char, _, _), reading in zip(items, confirmed_readings)],
                 passage_entries,
             )
@@ -337,7 +345,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         reference, source = None, ''
         entry = matched.get(index - 1)
         resolution = None
-        if confirmed == char:
+        if same_character(char, confirmed):
             if selection is not None:
                 rid = selection['ref_id']
                 reference, source = library.load(rid)
@@ -365,7 +373,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                     resolution = 'passage_unresolved'
         attempt = folder/"attempts"/f"{index:02d}"
         item = {"char":char,"box":box,"has_reference":reference is not None,
-                "folder":attempt,"confirmed":confirmed == char,"detected":confirmed,
+                "folder":attempt,"confirmed":same_character(char, confirmed),"detected":confirmed,
                 "index":index,"total":len(items),"pinned":selection is not None,
                 "reference_resolution":resolution, "detection_count":detection_count,
                 "nearby_candidates": nearby.get(index - 1, []),
@@ -397,7 +405,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                     save_image(attempt/'nearby-overlay.jpg', overlay)
                 except (OSError, ValueError, cv2.error):
                     pass
-        if tracking is not None and selection is not None and confirmed != char:
+        if tracking is not None and selection is not None and not same_character(char, confirmed):
             attempt.mkdir(parents=True,exist_ok=True)
             save_image(attempt/'final.jpg',crop)
             report = {'status':'LIVE_GLYPH_UNCONFIRMED','work':work,'character':char,
@@ -415,6 +423,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
             if update is not None and not cancel.is_set():
                 update({**item, "report":report})
         report = evaluate(crop,reference,[],work,char,source,attempt,model,cancel=cancel,
+                          live_review=tracking is not None and same_character(char, confirmed),
                           evidence_ready=publish_evidence if update is not None else None)
         yield {**item, "report":report}
 

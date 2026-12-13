@@ -1,5 +1,6 @@
 """Lightweight temporal paper and persistent-ink tracking in camera coordinates."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from settled_glyph import SettledGlyphDetector
 
 import cv2
 import numpy as np
@@ -170,6 +171,7 @@ class WritingTracker:
         self.reset()
 
     def reset(self):
+        self.settled = SettledGlyphDetector()
         self.paper = None
         self.manual = None
         self.last_scan = None
@@ -192,10 +194,52 @@ class WritingTracker:
     def writing(self):
         return self.count > 0 or self.pending is not None
 
-    def update(self, frame, now, manual=None):
+    def update(self, frame, now, manual=None, *, expected_aspect=None):
         height,width = frame.shape[:2]
         scale = min(1, 352/max(height,width))
         view = cv2.resize(frame,(max(1,round(width*scale)),max(1,round(height*scale))),interpolation=cv2.INTER_AREA)
+        update = self._track_ink(frame, now, manual, view)
+        sx,sy = view.shape[1]/width,view.shape[0]/height
+        if manual:
+            x,y,w,h = manual
+            ox,oy = max(0,round(x*sx)),max(0,round(y*sy))
+            patch = view[oy:round((y+h)*sy),ox:round((x+w)*sx)]
+        else:
+            ox = oy = 0
+            patch = view
+        if min(patch.shape[:2]) < 20:
+            return update
+        found = self.settled.update(patch,hand_color(patch),expected_aspect)
+        if not self.settled.had_hand and expected_aspect is None:
+            return update
+        tip = self.settled.tip
+        if tip is not None:
+            update = replace(update,brush_tip=(round((ox+tip[0])/sx),round((oy+tip[1])/sy),2,2))
+        preview = self.settled.preview if found is None else None
+        if found is None and preview is None:
+            if update.completed:
+                return replace(update,completed=False,finish_event=None,status='正在核对纸面留下的单字…')
+            return update
+        (x,y,w,h),mark = found or preview
+        x0,y0 = round((ox+x)/sx),round((oy+y)/sy)
+        x1,y1 = round((ox+x+w)/sx),round((oy+y+h)/sy)
+        mask = cv2.dilate(mark,np.ones((3,3),np.uint8))
+        mask = cv2.resize(mask,(x1-x0,y1-y0),interpolation=cv2.INTER_NEAREST)
+        if found is None:
+            return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,
+                           completed=False,finish_event=None,status='正在跟踪笔尖旁露出的墨迹…')
+        def inside(path):
+            return tuple((px,py) for px,py in path if x0<=px<x1 and y0<=py<y1)
+        tracks = tuple(points for path in update.stroke_tracks if (points := inside(path)))
+        path = inside(tuple((round((ox+px)/sx),round((oy+py)/sy))
+                            for px,py in self.settled.clear_tip_path))
+        self.settled.clear_tip_path.clear()
+        return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,completed=True,
+                       finish_event='settled_glyph',status='纸面已露出，已截取单字。',
+                       trajectory=path or inside(update.trajectory),stroke_tracks=tracks)
+
+    def _track_ink(self,frame,now,manual,view):
+        height,width = frame.shape[:2]
         sx,sy = view.shape[1]/width,view.shape[0]/height
         if manual != self.manual:
             self.reset()

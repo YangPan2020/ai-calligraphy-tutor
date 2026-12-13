@@ -6,7 +6,7 @@ from roi_picker import pick_roi
 from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, load_glyph,
                                 open_numbered_picker, read_numbered_entries)
 from speech_output import speak, summary_for
-from automatic_tutor import StablePage, assess_page, live_ocr_crop, verify_character
+from automatic_tutor import StablePage, assess_page, live_ocr_crop, recognition_model, verify_character
 from writing_tracker import WritingTracker, find_paper, isolate_new_ink
 from windows_camera import camera_roll, launch_camera, new_photos, photo_snapshot
 from recording import verify_recording
@@ -39,7 +39,8 @@ class App:
         self.live_sample_time = 0
         self.live_preview_count = None
         self.live_visual_time = 0
-        self.live_display_ahead = False
+        self.overlay_hold_until = 0.0
+        self.held_overlay = None
         self.pending_page = None
         self.page_batch_active = False
         self.library=Library(DATA.parent/'references');self.root=root; root.title('AI 书法导师'); root.geometry('1180x840'); root.minsize(960,710)
@@ -304,7 +305,8 @@ class App:
         self.live_result = None
         self.live_pending.clear()
         self.live_preview_count = None
-        self.live_display_ahead = False
+        self.overlay_hold_until = 0.0
+        self.held_overlay = None
 
     def update_writing(self, stamp):
         if self.roi_window is not None or self.page_batch_active or self.pending_page is not None:
@@ -317,19 +319,21 @@ class App:
             if stamp-self.live_sample_time < .075:
                 return
             self.live_sample_time = stamp
-            result = self.live_tracker.update(self.frame,stamp,self.roi)
+            result = self.live_tracker.update(self.frame,stamp,self.roi,
+                expected_aspect=getattr(self,'numbered_aspect',None) if self.active_numbered_entry() else None)
             if not self.busy and (self.live_result is None or result.status != self.live_result.status):
                 self.status.set(f'实时临写 · {result.status}')
             self.live_result = result
             self.paper_area = result.paper
             preview_key = (result.count,result.glyph) if result.glyph else None
-            if (preview_key is not None and result.ink_mask is not None and
+            review_visible = self.busy or time.monotonic() < self.overlay_hold_until
+            if (not review_visible and preview_key is not None and result.ink_mask is not None and
                     (preview_key != self.live_preview_count or stamp-self.live_visual_time >= .10)):
                 self.live_visual_time = stamp
                 x,y,w,h = result.glyph
                 current = self.frame[y:y+h,x:x+w]
-                if self.live_preview_count is None:
-                    self.live_display_ahead = self.busy
+                if self.live_preview_count is None or self.held_overlay is not None:
+                    self.held_overlay = None
                     self.overlayview.configure(image='',text='等待当前字完成')
                     self.overlayview.image = None
                 self.show_study_image(self.finalview,isolate_new_ink(current,result.ink_mask),260)
@@ -342,7 +346,7 @@ class App:
                                          {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
                                           'ink_events':result.count, 'finish_event':result.finish_event,
                                           'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}))
-            if self.live_pending and not self.busy and self.writer is None:
+            if self.live_pending and not review_visible and self.writer is None:
                 finished,original,event = self.live_pending.popleft()
                 self.auto_cancel = threading.Event()
                 self.submit_auto(finished, tracking=event, capture_source=original)
@@ -412,7 +416,8 @@ class App:
         selected_model = self.model.get()
         self.busy = True
         self.page_batch_active = whole_page
-        self.live_display_ahead = False
+        self.overlay_hold_until = 0.0
+        self.held_overlay = None
         self.auto_list.delete(0,'end')
         self.auto_items = []
         self.current_report = None
@@ -434,8 +439,8 @@ class App:
         message = f"正在定位手写「{selection['character']}」…" if selection else '已截取画面，正在本机识别完整的汉字…'
         self.output.insert('end',message)
         status = '已截取整页，正在本机识字。' if whole_page else '已截取习作，正在本机识字。'
-        if selected_model == 'qwen4:35b-a3b' and tracking is None and os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama':
-            status += ' Qwen3-VL 定位字框，Qwen4 复核与点评。'
+        if selected_model == 'qwen4:35b-a3b' and os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama':
+            status += ' Qwen3-VL 识字与复核，Qwen4 点评。'
         self.status.set(f'{status} 模型：{selected_model}')
         def job():
             try:
@@ -445,7 +450,7 @@ class App:
                     # Original grayscale/color edges help distinguish similar radicals.
                     ocr_image = capture_source if (tracking.get('finish_event') == 'settled_glyph'
                                                    and capture_source is not None) else frame
-                    reading = verify_character(live_ocr_crop(ocr_image), args[4], cancel=args[-1])
+                    reading = verify_character(live_ocr_crop(ocr_image), recognition_model(args[4]), cancel=args[-1])
                     def recognize(image):
                         char = (selection['character'] if selection else
                                 reading)
@@ -598,6 +603,9 @@ class App:
             self.output.insert('end',f'根据同页或邻页的已定位字找到：{labels}。仅供核对，不计同字分。\n\n')
         self.current_report=item['report']
         if item['report'].get('status') == 'PENDING':
+            if item['report'].get('quick_feedback'):
+                self.output.insert('end','先看字形\n','report-section')
+                self.output.insert('end',item['report']['quick_feedback']+'\n\n')
             self.output.insert('end','已显示当前字的图像，正在生成点评…\n')
         else:
             self.render_report(self.output,item['report'])
@@ -610,8 +618,6 @@ class App:
             ('overlay.jpg',self.overlayview,'暂无同字叠图'),
         ):
             if widget is self.refview and keep_reference:
-                continue
-            if self.live_enabled and self.live_display_ahead and widget is not self.refview:
                 continue
             path = item['folder']/name
             original = item['folder']/'reference-original.jpg'
@@ -632,6 +638,9 @@ class App:
                     self.reference_caption.set(f"邻页候选 #{hints[0]['number']:04d} · 不计分")
             if path.is_file():
                 self.show_study_image(widget, read_image(path), 300)
+                if self.live_enabled and widget is self.overlayview and self.held_overlay != path:
+                    self.held_overlay = path
+                    self.overlay_hold_until = time.monotonic() + 15.0
             else:
                 widget.configure(image='',text=placeholder)
                 widget.image = None
@@ -995,11 +1004,20 @@ class App:
         self.overlay_heading.configure(text='同字叠图')
         self.stop_auto()
         self.live_preview_count = None
-        self.live_display_ahead = False
+        self.overlay_hold_until = 0.0
+        self.held_overlay = None
         self.work.set(entry['work'])
         self.char.set(entry['character'] or '')
         self.source.set(f"#{entry['number']:04d} · {source}")
         self.reference = reference
+        self.numbered_aspect = None
+        if isinstance(reference,np.ndarray):
+            from comparison import ink_mask
+            try:
+                h,w = ink_mask(reference).shape
+                self.numbered_aspect = w/h
+            except ValueError:
+                pass
         self.reference_meta = {}
         self.numbered_reference = reference
         self.numbered_entry = entry
@@ -1070,7 +1088,8 @@ class App:
                 self.reference_countdown.set('')
             return
         paused = (self.busy or self.writer is not None or self.root.grab_current() is not None
-                  or (self.live_enabled and self.live_tracker.writing))
+                  or (self.live_enabled and (self.live_tracker.writing or self.live_pending
+                                             or time.monotonic() < self.overlay_hold_until)))
         remaining = self.reference_timer.update(time.monotonic(),paused)
         if not paused and remaining <= 0:
             self.step_reference(1)

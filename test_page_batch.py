@@ -10,7 +10,7 @@ from automatic_tutor import assess_page, recognize_page
 
 
 class PageBatchTests(unittest.TestCase):
-    def test_qwen4_page_uses_specialist_boxes_but_qwen4_verifies_and_reviews(self):
+    def test_qwen4_page_uses_specialist_boxes_and_verification_with_qwen4_review(self):
         crop = np.full((60, 60, 3), 255, np.uint8)
         selection = 'qwen4:35b-a3b'
         with TemporaryDirectory() as directory, \
@@ -24,8 +24,14 @@ class PageBatchTests(unittest.TestCase):
                                      selection, Event(), whole_page=True))
         self.assertEqual(len(items), 1)
         self.assertEqual(detect.call_args.args[1], 'qwen3-vl:4b-instruct')
-        self.assertEqual(verify.call_args.args[1], selection)
+        self.assertEqual(verify.call_args.args[1], 'qwen3-vl:4b-instruct')
         self.assertEqual(evaluate.call_args.args[7], selection)
+
+    def test_wen_variant_preserves_identity_but_a_water_radical_is_incomplete(self):
+        from automatic_tutor import same_character
+        self.assertTrue(same_character('温','溫'))
+        for fragment in ('氵','一','日',None):
+            self.assertFalse(same_character('温',fragment))
 
     def test_unconfirmed_live_crop_does_not_start_evaluation(self):
         crop = np.full((60,60,3),255,np.uint8)

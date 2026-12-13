@@ -2,6 +2,7 @@ from vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from study_scoring import match_score, study_overlay
 import base64, hashlib, json, time
 from pathlib import Path
+from functools import lru_cache
 from attempt import Attempt
 from knowledge_lookup import lookup
 import os
@@ -67,8 +68,9 @@ def pick_frames(frames, count=4):
     if len(frames)<=count:return frames
     return [frames[i] for i in np.linspace(0,len(frames)-1,count,dtype=int)]
 
-def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT_MODEL, session=None, *, cancel=None, adapter=None, evidence_ready=None):
+def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT_MODEL, session=None, *, cancel=None, adapter=None, evidence_ready=None, live_review=False):
     profile=get_profile(work)
+    compact = live_review and reference is not None and profile['id'] == 'yan_qinli' and not frames
     knowledge = lookup(profile['id'])
     endpoint = os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE)
     transport = adapter or LocalVisionAdapter(endpoint)
@@ -108,7 +110,7 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
     if reference is not None:
         evidence.append({'id':'R','kind':'参考单字','source':source})
         parts.extend([{'type':'text','text':'R：本次比对使用的参考单字图像'},image_part(reference)])
-    if '归一化轮廓交并比' in metrics.get('同字对比',{}):
+    if not compact and '归一化轮廓交并比' in metrics.get('同字对比',{}):
         evidence.append({'id':'O','kind':'等比归一化叠图','transform':transforms})
         parts.extend([{'type':'text','text':'O：叠图，红仅习作，蓝仅参考，深灰重合；不代表审美评分'},image_part(overlay)])
     for i,(t,img) in enumerate(selected):
@@ -130,15 +132,45 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
                   '建议只用眼前这张习作做基准；不要推断真实笔压、笔速或笔顺。'
                   f'图像几何描述（非审美评分）：{json.dumps(metrics,ensure_ascii=False)}')
     prompt_version = PROMPT_VERSION
+    skill = profile['id'] in {'yan_qinli','yan_gaoshen','yan_zhushantang'}
+    quick = ''
+    if skill:
+        rules = (Path(__file__).parent/'knowledge/skills/yan-kaishu/SKILL.md').read_text(encoding='utf-8-sig')
+        rules = rules.partition('## 点评方法')[2].partition('## 资料依据')[0]
+        if char != '成':
+            start, end = rules.index('例如'), rules.index('没有偏差')
+            rules = rules[:start] + rules[end:]
+        prompt += '\n' + rules
+        prompt += '\n每个字段用短句，只评一处，复练只给一个动作。'
+        prompt_version += '-yan-kaishu-1'
+        if score and score.get('value') is not None:
+            comparison = metrics['同字对比']
+            regions = {'上左':'左上','上右':'右上','下左':'左下','下右':'右下'}
+            region = max(regions,key=lambda k:abs(comparison[k+'象限墨密度差']))
+            delta = comparison[region+'象限墨密度差']
+            if abs(delta) >= .025:
+                direction = '多' if delta > 0 else '少'
+                quick = (f'先看{regions[region]}部。等比居中后，这一区的习作墨形比原帖'
+                         f'{direction}占约 {abs(delta)*100:.0f} 个百分点。'
+                         '对照两图找出该处伸出最远的一笔，下一遍先定它的收笔位置，再核对笔旁的留白。')
+            else:
+                quick = '四个区域的墨迹占比均接近原帖。下一遍先对齐主笔的起止点，再核对转折处两侧的留白。'
     if native and qwen4:
         prompt += ('\n点评要短而具体：只写最值得改的一处，有可见证据才写；优点和局限各至多一句。'
                    '复练给一个具体动作和一个照片可核对的标准；不重复量化指标，不在各字段复述同一内容。')
         prompt_version += '-qwen4-concise'
+    if compact:
+        guide = (Path(__file__).parent/'knowledge/yan-qinli-live.txt').read_text(encoding='utf-8-sig')
+        prompt = f'目标字「{char}」。{guide}\n' + rules.split('章法需要')[0]
+        prompt_version += '-live'
     allowed_ids = '、'.join(asset['id'] for asset in evidence)
     parts.insert(0,{'type':'text','text':prompt+REPORT_FORMAT
                   +'\n本次 evidence_ids 可选值仅为：'+allowed_ids
                   +'。按此顺序对应随附图片，标识须原样使用。没有依据时可以不列问题。'})
     report={'status':'PENDING','attempt_id':attempt.attempt_id,'evidence_digest':evidence_digest,'work':work,'profile_schema_version':1,'profile':profile,'character':char,'reference_source':source,'mode':'exact_reference' if reference is not None else 'observation','geometry_version':'geometry-2','match_score':score,'metrics':metrics,'evidence':evidence,'knowledge':knowledge,'model':model,'created_at':time.strftime('%Y-%m-%d %H:%M:%S')}
+    report['review_path'] = 'qinli-live' if compact else 'standard'
+    if quick:
+        report['quick_feedback'] = quick
     path=folder/'report.json'
     path.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     if evidence_ready is not None:
@@ -155,6 +187,9 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
             if remaining <= 0:
                 break
             controls = {'cancel': cancel} if cancel is not None and adapter is None else {}
+            report['model_attempts'] = request_number
+            if compact:
+                controls['max_tokens'] = 650
             content = transport.generate(s,model,messages,schema=report_schema(evidence),timeout=remaining,**controls)
             if cancel is not None and cancel.is_set():
                 break

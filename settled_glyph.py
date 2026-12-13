@@ -1,0 +1,228 @@
+"""Find newly written, uncovered characters in camera coordinates."""
+import cv2
+import numpy as np
+
+
+def held_tip(gray, channels, skin, change):
+    """Trace a warm wooden shaft beside the grip to its dark distal end."""
+    blue, green, red = channels
+    shaft = ((green-blue > 9) & (red-green > 8) & (red < 216) & (gray > 26)).astype(np.uint8)
+    shaft = cv2.morphologyEx(shaft, cv2.MORPH_CLOSE, np.ones((3,3),np.uint8))
+    contours,_ = cv2.findContours(shaft,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
+    best = None
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if not 12 <= area <= 1600:
+            continue
+        center, sides, _ = cv2.minAreaRect(contour)
+        length, thickness = max(sides), min(sides)
+        if length < 10 or length < thickness*2.4 or thickness > 13:
+            continue
+        x,y,w,h = cv2.boundingRect(contour)
+        region = np.s_[max(0,y-10):y+h+10,max(0,x-10):x+w+10]
+        if skin[region].sum() < 15 or np.count_nonzero(skin[region] & change[region]) < 4:
+            continue
+        corners = cv2.boxPoints(cv2.minAreaRect(contour))
+        axis = corners[1]-corners[0]
+        if np.linalg.norm(axis) < length*.9:
+            axis = corners[2]-corners[1]
+        axis /= max(np.linalg.norm(axis),1)
+        if axis[0]+axis[1] > 0:
+            axis = -axis
+        end = np.array(center)+axis*length*.5
+        tip = None
+        for distance in range(1,19):
+            px,py = np.rint(end+axis*distance).astype(int)
+            if not (0<=px<gray.shape[1] and 0<=py<gray.shape[0]) or gray[py,px]>112:
+                break
+            tip = int(px),int(py)
+        if tip is not None and (best is None or length>best[0]):
+            best = length,tip
+    return best[1] if best else None
+
+
+class SettledGlyphDetector:
+    def __init__(self):
+        self.previous = None
+        self.blank = None
+        self.activity = None
+        self.pending = {}
+        self.tip = None
+        self.clear_tip_path = []
+        self.preview = None
+        self.submitted = {}
+        self.had_hand = False
+
+    def _sheet_shift(self,gray):
+        # A moving hand alone leaves features on the rest of the sheet fixed.
+        points = cv2.goodFeaturesToTrack(self.last_gray,90,.025,7)
+        if points is None:
+            return False
+        moved,valid,_ = cv2.calcOpticalFlowPyrLK(self.last_gray,gray,points,None)
+        if moved is None:
+            return False
+        ok = valid.ravel().astype(bool)
+        if ok.sum()<12:
+            return False
+        origin = points.reshape(-1,2)[ok]
+        delta = moved.reshape(-1,2)[ok]-origin
+        median = np.median(delta,axis=0)
+        agree = np.linalg.norm(delta-median,axis=1)<2.2
+        return np.linalg.norm(median)>2 and agree.sum()>8 and min(np.ptp(origin[agree],axis=0))>32
+
+    def update(self, view, skin, expected_aspect=None):
+        self.preview = None
+        gray = cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)
+        ink = (gray < 55).astype(np.uint8)
+        blue, green, red = cv2.split(view.astype(np.int16))
+        skin = ((skin != 0) & (red-green > 25) & (red-blue > 35) & (gray > 58)).astype(np.uint8)
+        skin = cv2.morphologyEx(skin,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
+        paper = (gray > 148) & (skin == 0)
+        if self.previous is None or self.previous.shape != gray.shape:
+            self.previous = gray
+            self.submitted.clear()
+            self.blank = paper.copy()
+            self.activity = np.zeros_like(gray)
+            self.pending.clear()
+            return None
+        change = cv2.absdiff(gray, self.previous) > 24
+        self.last_gray = self.previous
+        self.previous = gray
+        self.had_hand |= np.count_nonzero(skin & change) > 15
+        # Brief changes in exposure or a hand covering old ink must not re-arm it.
+        for box, empty_frames in list(self.submitted.items()):
+            x,y,w,h = box
+            clean = paper[y:y+h,x:x+w].mean() > .92 and ink[y:y+h,x:x+w].mean() < .025
+            if clean and empty_frames >= 3:
+                del self.submitted[box]
+            else:
+                self.submitted[box] = empty_frames+1 if clean else 0
+        self.tip = held_tip(gray,(blue,green,red),skin,change)
+        if self.tip is not None and (not self.clear_tip_path or self.clear_tip_path[-1] != self.tip):
+            self.clear_tip_path.append(self.tip)
+            self.clear_tip_path = self.clear_tip_path[-100:]
+        # A fast sheet shift invalidates screen coordinates, including earlier ink.
+        if change.mean() > .08 and self._sheet_shift(gray):
+            self.blank = paper.copy()
+            self.clear_tip_path.clear()
+            self.activity.fill(0)
+            self.pending.clear()
+            return None
+        # Remember where moving fingers or a moving tip reached an exposed sheet.
+        reach = cv2.dilate(skin, np.ones((43,43),np.uint8))
+        motion = cv2.dilate((change & ((reach > 0) | (gray < 80))).astype(np.uint8), np.ones((13,13),np.uint8))
+        self.activity[motion > 0] = 1
+        # Exposed paper behind a withdrawn hand is eligible for future strokes.
+        self.blank |= paper
+        novel = ink & self.blank.astype(np.uint8)
+        grouped = cv2.dilate(novel, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
+        # Left and right radicals can be farther apart than two adjacent strokes.
+        # Bridge only tall, aligned pieces that together fit one character cell.
+        pieces = [(i,b) for i,b in enumerate(stats[1:],1) if 12 <= b[3] <= gray.shape[0]*.45 and b[2] >= 5]
+        bridged = False
+        for left_id,(x,y,w,h,_) in pieces:
+            if w > h*.83:
+                continue
+            for right_id,(xx,yy,ww,hh,_) in pieces:
+                gap = xx-x-w
+                overlap = min(y+h,yy+hh)-max(y,yy)
+                if (xx > x and -min(w,ww)*.35 <= gap <= max(h,hh)*.25 and overlap > max(h,hh)*.52
+                        and xx+ww-x <= max(h,hh)*1.28):
+                    top,bottom = max(y,yy),min(y+h,yy+hh)
+                    mid = (top+bottom)//2
+                    for cy in sorted(range(top,bottom),key=lambda row:abs(row-mid)):
+                        ends = np.flatnonzero(labels[cy,x:x+w] == left_id)
+                        starts = np.flatnonzero(labels[cy,xx:xx+ww] == right_id)
+                        if ends.size and starts.size:
+                            grouped[cy,x+ends[-1]:xx+starts[0]+1] = 1
+                            bridged = True
+                            break
+        if bridged:
+            _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
+        typical_size = np.median([max(b[2:]) for b in self.submitted]) if self.submitted else 0
+        if self.tip:
+            tx,ty = self.tip
+            radius = int(typical_size*.85) if typical_size else 43
+            x0,y0 = max(0,tx-radius), max(0,ty-radius)
+            x1,y1 = min(gray.shape[1],tx+radius),min(gray.shape[0],ty+radius)
+            local = np.s_[y0:y1,x0:x1]
+            # Display only exposed ink which survives between camera samples.
+            # Mask fingers, the shaft/brush itself and broad dark sleeve interiors.
+            clear = novel[local] & (self.last_gray[local]<85) & (skin[local]==0)
+            near_paper = cv2.dilate(paper[local].astype(np.uint8),np.ones((9,9),np.uint8))
+            clear = (clear & near_paper).astype(np.uint8)
+            cv2.circle(clear,(tx-x0,ty-y0),4,0,-1)
+            grouped_clear = cv2.dilate(clear,np.ones((5,5),np.uint8))
+            _,parts,boxes,_ = cv2.connectedComponentsWithStats(grouped_clear)
+            best = None
+            for i,(x,y,w,h,_) in enumerate(boxes[1:],1):
+                if max(w,h)>radius*1.45 or x==0 or y==0 or x+w==x1-x0 or y+h==y1-y0:
+                    continue
+                dx = max(x+x0-tx,tx-x0-x-w,0)
+                dy = max(y+y0-ty,ty-y0-y-h,0)
+                distance = dx*dx+dy*dy
+                mask = clear[y:y+h,x:x+w] & (parts[y:y+h,x:x+w]==i)
+                if distance <= (radius*.42)**2 and mask.sum()>=6 and (best is None or distance<best):
+                    self.preview = ((x0+x,y0+y,w,h),mask)
+                    best = distance
+        next_pending = {}
+        found = None
+        for index,box in enumerate(stats[1:],1):
+            x,y,w,h,_ = box
+            if min(w,h)<15 or max(w,h)>min(gray.shape)*.47:
+                continue
+            if x == 0 or y == 0 or x+w == gray.shape[1] or y+h == gray.shape[0]:
+                continue
+            if max(w,h) < .47*typical_size:
+                continue
+            if any(min(x+w,bx+bw)-max(x,bx) > .48*min(w,bw) and
+                   min(y+h,by+bh)-max(y,by) > .48*min(h,bh)
+                   for bx,by,bw,bh in self.submitted):
+                continue
+            if not .36 <= w/h <= 2.5:
+                continue
+            region = np.s_[y:y+h,x:x+w]
+            mark = (labels[region] == index) & (novel[region] != 0)
+            if expected_aspect:
+                _,_,mw,mh = cv2.boundingRect(mark.astype(np.uint8))
+                if mh == 0 or not .63*expected_aspect <= mw/mh <= 1.65*expected_aspect:
+                    continue
+            n = mark.sum()
+            if n < w*h*.12 or n < 65 or n > w*h*.65 or n < .62*ink[region].sum():
+                continue
+            rim = cv2.dilate(mark.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool) & ~mark
+            if np.count_nonzero(ink[region][rim]) > n*.045:
+                continue
+            # Only isolated glyphs with pale paper around them can be submitted.
+            if (mark & (self.activity[region]>0)).sum() < n*.12:
+                continue
+            # Skin at the brush-holding side, moving shadows, or a cropped paper
+            # edge can make a stroke fragment look like a settled character.
+            left,top = max(0,x-3),max(0,y-3)
+            right,bottom = min(gray.shape[1],x+w+18),min(gray.shape[0],y+h+12)
+            if w < h*.65:
+                ahead = skin[top:bottom,x:min(gray.shape[1],x+w+h)]
+                if ahead.sum() > max(25,n*.12):
+                    continue
+            if self.tip and left-10 <= self.tip[0] <= right and top-10 <= self.tip[1] <= bottom:
+                continue
+            if np.count_nonzero(skin[y:y+h,x:x+w])>max(45,n*.30):
+                continue
+            # A pen hovering between strokes typically moves just outside the ink.
+            if change[top:bottom,left:right].sum() > max(12,n*.10):
+                continue
+            if change[region].sum() > max(6,n*.08) or paper[region].mean()<.41:
+                continue
+            key = (x,y,w,h)
+            repeats = 1 + max((v for k,v in self.pending.items() if max(abs(a-b) for a,b in zip(k,key)) <= 2),default=0)
+            next_pending[key] = repeats
+            if repeats >= 4 and found is None:
+                self.blank[region][cv2.dilate(mark.astype(np.uint8),np.ones((3,3),np.uint8)) != 0] = False
+                self.activity[region] = 0
+                self.submitted[key] = 0
+                if len(self.submitted)>64:
+                    del self.submitted[next(iter(self.submitted))]
+                found = (key,mark.astype(np.uint8))
+        self.pending = next_pending
+        return found
