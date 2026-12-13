@@ -469,7 +469,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                 update({**item, "report":report})
         report = evaluate(crop,reference,[],work,char,source,attempt,model,cancel=cancel,
                           original_practice=capture_source if tracking is not None else None,
-                          original_reference=original_reference,
+                          original_reference=original_reference, practice_root=folder.parent,
                           live_review=tracking is not None and same_character(char, confirmed),
                           evidence_ready=publish_evidence if update is not None else None)
         yield {**item, "report":report}

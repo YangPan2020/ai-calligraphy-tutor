@@ -1360,7 +1360,8 @@ class App:
         self.attempt=args[-2]
         def job():
             try:self.results.put_nowait(evaluate(*args,cancel=self.cancel_token,
-                                                        original_reference=target.get('original_reference')))
+                                                        original_reference=target.get('original_reference'),
+                                                        practice_root=DATA))
             except Exception as e:self.results.put_nowait({'status':'ERROR','error':str(e)})
         threading.Thread(target=job,daemon=True).start()
     def cancel_analysis(self):
@@ -1381,7 +1382,12 @@ class App:
                 widget.insert('end','　'.join(f'{name} {value}' for name,value in score['components'].items())+'\n\n')
         result = r.get('structured')
         if result:
-            widget.insert('end', 'AI 辅助建议 · 未经专业人工确认\n\n', 'report-muted')
+            widget.insert('end', 'AI 辅助建议 · 未经专业人工确认\n', 'report-muted')
+            roles = {'teacher': '老师反馈', 'learner': '自评'}
+            used = [roles[note['role']] for note in r.get('practice_feedback_used', [])]
+            if used:
+                widget.insert('end', '本次参考了同一原帖样字的' + '和'.join(used) + '\n', 'report-muted')
+            widget.insert('end', '\n')
             widget.insert('end', '目标字核对\n', 'report-section')
             widget.insert('end', result['target_check'] + '\n\n')
             if result['strengths']:
