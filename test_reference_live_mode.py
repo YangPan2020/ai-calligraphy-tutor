@@ -12,7 +12,7 @@ class ReferenceLiveModeTests(unittest.TestCase):
         for name in ('root', 'library', 'live_tracker', 'live_button', 'work', 'char', 'source',
                      'show_study_image', 'refview', 'reference_caption', 'auto_list', 'finalview',
                      'overlayview', 'output', 'status', 'previous_reference_button',
-                     'next_reference_button', 'next_button', 'reset_reference_timer', 'overlay_heading'):
+                     'next_reference_button', 'next_button', 'reset_reference_timer', 'overlay_heading', 'practice_status'):
             setattr(ui, name, Mock())
         ui.root.grab_current.return_value = None
         ui.writer = None

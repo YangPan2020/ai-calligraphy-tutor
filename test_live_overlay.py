@@ -14,6 +14,7 @@ class LiveOverlayTests(unittest.TestCase):
     def test_keep_capturing_until_fifteen_seconds_after_overlay_display(self):
         app = Mock()
         app.active_numbered_entry.return_value = None
+        app.review_is_for_previous_reference.return_value = False
         app.frame = np.full((40,40,3),255,np.uint8)
         app.roi_window = app.pending_page = app.writer = None
         app.page_batch_active = False

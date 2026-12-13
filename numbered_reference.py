@@ -11,7 +11,7 @@ from engine import read_image
 from profiles import get_profile
 
 
-REFERENCE_INTERVALS = (45, 60, 80, 100, 120)
+REFERENCE_INTERVALS = (30, 45, 60, 80, 100, 120)
 
 
 class ReferenceTimer:
@@ -19,15 +19,10 @@ class ReferenceTimer:
         self.reset(0, 0)
 
     def reset(self, seconds, now):
-        self.remaining = float(seconds)
-        self.last_tick = now
+        self.deadline = now + seconds
 
-    def update(self, now, paused=False):
-        elapsed = max(0, now - self.last_tick)
-        self.last_tick = now
-        if not paused:
-            self.remaining = max(0, self.remaining-elapsed)
-        return self.remaining
+    def update(self, now):
+        return max(0.0, self.deadline - now)
 
 
 def select_entries(entries, query):

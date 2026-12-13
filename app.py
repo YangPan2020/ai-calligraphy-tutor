@@ -111,6 +111,8 @@ class App:
         self.speech_results = Queue(maxsize=1)
         self.speech_active = False
         self.auto_events = Queue()
+        self.live_review_active = False
+        self.live_review_entry = None
         self.page_gate = StablePage()
         self.auto_sample_time = 0
         self.auto_items = []
@@ -132,28 +134,33 @@ class App:
         self.numbered_entries = {}
         self.numbered_entry = None
         self.reference_timer = ReferenceTimer()
-        self.reference_interval = tk.StringVar(value='关闭')
+        self.reference_auto_enabled = tk.BooleanVar(value=False)
+        self.reference_interval = tk.StringVar(value=f'{REFERENCE_INTERVALS[0]} 秒')
         self.reference_countdown = tk.StringVar()
         navigation = ttk.Frame(reference_panel)
         navigation.pack(fill='x',pady=(5,0))
         self.previous_reference_button = ttk.Button(navigation,text='上一字',width=5,state='disabled',
                                                     command=lambda: self.step_reference(-1))
-        self.previous_reference_button.pack(side='left')
         self.next_reference_button = ttk.Button(navigation,text='下一字',width=5,state='disabled',
                                                 command=lambda: self.step_reference(1))
-        self.next_reference_button.pack(side='left',padx=(4,0))
-        ttk.Label(navigation, text='自动换字', style='Muted.TLabel').pack(side='left', padx=(9, 3))
-        interval = ttk.Combobox(navigation,textvariable=self.reference_interval,state='readonly',width=6,
-                                values=('关闭',*(f'{sec} 秒' for sec in REFERENCE_INTERVALS)))
-        interval.pack(side='left')
-        interval.bind('<<ComboboxSelected>>',lambda _: self.reset_reference_timer())
-        countdown = ttk.Label(reference_panel, textvariable=self.reference_countdown, style='Muted.TLabel')
-        def show_countdown(*_):
-            if self.reference_countdown.get():
-                countdown.pack(anchor='e', after=navigation)
-            else:
-                countdown.pack_forget()
-        self.reference_countdown.trace_add('write', show_countdown)
+        ttk.Checkbutton(navigation, text='自动换字', variable=self.reference_auto_enabled,
+                        command=self.reset_reference_timer).pack(side='left')
+        self.reference_duration = ttk.Combobox(navigation, textvariable=self.reference_interval,
+                                               state='readonly', width=6,
+                                               values=tuple(f'{sec} 秒' for sec in REFERENCE_INTERVALS))
+        self.reference_duration.pack(side='left', padx=(4, 0))
+        self.reference_duration.bind('<<ComboboxSelected>>', lambda _: self.reset_reference_timer())
+        self.previous_reference_button.pack(side='left', padx=(6, 0))
+        self.next_reference_button.pack(side='left', padx=(4, 0))
+        ttk.Label(navigation, textvariable=self.reference_countdown, style='Muted.TLabel',
+                  anchor='e', width=-11).pack(side='right', padx=(6, 0))
+
+        def fit_reference_toolbar(_):
+            minimum = max(305, navigation.winfo_reqwidth() + 24)
+            if pane.sashpos(0) < minimum:
+                pane.sashpos(0, minimum)
+
+        navigation.bind('<Configure>', fit_reference_toolbar)
 
         camera_panel = ttk.LabelFrame(left, text='摄像头取景', padding=11, style='Card.TLabelframe')
         camera_panel.grid(row=1,column=0,sticky='nsew')
@@ -175,6 +182,9 @@ class App:
 
         practice_panel = ttk.LabelFrame(pictures, text='习作', padding=11, style='Card.TLabelframe')
         practice_panel.grid(row=0, column=0, sticky='nsew', padx=(0, 4))
+        self.practice_status = tk.StringVar()
+        ttk.Label(practice_panel, textvariable=self.practice_status, style='Muted.TLabel',
+                  anchor='w').pack(side='bottom', fill='x', pady=(5, 0))
         practice_image, self.finalview = image_surface(practice_panel, '放好习作，停笔后自动截取')
         practice_image.pack(fill='both', expand=True)
 
@@ -270,6 +280,7 @@ class App:
         self.live_pending.clear()
         self.live_result = None
         self.live_tracker.reset()
+        self.practice_status.set('')
         self.live_button.configure(text='开启实时临写')
         if self.auto_cancel is not None:
             self.auto_cancel.set()
@@ -290,6 +301,7 @@ class App:
     def arm_live(self):
         self.stop_auto()
         self.live_enabled = True
+        self.practice_status.set('露出纸面后开始书写')
         self.live_button.configure(text='停止实时临写')
         self.status.set('实时临写已开启。先露出纸面，看到可以书写后再落笔。')
 
@@ -322,12 +334,13 @@ class App:
             self.live_sample_time = stamp
             result = self.live_tracker.update(self.frame,stamp,self.roi,
                 expected_aspect=getattr(self,'numbered_aspect',None) if self.active_numbered_entry() else None)
-            if not self.busy and (self.live_result is None or result.status != self.live_result.status):
-                self.status.set(f'实时临写 · {result.status}')
+            review_visible = ((self.busy and not self.review_is_for_previous_reference())
+                              or time.monotonic() < self.overlay_hold_until)
+            if not review_visible and self.practice_status.get() != result.status:
+                self.practice_status.set(result.status)
             self.live_result = result
             self.paper_area = result.paper
             preview_key = (result.count,result.glyph) if result.glyph else None
-            review_visible = self.busy or time.monotonic() < self.overlay_hold_until
             if (not review_visible and preview_key is not None and result.ink_mask is not None and
                     (preview_key != self.live_preview_count or stamp-self.live_visual_time >= .10)):
                 self.live_visual_time = stamp
@@ -353,7 +366,7 @@ class App:
                                          {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
                                           'ink_events':result.count, 'finish_event':result.finish_event,
                                           'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}))
-            if self.live_pending and not review_visible and self.writer is None:
+            if self.live_pending and not self.busy and not review_visible and self.writer is None:
                 finished,original,event = self.live_pending.popleft()
                 self.auto_cancel = threading.Event()
                 self.submit_auto(finished, tracking=event, capture_source=original)
@@ -422,6 +435,8 @@ class App:
             return
         selected_model = self.model.get()
         self.busy = True
+        self.live_review_active = tracking is not None
+        self.live_review_entry = entry if self.live_review_active else None
         self.page_batch_active = whole_page
         self.overlay_hold_until = 0.0
         self.held_overlay = None
@@ -448,7 +463,10 @@ class App:
         status = '已截取整页，正在本机识字。' if whole_page else '已截取习作，正在本机识字。'
         if selected_model == 'qwen4:35b-a3b' and os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama':
             status += ' Qwen3-VL 识字与复核，Qwen4 点评。'
-        self.status.set(f'{status} 模型：{selected_model}')
+        if tracking is not None:
+            self.practice_status.set('已截取单字，正在识别…')
+        else:
+            self.status.set(f'{status} 模型：{selected_model}')
         def job():
             try:
                 recognize = verify = None
@@ -479,12 +497,20 @@ class App:
                 self.auto_events.put(('complete',None))
         threading.Thread(target=job,daemon=True).start()
 
+    def review_is_for_previous_reference(self):
+        return (self.live_review_active and self.live_review_entry is not None
+                and self.live_review_entry is not self.active_numbered_entry())
+
     def update_auto(self):
         while True:
             try:
                 kind, value = self.auto_events.get_nowait()
             except Empty:
                 return
+            previous_reference = self.review_is_for_previous_reference()
+            if kind in ('evidence', 'report', 'error') and previous_reference:
+                # The worker still archives the attempt under its original target.
+                continue
             if kind in ('evidence','report') and value['report'].get('work', self.work.get()) != self.work.get():
                 continue
             if kind == 'reading':
@@ -492,7 +518,8 @@ class App:
                 self.status.set(f"整页识字复核 {index} / {total}，复核后去重并定位原帖段落。")
             elif kind == 'evidence':
                 self.render_auto_item(value)
-                self.status.set(f"第 {value['index']} / {value['total']} 字「{value['char']}」，正在生成点评。")
+                if not self.live_review_active:
+                    self.status.set(f"第 {value['index']} / {value['total']} 字「{value['char']}」，正在生成点评。")
             elif kind == 'report':
                 self.auto_items.append(value)
                 resolution = value.get('reference_resolution')
@@ -514,7 +541,7 @@ class App:
                 self.auto_list.see(len(self.auto_items)-1)
                 self.show_auto_result()
                 if value['report'].get('status') == 'LIVE_GLYPH_UNCONFIRMED':
-                    self.status.set('没有确认这个单字，已保留习作，继续实时跟踪。')
+                    self.practice_status.set('未确认单字，已保留习作')
                 if self.speech_requested.get():
                     self.speak_selected()
                 if self.page_batch_active:
@@ -527,7 +554,11 @@ class App:
                 self.auto_enabled = False
             else:
                 self.busy = False
+                self.live_review_active = False
+                self.live_review_entry = None
                 self.next_button.configure(state='disabled')
+                if previous_reference:
+                    continue
                 if self.page_batch_active:
                     self.page_batch_active = False
                     self.live_tracker.reset()
@@ -555,8 +586,8 @@ class App:
                         self.overlayview.configure(text='暂无同字对照')
                     self.auto_enabled = False
                 elif self.live_enabled and not self.auto_items and not self.auto_cancel.is_set():
-                    if self.status.get().startswith('已截取习作，正在本机识字。'):
-                        self.status.set('最近字迹未通过单字识别。请让目标字写大一些并移开手。')
+                    if self.practice_status.get() == '已截取单字，正在识别…':
+                        self.practice_status.set('未识别到完整单字，请移开手后重试')
 
     def next_character(self):
         self.next_button.configure(state='disabled')
@@ -610,6 +641,13 @@ class App:
             labels = '；'.join(f"第 {h['page']} 册页 #{h['number']:04d}「{h['character']}」"
                               + ('（裁图不可评分）' if not h['ref_id'] else '') for h in hints)
             self.output.insert('end',f'根据同页或邻页的已定位字找到：{labels}。仅供核对，不计同字分。\n\n')
+        confirmed = item.get('confirmed', True)
+        if confirmed:
+            suffix = ' · 点评生成中' if item['report'].get('status') == 'PENDING' else ''
+            self.practice_status.set(f"已识别「{item['char']}」{suffix}")
+        else:
+            detected = item.get('detected')
+            self.practice_status.set(f'识别待确认 · 读作「{detected}」' if detected else '识别待确认')
         self.current_report=item['report']
         if item['report'].get('status') == 'PENDING':
             if item['report'].get('quick_feedback'):
@@ -1035,9 +1073,16 @@ class App:
         self.numbered_entries = {entry['number']: entry for entry in entries}
         open_numbered_picker(self.root,self.library,self.use_numbered_glyph,entries=entries,work=self.work.get())
 
-    def use_numbered_glyph(self, entry, reference, original, source, *, keep_live=False):
+    def use_numbered_glyph(self, entry, reference, original, source, *, keep_live=False,
+                           preserve_review=False):
         self.overlay_heading.configure(text='同字叠图')
-        if keep_live and self.live_enabled:
+        if preserve_review:
+            # Begin tracking the new target without cancelling the previous attempt.
+            self.live_tracker.reset()
+            self.live_result = None
+            self.live_pending.clear()
+            self.practice_status.set('露出纸面后开始书写' if self.live_enabled else '')
+        elif keep_live and self.live_enabled:
             self.arm_live()
         else:
             self.stop_auto()
@@ -1092,15 +1137,16 @@ class App:
         entry = self.active_numbered_entry()
         return entry if entry and entry['ref_id'] else None
 
-    def step_reference(self, direction):
-        if self.busy or self.writer is not None or self.root.grab_current() is not None:
+    def step_reference(self, direction, *, timed=False):
+        preserve_review = timed and self.busy and self.live_review_active
+        if (self.busy and not preserve_review) or self.writer is not None or self.root.grab_current() is not None:
             self.status.set('请在当前录像、点评或弹窗结束后换字。')
             return
         if self.numbered_entry is None:
             return
         entry = self.numbered_entries.get(self.numbered_entry['number']+direction)
         if entry is None:
-            self.reference_interval.set('关闭')
+            self.reference_auto_enabled.set(False)
             self.reset_reference_timer()
             self.status.set('已到拓本首字或末字。')
             return
@@ -1112,31 +1158,37 @@ class App:
                 original = read_image(self.library.root/entry['preview'])
                 source = f"故宫本 · 册页 {entry['page']} · {entry['position']}"
         except (OSError, ValueError, cv2.error) as error:
-            self.reference_interval.set('关闭')
+            self.reference_auto_enabled.set(False)
             self.reset_reference_timer()
             self.status.set(f'无法打开拓本字位：{error}')
             return
-        self.use_numbered_glyph(entry,reference,original,source,keep_live=True)
+        self.use_numbered_glyph(entry,reference,original,source,keep_live=True,
+                                preserve_review=preserve_review)
 
     def reset_reference_timer(self):
-        setting = self.reference_interval.get()
-        seconds = int(setting.split()[0]) if setting != '关闭' else 0
+        seconds = int(self.reference_interval.get().split()[0]) if self.reference_auto_enabled.get() else 0
         self.reference_timer.reset(seconds,time.monotonic())
-        self.reference_countdown.set('')
+        self.update_reference_timer()
 
     def update_reference_timer(self):
-        if self.reference_interval.get() == '关闭' or self.active_numbered_entry() is None:
+        if not self.reference_auto_enabled.get() or self.active_numbered_entry() is None:
             if self.reference_countdown.get():
                 self.reference_countdown.set('')
             return
-        paused = (self.busy or self.writer is not None or self.root.grab_current() is not None
-                  or (self.live_enabled and (self.live_tracker.writing or self.live_pending
-                                             or time.monotonic() < self.overlay_hold_until)))
-        remaining = self.reference_timer.update(time.monotonic(),paused)
-        if not paused and remaining <= 0:
-            self.step_reference(1)
-            return
-        time_left = f'{math.ceil(remaining)} 秒' if not paused else '已暂停'
+        remaining = self.reference_timer.update(time.monotonic())
+        if remaining <= 0:
+            # Defer replacing the target, not the clock, while capture is unsafe.
+            waiting = (self.reference_duration.instate(['pressed'])
+                       or self.writer is not None or self.root.grab_current() is not None
+                       or self.pending_page is not None
+                       or (self.busy and not self.live_review_active)
+                       or (self.live_enabled and (self.live_tracker.writing
+                                                  or self.live_tracker.settled.pending
+                                                  or self.live_pending)))
+            if not waiting:
+                self.step_reference(1, timed=True)
+                return
+        time_left = f'剩余 {math.ceil(remaining)} 秒'
         if time_left != self.reference_countdown.get():
             self.reference_countdown.set(time_left)
 
