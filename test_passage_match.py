@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from automatic_tutor import assess_page
-from passage_match import align_passage
+from passage_match import align_passage, nearby_reference_hints
 
 
 def entries(number, text):
@@ -17,6 +17,50 @@ def entries(number, text):
 
 
 class PassageMatchTests(unittest.TestCase):
+    def test_nearby_hints_recover_cross_page_out_of_order_and_conflicting_reading(self):
+        source = entries(100, '天地玄黃宇宙洪荒')
+        for entry in source:
+            entry['page'] = 7 if entry['number'] <= 102 else 8
+        source[3]['ref_id'] = None
+        readings = [('天','天'), ('地','地'), ('黃','黃'), ('玄','玄'),
+                    ('宇','宇'), ('宙','宙'), ('洪','洪'), ('夢','荒')]
+        matched = {i: source[j] for i,j in [(0,0), (1,1), (3,2), (4,4), (5,5), (6,6)]}
+        hints = nearby_reference_hints(readings, source, matched)
+        self.assertEqual(hints[2], [source[3]])
+        self.assertIsNone(hints[2][0]['ref_id'])
+        self.assertEqual(hints[7], [source[7]])
+        self.assertEqual(nearby_reference_hints(readings, source, {6: source[6]}), {})
+
+    def test_nearby_hints_keep_multiple_occurrences_and_exclude_distant_pages(self):
+        source = entries(1, '天地人人人')
+        for entry, page in zip(source, (5,5,5,6,9)):
+            entry['page'] = page
+        hints = nearby_reference_hints([('天','天'), ('地','地'), ('人','人')], source,
+                                       {0: source[0], 1: source[1]})
+        self.assertEqual([e['number'] for e in hints[2]], [3,4])
+
+    def test_unique_candidate_can_have_visual_overlay_without_scoring_reference(self):
+        from scripts.tutor_smoke import glyph
+        crop = glyph(190)
+        with TemporaryDirectory() as temporary, patch('automatic_tutor.evaluate', return_value={}) as review:
+            root = Path(temporary)
+            library = Mock(root=root)
+            library.load.return_value = (glyph(171), 'fixture')
+            source = entries(10, '天地玄黃')
+            for entry in source:
+                entry['page'] = 7
+            for extra in ([], [{**source[-1], 'number': 99, 'page': 8}]):
+                (root/'numbered-glyphs.json').write_text(json.dumps(source+extra), 'utf-8')
+                items = [(c, (0, 0, 360, 360), crop) for c in '天地玄黃']
+                results = list(assess_page(crop, '颜勤礼碑', root/f'case-{len(extra)}', library,
+                                           'local', Event(), recognize=lambda _: items,
+                                           verify=Mock(side_effect=list('天地玄王')), whole_page=True))
+                item = results[-1]
+                self.assertFalse(item['has_reference'])
+                self.assertIsNone(review.call_args.args[1])
+                self.assertFalse((item['folder']/'overlay.jpg').exists())
+                self.assertEqual((item['folder']/'nearby-overlay.jpg').is_file(), not extra)
+
     def test_repeated_glyph_uses_surrounding_text(self):
         source = entries(8, "好屬文") + entries(1366, "不幸短命通明好屬文項")
         status, found = align_passage("通明好屬文項", source)
@@ -74,9 +118,10 @@ class PassageMatchTests(unittest.TestCase):
             library = Mock(root=root)
             library.load.return_value = crop, "故宫博物院"
             folder = root / "session"
+            verify = Mock(side_effect=list("不辛短幸命"))
             result = list(assess_page(crop, "颜勤礼碑", folder, library, "local", Event(),
-                                      recognize=lambda _: items,
-                                      verify=Mock(side_effect=list("不辛不短幸命")), whole_page=True))
+                                      recognize=lambda _: items, verify=verify, whole_page=True))
+            self.assertEqual(verify.call_count, 5)
             self.assertEqual([item["char"] for item in result], list("不幸短命"))
             self.assertEqual([item["box"][0] for item in result], [0, 4, 3, 5])
             self.assertEqual([item["reference_number"] for item in result], list(range(1366, 1370)))

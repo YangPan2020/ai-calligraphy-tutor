@@ -41,6 +41,8 @@ def main():
                            "options": {"num_ctx": 4096, "num_predict": 24, "temperature": 0},
                            "messages": [{"role": "user", "content": prompt,
                                          "images": [image_part_data["image_url"]["url"].split(",", 1)[1]]}]}
+                if args.model == 'qwen4:35b-a3b':
+                    payload['options'].update(draft_num_predict=0, use_mmap=True)
             else:
                 url = "http://127.0.0.1:11434/v1/chat/completions"
                 payload = {"model": args.model, "stream": False, "temperature": 0, "max_tokens": 100,

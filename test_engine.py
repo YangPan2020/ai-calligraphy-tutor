@@ -67,8 +67,24 @@ class Tests(unittest.TestCase):
         args, kwargs = session.post.call_args
         self.assertEqual(args[0], 'http://127.0.0.1:11434/api/chat')
         self.assertFalse(kwargs['json']['think'])
+        self.assertEqual(kwargs['json']['options']['draft_num_predict'], 0)
+        self.assertTrue(kwargs['json']['options']['use_mmap'])
         self.assertEqual(kwargs['json']['options']['num_ctx'], 4096)
         self.assertEqual(len(kwargs['json']['messages'][1]['images']), 3)
+
+    def test_qwen4_requests_concise_but_evidence_based_review(self):
+        session = Mock()
+        session.post.return_value.status_code = 200
+        session.post.return_value.json.return_value = {'message': {'content': '{}'}}
+        with patch.dict('os.environ', {'CALLIGRAPHY_ENGINE': 'ollama'}), tempfile.TemporaryDirectory() as folder:
+            evaluate(self.img, self.img, [], '颜勤礼碑', '十', '测试', folder,
+                     model='qwen4:35b-a3b', session=session)
+        payload = session.post.call_args.kwargs['json']
+        prompt = payload['messages'][1]['content']
+        self.assertIn('只写最值得改的一处', prompt)
+        self.assertIn('不重复量化指标', prompt)
+        self.assertIn('next_exercise', payload['format']['required'])
+        self.assertEqual(len(payload['messages'][1]['images']), 3)
 
     def test_model_failure(self):
         s=Mock();s.post.side_effect=RuntimeError('offline')

@@ -8,9 +8,10 @@ import cv2
 import numpy as np
 import requests
 
-from passage_match import align_passage, load_passage_entries
+from passage_match import align_passage, load_passage_entries, nearby_reference_hints
 from vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from engine import evaluate, geometry, image_part, read_image, save_image
+from study_scoring import study_overlay
 
 HAN = re.compile(r"[㐀-䶿一-鿿]")
 BOX_LIMIT = 40
@@ -216,6 +217,17 @@ def prepare_target_crop(image):
     return crop
 
 
+def live_ocr_crop(crop):
+    """Keep the original ink edges and add symmetric page margin for single-glyph OCR."""
+    h,w = crop.shape[:2]
+    side = max(h,w)
+    margin = max(8,side//8)
+    top = margin+(side-h)//2
+    left = margin+(side-w)//2
+    return cv2.copyMakeBorder(crop,top,side+2*margin-h-top,left,side+2*margin-w-left,
+                              cv2.BORDER_CONSTANT,value=(255,255,255))
+
+
 def verify_character(crop, model=DEFAULT_MODEL, *, cancel=None):
     if max(crop.shape[:2]) < 128:
         crop = cv2.resize(crop,None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC)
@@ -226,12 +238,16 @@ def verify_character(crop, model=DEFAULT_MODEL, *, cancel=None):
 def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, verify=None, advance=None, update=None, selection=None, tracking=None, whole_page=False, capture_source=None, review_progress=None):
     if cancel.is_set():
         return
+    # The 4B vision model gives better glyph boxes on the local comparison fixture.
+    # The selected model still independently verifies crops and writes the reports.
+    detector = (DEFAULT_MODEL if model == 'qwen4:35b-a3b'
+                and os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama' else model)
     if recognize is not None:
         items = recognize(frame)
     elif selection is not None:
-        items = recognize_target(frame,selection['character'],model,cancel=cancel)
+        items = recognize_target(frame,selection['character'],detector,cancel=cancel)
     else:
-        items = recognize_page(frame,model,cancel=cancel,whole_page=whole_page)
+        items = recognize_page(frame,detector,cancel=cancel,whole_page=whole_page)
     if recognize is None and not whole_page:
         items = items[:12]
     if not items or cancel.is_set():
@@ -248,15 +264,25 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
 
     passage_entries = []
     matched = {}
+    nearby = {}
     confirmed_readings = []
     detection_count = len(items)
     if whole_page:
-        for position, (_, _, crop) in enumerate(items, 1):
+        confirmed_chars = set()
+        skipped_positions = set()
+        for position, (candidate, _, crop) in enumerate(items, 1):
             if cancel.is_set():
                 return
+            if candidate in confirmed_chars:
+                skipped_positions.add(position - 1)
+                confirmed_readings.append(None)
+                continue
             if review_progress is not None:
                 review_progress(position, detection_count)
-            confirmed_readings.append(read_character(crop))
+            reading = read_character(crop)
+            confirmed_readings.append(reading)
+            if reading == candidate:
+                confirmed_chars.add(candidate)
         if cancel.is_set():
             return
 
@@ -270,8 +296,9 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                 selected_positions.setdefault(char, position)
         selected = [selected_positions.get(char, first) for char, first in first_positions.items()]
         observations = [
-            {"candidate": char, "reading": reading, "box": list(box)}
-            for (char, box, _), reading in zip(items, confirmed_readings)
+            {"candidate": char, "reading": reading, "box": list(box),
+             "skipped_duplicate": position in skipped_positions}
+            for position, ((char, box, _), reading) in enumerate(zip(items, confirmed_readings))
         ]
         items = [items[position] for position in selected]
         confirmed_readings = [confirmed_readings[position] for position in selected]
@@ -285,10 +312,17 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                  for (char, _, _), reading in zip(items, confirmed_readings)],
                 passage_entries,
             )
+        nearby = {i: [{"number": e['number'], "page": e['page'], "character": e['character'],
+                       "ref_id": e.get('ref_id'), "preview": e.get('preview')}
+                      for e in hints]
+                  for i, hints in nearby_reference_hints(
+                      [(char, reading) for (char, _, _), reading in zip(items, confirmed_readings)],
+                      passage_entries, matched).items()}
         passage = {"status": passage_status, "observations": observations, "glyphs": [
             {"candidate": char, "reading": reading, "capture_index": selected[position] + 1,
              "number": matched.get(position, {}).get("number"),
-             "ref_id": matched.get(position, {}).get("ref_id")}
+             "ref_id": matched.get(position, {}).get("ref_id"),
+             "nearby_candidates": nearby.get(position, [])}
             for position, ((char, _, _), reading) in enumerate(zip(items, confirmed_readings))
         ]}
         (folder/"passage.json").write_text(json.dumps(passage, ensure_ascii=False, indent=2), "utf-8")
@@ -334,7 +368,35 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                 "folder":attempt,"confirmed":confirmed == char,"detected":confirmed,
                 "index":index,"total":len(items),"pinned":selection is not None,
                 "reference_resolution":resolution, "detection_count":detection_count,
+                "nearby_candidates": nearby.get(index - 1, []),
                 "reference_number":entry["number"] if entry is not None else None}
+        # Save a unique hint separately; it must never become scoring evidence.
+        if len(item['nearby_candidates']) == 1:
+            hint = item['nearby_candidates'][0]
+            try:
+                if hint['preview']:
+                    root = library.root.resolve()
+                    preview_path = (root / hint['preview']).resolve()
+                    if not preview_path.is_relative_to(root):
+                        raise ValueError('候选拓片路径不在字库内')
+                    preview = read_image(preview_path)
+                elif hint['ref_id']:
+                    preview, _ = library.load(hint['ref_id'])
+                else:
+                    preview = None
+                if preview is not None:
+                    attempt.mkdir(parents=True, exist_ok=True)
+                    save_image(attempt/'nearby-reference.jpg', preview)
+            except (OSError, ValueError, cv2.error):
+                pass
+            if hint['ref_id']:
+                try:
+                    clean_reference, _ = library.load(hint['ref_id'])
+                    overlay = study_overlay(crop, clean_reference)
+                    attempt.mkdir(parents=True, exist_ok=True)
+                    save_image(attempt/'nearby-overlay.jpg', overlay)
+                except (OSError, ValueError, cv2.error):
+                    pass
         if tracking is not None and selection is not None and confirmed != char:
             attempt.mkdir(parents=True,exist_ok=True)
             save_image(attempt/'final.jpg',crop)

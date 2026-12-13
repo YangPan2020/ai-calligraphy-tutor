@@ -29,6 +29,9 @@ class LocalVisionAdapter:
             payload = {"model":model,"messages":native,"think":False,"stream":False,
                        "options":{"num_ctx":4096 if model == "qwen4:35b-a3b" else 8192,
                                   "num_predict":max_tokens,"temperature":temperature}}
+            if model == 'qwen4:35b-a3b':
+                # Avoid the MTP draft path in Ollama's Windows CUDA runner.
+                payload['options'].update(draft_num_predict=0, use_mmap=True)
             if stream:
                 payload.update(stream=True, keep_alive='20s')
                 if max_tokens <= 1200 and max((len(message.get('images', [])) for message in native), default=0) <= 1:

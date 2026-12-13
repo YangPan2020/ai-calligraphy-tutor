@@ -20,7 +20,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="qwen3-vl:4b-instruct")
     parser.add_argument("--record-fixture", action="store_true")
+    parser.add_argument("--camera-preview", action="store_true",
+                        help="Verify frames from the real camera during model review without saving them.")
     args = parser.parse_args()
+    if args.camera_preview and args.record_fixture:
+        parser.error('Choose either --camera-preview or --record-fixture')
     os.environ["CALLIGRAPHY_ENGINE"] = "ollama"
     os.environ["CALLIGRAPHY_MODEL"] = args.model
     (ROOT / "data").mkdir(exist_ok=True)
@@ -67,6 +71,22 @@ def main():
             with patch.object(app.messagebox, "askyesno", return_value=True):
                 ui.analyze()
             deadline = time.monotonic() + (220 if args.model == 'qwen4:35b-a3b' else 125)
+            if args.camera_preview:
+                if not ui.busy:
+                    raise RuntimeError('Model review did not start')
+                ui.open_cam()
+                preview_deadline = time.monotonic() + 8
+                frame_stamps = set()
+                while ui.busy and time.monotonic() < preview_deadline and len(frame_stamps) < 3:
+                    root.update()
+                    if ui.frame is not None and ui.preview.image is not None:
+                        frame_stamps.add(ui.frame_time)
+                    time.sleep(0.03)
+                if len(frame_stamps) < 3:
+                    raise RuntimeError('No live preview during review: ' + ui.preview.cget('text'))
+                height, width = ui.frame.shape[:2]
+                print(f'PASS: physical camera preview during review ({width} x {height})', flush=True)
+                ui.close_camera()
             while ui.busy and time.monotonic() < deadline:
                 root.update()
                 time.sleep(0.03)

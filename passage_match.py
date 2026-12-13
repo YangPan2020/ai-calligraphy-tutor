@@ -61,3 +61,32 @@ def align_passage(readings, entries):
     by_number = {entry["number"]: entry for entry in entries}
     return "matched", {index: by_number[number] for index, number in selected.items()}
 
+
+def nearby_reference_hints(readings, entries, matched):
+    """Find same-character candidates near trusted anchors, never score from these hints."""
+    anchors = sorted((i, entry['page']) for i, entry in matched.items()
+                     if type(entry.get('page')) is int)
+    if len(anchors) < 2:
+        return {}
+    by_char = defaultdict(list)
+    for entry in entries:
+        if entry.get('character') and type(entry.get('page')) is int:
+            by_char[entry['character']].append(entry)
+    hints = {}
+    for i, (candidate, reading) in enumerate(readings):
+        if i in matched:
+            continue
+        neighbors = sorted(anchors, key=lambda anchor: abs(anchor[0] - i))[:2]
+        if abs(neighbors[1][0] - i) > 4:
+            continue
+        pages = {page for _, page in neighbors}
+        if max(pages) - min(pages) > 1:
+            continue
+        found = [entry for char in {candidate, reading} - {None, ''}
+                 for entry in by_char[char]
+                 if min(abs(entry['page'] - page) for page in pages) <= 1]
+        if found:
+            hints[i] = sorted(found, key=lambda entry: (
+                min(abs(entry['page'] - page) for page in pages), entry['number']))
+    return hints
+

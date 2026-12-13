@@ -129,6 +129,11 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
                   '挑出一个具体部位说明你看到的形状、它给读字造成的影响、下一遍怎样做和怎样检查。'
                   '建议只用眼前这张习作做基准；不要推断真实笔压、笔速或笔顺。'
                   f'图像几何描述（非审美评分）：{json.dumps(metrics,ensure_ascii=False)}')
+    prompt_version = PROMPT_VERSION
+    if native and qwen4:
+        prompt += ('\n点评要短而具体：只写最值得改的一处，有可见证据才写；优点和局限各至多一句。'
+                   '复练给一个具体动作和一个照片可核对的标准；不重复量化指标，不在各字段复述同一内容。')
+        prompt_version += '-qwen4-concise'
     allowed_ids = '、'.join(asset['id'] for asset in evidence)
     parts.insert(0,{'type':'text','text':prompt+REPORT_FORMAT
                   +'\n本次 evidence_ids 可选值仅为：'+allowed_ids
@@ -155,7 +160,7 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
                 break
             if attempt.state == 'EVALUATING':
                 attempt.advance('VALIDATING')
-            report.update(status='MODEL_OUTPUT_UNREVIEWED', raw_output=content, prompt_version=PROMPT_VERSION)
+            report.update(status='MODEL_OUTPUT_UNREVIEWED', raw_output=content, prompt_version=prompt_version)
             try:
                 structured = validate_report(content, evidence)
             except ValueError as error:

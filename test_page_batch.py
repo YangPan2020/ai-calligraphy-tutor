@@ -10,6 +10,23 @@ from automatic_tutor import assess_page, recognize_page
 
 
 class PageBatchTests(unittest.TestCase):
+    def test_qwen4_page_uses_specialist_boxes_but_qwen4_verifies_and_reviews(self):
+        crop = np.full((60, 60, 3), 255, np.uint8)
+        selection = 'qwen4:35b-a3b'
+        with TemporaryDirectory() as directory, \
+             patch('automatic_tutor.recognize_page', return_value=[('書', (0, 0, 60, 60), crop)]) as detect, \
+             patch('automatic_tutor.verify_character', return_value='書') as verify, \
+             patch('automatic_tutor.evaluate', return_value={}) as evaluate:
+            from unittest.mock import Mock
+            library = Mock(root=Path(directory))
+            library.find.return_value = []
+            items = list(assess_page(crop, '颜勤礼碑', Path(directory)/'session', library,
+                                     selection, Event(), whole_page=True))
+        self.assertEqual(len(items), 1)
+        self.assertEqual(detect.call_args.args[1], 'qwen3-vl:4b-instruct')
+        self.assertEqual(verify.call_args.args[1], selection)
+        self.assertEqual(evaluate.call_args.args[7], selection)
+
     def test_unconfirmed_live_crop_does_not_start_evaluation(self):
         crop = np.full((60,60,3),255,np.uint8)
         with TemporaryDirectory() as directory, patch('automatic_tutor.evaluate') as evaluate:

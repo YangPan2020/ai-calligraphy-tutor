@@ -1,11 +1,12 @@
 import hashlib, json, math, os, sqlite3, subprocess, time, threading, uuid, tkinter as tk
+from collections import deque
 from queue import Empty, Full, Queue
 from capture import CAMERA_BACKENDS, Camera
 from roi_picker import pick_roi
 from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, load_glyph,
                                 open_numbered_picker, read_numbered_entries)
 from speech_output import speak, summary_for
-from automatic_tutor import StablePage, assess_page, verify_character
+from automatic_tutor import StablePage, assess_page, live_ocr_crop, verify_character
 from writing_tracker import WritingTracker, find_paper, isolate_new_ink
 from windows_camera import camera_roll, launch_camera, new_photos, photo_snapshot
 from recording import verify_recording
@@ -34,7 +35,7 @@ class App:
         self.live_tracker = WritingTracker()
         self.live_enabled = False
         self.live_result = None
-        self.live_pending = None
+        self.live_pending = deque()
         self.live_sample_time = 0
         self.live_preview_count = None
         self.live_visual_time = 0
@@ -177,7 +178,8 @@ class App:
         overlay_panel = ttk.LabelFrame(pictures, padding=11, style='Card.TLabelframe')
         overlay_panel.grid(row=0, column=1, sticky='nsew', padx=(4, 0))
         legend = ttk.Frame(overlay_panel)
-        ttk.Label(legend, text='同字叠图', font=(UI_FONT, 10, 'bold')).pack(side='left', padx=(0, 12))
+        self.overlay_heading = ttk.Label(legend, text='同字叠图', font=(UI_FONT, 10, 'bold'))
+        self.overlay_heading.pack(side='left', padx=(0, 12))
         ttk.Label(legend, text='■ 原帖', foreground=INK, style='Muted.TLabel').pack(side='left', padx=(0, 8))
         ttk.Label(legend, text='■ 习作', foreground=BLUE, style='Muted.TLabel').pack(side='left')
         overlay_panel.configure(labelwidget=legend)
@@ -263,7 +265,7 @@ class App:
         self.auto_enabled = False
         self.pending_page = None
         self.live_enabled = False
-        self.live_pending = None
+        self.live_pending.clear()
         self.live_result = None
         self.live_tracker.reset()
         self.live_button.configure(text='开启实时临写')
@@ -279,9 +281,6 @@ class App:
         if self.busy or self.writer is not None:
             self.status.set('请先结束当前点评或录像。')
             return
-        if self.model.get() == 'qwen4:35b-a3b':
-            self.status.set('实时临写请使用 Qwen3-VL 4B。')
-            return
         self.arm_live()
         if self.cap is None:
             self.open_cam()
@@ -295,11 +294,17 @@ class App:
     def reset_writing_area(self):
         if self.writer is not None or self.busy:
             return
+        self.clear_camera_tracking()
+
+    def clear_camera_tracking(self):
         self.roi = None
         self.paper_area = None
         self.paper_scan_time = 0
         self.live_tracker.reset()
-        self.live_result = self.live_pending = None
+        self.live_result = None
+        self.live_pending.clear()
+        self.live_preview_count = None
+        self.live_display_ahead = False
 
     def update_writing(self, stamp):
         if self.roi_window is not None or self.page_batch_active or self.pending_page is not None:
@@ -333,13 +338,12 @@ class App:
                 x,y,w,h = result.glyph
                 finished = self.frame[y:y+h,x:x+w].copy()
                 if min(finished.shape[:2]) >= 24:
-                    self.live_pending = (isolate_new_ink(finished,result.ink_mask),finished,
+                    self.live_pending.append((isolate_new_ink(finished,result.ink_mask),finished,
                                          {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
                                           'ink_events':result.count, 'finish_event':result.finish_event,
-                                          'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory})
-            if self.live_pending is not None and not self.busy and self.writer is None:
-                finished,original,event = self.live_pending
-                self.live_pending = None
+                                          'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}))
+            if self.live_pending and not self.busy and self.writer is None:
+                finished,original,event = self.live_pending.popleft()
                 self.auto_cancel = threading.Event()
                 self.submit_auto(finished, tracking=event, capture_source=original)
 
@@ -376,7 +380,7 @@ class App:
         except ValueError as error:
             self.status.set(str(error))
             return
-        self.live_pending = None
+        self.live_pending.clear()
         self.live_result = None
         self.live_tracker.reset()
         self.live_preview_count = None
@@ -405,10 +409,7 @@ class App:
             self.stop_auto()
             self.status.set('此字位尚不可评分，请切换到可临摹字位。')
             return
-        if self.model.get() == 'qwen4:35b-a3b':
-            self.stop_auto()
-            self.status.set('逐字模式请使用 Qwen3-VL 4B。Qwen4 可通过手动单字点评使用。')
-            return
+        selected_model = self.model.get()
         self.busy = True
         self.page_batch_active = whole_page
         self.live_display_ahead = False
@@ -418,7 +419,7 @@ class App:
         self.next_button.configure(state='disabled')
         self.advance_character.clear()
         folder = DATA/(time.strftime('%Y%m%d-%H%M%S')+'-auto-'+uuid.uuid4().hex[:6])
-        args = (frame.copy(),self.work.get(),folder,self.library,self.model.get(),self.auto_cancel)
+        args = (frame.copy(),self.work.get(),folder,self.library,selected_model,self.auto_cancel)
         selection = None if whole_page else self.selected_numbered_entry()
         self.show_study_image(self.finalview, frame, 260)
         if selection is None:
@@ -432,21 +433,26 @@ class App:
         self.output.delete('1.0','end')
         message = f"正在定位手写「{selection['character']}」…" if selection else '已截取画面，正在本机识别完整的汉字…'
         self.output.insert('end',message)
-        self.status.set('已截取整页，正在本机识字。' if whole_page else '已截取习作，正在本机识字。')
+        status = '已截取整页，正在本机识字。' if whole_page else '已截取习作，正在本机识字。'
+        if selected_model == 'qwen4:35b-a3b' and tracking is None and os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama':
+            status += ' Qwen3-VL 定位字框，Qwen4 复核与点评。'
+        self.status.set(f'{status} 模型：{selected_model}')
         def job():
             try:
                 recognize = verify = None
                 if tracking is not None:
+                    # Settled-glyph validation already isolated a single camera crop.
+                    # Original grayscale/color edges help distinguish similar radicals.
+                    ocr_image = capture_source if (tracking.get('finish_event') == 'settled_glyph'
+                                                   and capture_source is not None) else frame
+                    reading = verify_character(live_ocr_crop(ocr_image), args[4], cancel=args[-1])
                     def recognize(image):
                         char = (selection['character'] if selection else
-                                verify_character(image,args[4],cancel=args[-1]))
+                                reading)
                         h,w = image.shape[:2]
                         return [(char,(0,0,w,h),image)] if char else []
-                    if selection is None:
-                        def verify(_):
-                            return recognized[0][0] if recognized else None
-                        recognized = recognize(frame)
-                        recognize = lambda _: recognized
+                    def verify(_):
+                        return reading
                 for item in assess_page(*args,advance=None if whole_page else self.advance_character,
                                         selection=selection,whole_page=whole_page,
                                         recognize=recognize,verify=verify,tracking=tracking,capture_source=capture_source,
@@ -477,11 +483,13 @@ class App:
                 self.auto_items.append(value)
                 resolution = value.get('reference_resolution')
                 if not value['confirmed']:
-                    label = '识字待确认'
+                    label = '识字待确认 · 有邻页候选' if value.get('nearby_candidates') else '识字待确认'
                 elif resolution == 'passage':
                     label = f"原帖 #{value['reference_number']:04d}"
                 elif resolution == 'passage_missing':
                     label = f"#{value['reference_number']:04d} 裁图待补"
+                elif value.get('nearby_candidates'):
+                    label = '邻页原帖待核'
                 elif resolution == 'passage_unresolved':
                     label = '原帖位置未确认'
                 else:
@@ -533,7 +541,7 @@ class App:
                         self.overlayview.configure(text='暂无同字对照')
                     self.auto_enabled = False
                 elif self.live_enabled and not self.auto_items and not self.auto_cancel.is_set():
-                    if self.status.get() == '已截取习作，正在本机识字。':
+                    if self.status.get().startswith('已截取习作，正在本机识字。'):
                         self.status.set('最近字迹未通过单字识别。请让目标字写大一些并移开手。')
 
     def next_character(self):
@@ -580,6 +588,14 @@ class App:
             else:
                 explanation = f"当前帖本没有可用的「{item['char']}」参考图。"
             self.output.insert('end', explanation + ' 仅点评习作。\n\n')
+        hints = item.get('nearby_candidates', [])
+        candidate_overlay = item['folder']/'nearby-overlay.jpg'
+        show_candidate_overlay = len(hints) == 1 and not item.get('has_reference') and candidate_overlay.is_file()
+        self.overlay_heading.configure(text='候选叠图 · 不计分' if show_candidate_overlay else '同字叠图')
+        if hints:
+            labels = '；'.join(f"第 {h['page']} 册页 #{h['number']:04d}「{h['character']}」"
+                              + ('（裁图不可评分）' if not h['ref_id'] else '') for h in hints)
+            self.output.insert('end',f'根据同页或邻页的已定位字找到：{labels}。仅供核对，不计同字分。\n\n')
         self.current_report=item['report']
         if item['report'].get('status') == 'PENDING':
             self.output.insert('end','已显示当前字的图像，正在生成点评…\n')
@@ -602,8 +618,18 @@ class App:
             study_overlay = item['folder']/'comparison.jpg'
             if name == 'overlay.jpg' and study_overlay.is_file():
                 path = study_overlay
+            elif name == 'overlay.jpg' and show_candidate_overlay:
+                path = candidate_overlay
+            elif name == 'overlay.jpg' and hints:
+                placeholder = '多个原帖候选，未生成叠图' if len(hints) > 1 else '候选图不可叠加'
             if name == 'reference.jpg' and original.is_file():
                 path = original
+            if name == 'reference.jpg' and hints and not path.is_file():
+                placeholder = '多个邻页候选，见点评区' if len(hints) > 1 else '邻页候选暂无可显示裁图'
+                hint_image = item['folder']/'nearby-reference.jpg'
+                if len(hints) == 1 and hint_image.is_file():
+                    path = hint_image
+                    self.reference_caption.set(f"邻页候选 #{hints[0]['number']:04d} · 不计分")
             if path.is_file():
                 self.show_study_image(widget, read_image(path), 300)
             else:
@@ -617,13 +643,15 @@ class App:
             self.view_practice(self.root,item['folder'],item['report'])
 
     def open_cam(self):
-        if self.writer is not None or self.busy:return
+        if self.writer is not None:
+            self.status.set('请先停止录像，再连接或重试摄像头。')
+            return
         try:
             index=int(self.cam.get())
             if self.cap and not self.cap.close(timeout=0.25):
                 raise ValueError('正在释放旧设备，请稍后重试')
             self.frame=None;self.frame_time=None
-            self.reset_writing_area()
+            self.clear_camera_tracking()
             mode = self.backend.get()
             backend = CAMERA_BACKENDS.get(mode, cv2.CAP_DSHOW)
             fallback = cv2.CAP_MSMF if mode == '自动' else None
@@ -660,7 +688,8 @@ class App:
         def selected(x, y, w, h):
             self.roi = (x, y, w, h)
             self.live_tracker.reset()
-            self.live_result = self.live_pending = None
+            self.live_result = None
+            self.live_pending.clear()
             self.status.set('书写区已设置；可点击「识字并对照」。')
         self.choose_roi(self.frame, '框选书写区', selected)
 
@@ -963,8 +992,8 @@ class App:
         open_numbered_picker(self.root,self.library,self.use_numbered_glyph,entries=entries)
 
     def use_numbered_glyph(self, entry, reference, original, source):
-        self.live_tracker.reset()
-        self.live_result = self.live_pending = None
+        self.overlay_heading.configure(text='同字叠图')
+        self.stop_auto()
         self.live_preview_count = None
         self.live_display_ahead = False
         self.work.set(entry['work'])
@@ -984,17 +1013,10 @@ class App:
             widget.configure(image='',text=text)
             widget.image = None
         self.output.delete('1.0','end')
-        message = ('已选定原字。可以框选书写区，然后识字或录像。' if reference is not None
+        message = ('已选定原字。实时临写未开启；可点击「开启实时临写」，或手动识字、录像。' if reference is not None
                    else '此字位尚不可评分，仍可查看原拓或继续切换。')
         self.status.set(message)
         self.output.insert('end',message)
-        if reference is not None and self.model.get() != 'qwen4:35b-a3b':
-            self.arm_live()
-            self.output.delete('1.0','end')
-            self.output.insert('end','已开始跟踪新笔迹；停笔并移开手后自动截取。\n写完整页后，可点「识字并对照」逐字点评。')
-        elif self.live_enabled:
-            self.stop_auto()
-            self.status.set(message)
         number = entry['number']
         for button,neighbor in ((self.previous_reference_button,number-1),(self.next_reference_button,number+1)):
             button.configure(state='normal' if neighbor in self.numbered_entries else 'disabled')
@@ -1034,8 +1056,6 @@ class App:
             self.reset_reference_timer()
             self.status.set(f'无法打开拓本字位：{error}')
             return
-        if not self.live_enabled:
-            self.stop_auto()
         self.use_numbered_glyph(entry,reference,original,source)
 
     def reset_reference_timer(self):
@@ -1261,6 +1281,7 @@ class App:
             widget.insert('end','字形测量（非审美评分）\n'
                                + json.dumps(r['metrics'],ensure_ascii=False,indent=2))
     def done(self,r):
+        self.overlay_heading.configure(text='同字叠图')
         self.current_report=r
         self.busy=False
         self.output.delete('1.0','end')
@@ -1272,7 +1293,10 @@ class App:
             self.show_study_image(self.overlayview,read_image(self.attempt/'overlay.jpg'),260)
         else:
             self.overlayview.configure(image='',text='暂无同字叠图')
-        self.status.set(f"{r['status']} · {self.folder} · 模型点评未经人工校验")
+        if r['status'] == 'MODEL_FAILED' and r.get('model') == 'qwen4:35b-a3b':
+            self.status.set(f'Qwen4 点评未完成，习作和字形测量已保留。可切换到 {DEFAULT_MODEL} 后重新点评，无需重新导入。')
+        else:
+            self.status.set(f"{r['status']} · {self.folder} · 模型点评未经人工校验")
     def close(self):
         if self.auto_enabled or self.live_enabled or self.page_batch_active or self.pending_page is not None:
             self.stop_auto()
