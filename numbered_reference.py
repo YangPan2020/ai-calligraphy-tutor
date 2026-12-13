@@ -8,6 +8,7 @@ import cv2
 from PIL import Image, ImageTk
 
 from engine import read_image
+from profiles import get_profile
 
 
 REFERENCE_INTERVALS = (45, 60, 80, 100, 120)
@@ -48,13 +49,23 @@ def load_glyph(library, entry):
     return reference, original, source
 
 
-def read_numbered_entries(library):
-    path = library.root / 'numbered-glyphs.json'
+def numbered_index(root, work):
+    profile = get_profile(work)['id']
+    if profile == 'yan_qinli':
+        return root / 'numbered-glyphs.json'
+    return root / 'numbered' / (profile + '.json')
+
+
+def read_numbered_entries(library, work='颜勤礼碑'):
+    path = numbered_index(library.root, work)
     if not path.is_file():
-        raise ValueError('尚未初始化编号字库。项目 README 中有故宫本参考库的安装命令。')
+        raise ValueError(f'《{work}》编号字库尚未安装。请参阅 references/README.md。')
     entries = json.loads(path.read_text(encoding='utf-8'))
     audit = library.root / 'source-yan-qinli-dpm' / 'shuge-audit.csv'
-    if audit.is_file():
+    entries = [entry for entry in entries if entry['work'] == work]
+    if not entries:
+        raise ValueError(f'《{work}》字库没有可浏览的字位。')
+    if work == '颜勤礼碑' and audit.is_file():
         with audit.open(encoding='utf-8-sig', newline='') as stream:
             readings = {int(row['number']): row['shuge'] for row in csv.DictReader(stream)}
         for entry in entries:
@@ -63,16 +74,16 @@ def read_numbered_entries(library):
     return entries
 
 
-def open_numbered_picker(parent, library, on_choose, *, entries=None):
+def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜勤礼碑'):
     if entries is None:
         try:
-            entries = read_numbered_entries(library)
+            entries = read_numbered_entries(library, work)
         except (OSError, ValueError) as error:
             messagebox.showerror('选拓本字', str(error), parent=parent)
             return
 
     window = tk.Toplevel(parent)
-    window.title('故宫本《颜勤礼碑》选字')
+    window.title(f'《{work}》原帖选字')
     window.transient(parent)
     window.geometry('670x525')
     search = tk.StringVar()
@@ -129,6 +140,7 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None):
         else:
             status = selected.get('review')
             message = {
+                'unconfirmed_reading':'字形释读待确认，仅供查看。',
                 'damaged_or_blank':'拓片残泐或留白，仅供查看。',
                 'fragment_unconfirmed':'残拓字形未确认，仅供查看。',
                 'text_checked_crop_unusable':'已对读释文，当前裁图还不能用于评分。',

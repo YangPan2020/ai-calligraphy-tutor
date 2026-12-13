@@ -2,17 +2,67 @@
 import cv2
 import numpy as np
 
-from comparison import ink_mask, normalized
+from comparison import ink_mask
 
 
-def study_overlay(practice, reference):
-    a = normalized(ink_mask(practice))
-    b = normalized(ink_mask(reference))
-    result = np.full((*a.shape, 3), 248, dtype=np.uint8)
-    result[b] = (64, 62, 60)
-    blue = np.array([224, 119, 37])
-    result[a] = np.rint(result[a] * .36 + blue * .64).astype(np.uint8)
-    return result
+def glyph_coverage(image, anchor, size):
+    """Use the measured glyph for alignment and the photo for ink detail."""
+    mask, (x, y, width, height) = ink_mask(anchor, include_bbox=True)
+    scale = (size-24)/max(width,height)
+    offset_x = (size-width*scale)/2
+    offset_y = (size-height*scale)/2
+    mask_transform = np.array([[scale,0,offset_x],[0,scale,offset_y]])
+    support = cv2.warpAffine(mask,mask_transform,(size,size),flags=cv2.INTER_LINEAR)
+    inset = cv2.erode(support,np.ones((5,5),np.uint8)) > 200
+
+    if image.shape[:2] != anchor.shape[:2]:
+        h,w = image.shape[:2]
+        # The edition importers add a border to the scoring image.
+        if anchor.shape[:2] == (h+24,w+24):
+            x,y = x-12,y-12
+        elif anchor.shape[:2] == (2*(h+12),2*(w+12)):
+            x,y,scale = x/2-6,y/2-6,scale*2
+        else:
+            # An unrelated crop cannot provide trustworthy pixel coordinates.
+            image = anchor
+
+    transform = np.array([[scale,0,offset_x-x*scale],[0,scale,offset_y-y*scale]])
+    gray = cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
+    # Use an inverted intensity range for light characters on dark rubbings.
+    tone = cv2.warpAffine(gray,transform,(size,size),flags=cv2.INTER_LINEAR,
+                          borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    expanded = cv2.dilate(support,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(15,15)))
+    near_edge = (expanded > 0) & (support == 0)
+    core = tone[inset] if inset.any() else tone[support > 180]
+    background = tone[near_edge]
+    if core.size and background.size and np.median(core) > np.median(background):
+        tone,core,background = 255-tone,255-core,255-background
+
+    # The narrow support band suppresses paper texture and neighboring glyphs.
+    # Within it, opacity comes from the original intensity, including faded ink.
+    band = cv2.dilate(support,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
+    band = cv2.GaussianBlur(band,(5,5),0.9).astype(np.float32)/255
+    if not core.size or not background.size:
+        return (support.astype(np.float32)/255)[...,None]
+    paper_level = np.percentile(background,65)
+    ink_level = np.percentile(core,12)
+    contrast = paper_level-ink_level
+    if contrast < 16:
+        return (support.astype(np.float32)/255)[...,None]
+    alpha = np.clip((paper_level-tone-.15*contrast)/(.80*contrast),0,1)
+    return (alpha*band)[...,None]
+
+
+def study_overlay(practice, reference, *, original_practice=None, original_reference=None):
+    size = 320
+    ref_alpha = glyph_coverage(
+        reference if original_reference is None else original_reference,reference,size)
+    practice_alpha = .76 * glyph_coverage(
+        practice if original_practice is None else original_practice,practice,size)
+    base = 255 - 224*ref_alpha
+    blue = np.array([225,145,68],np.float32)
+    blend = base*(1-practice_alpha)+blue*practice_alpha
+    return np.rint(blend).astype(np.uint8)
 
 
 def match_score(metrics, source):

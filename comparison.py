@@ -19,11 +19,17 @@ def ink_mask(img, *, include_bbox=False):
     cropped = out[y:y+h,x:x+w]
     return (cropped, (x,y,w,h)) if include_bbox else cropped
 
+def centered_layout(shape, size):
+    h,w = shape
+    scale = (size-24)/max(h,w)
+    w,h = max(1,round(w*scale)),max(1,round(h*scale))
+    return (size-w)//2,(size-h)//2,w,h
+
+
 def normalized(m,size=320, *, include_layout=False):
-    h,w=m.shape; scale=(size-24)/max(h,w)
-    w,h=max(1,round(w*scale)),max(1,round(h*scale))
+    x,y,w,h = centered_layout(m.shape,size)
     m=cv2.resize(m,(w,h),interpolation=cv2.INTER_NEAREST)>0
-    out=np.zeros((size,size),bool); x=(size-w)//2;y=(size-h)//2;out[y:y+h,x:x+w]=m
+    out=np.zeros((size,size),bool);out[y:y+h,x:x+w]=m
     return (out, (x,y,w,h)) if include_layout else out
 
 def compare(a,b, *, transforms=None):

@@ -46,6 +46,10 @@ class SettledGlyphDetector:
         self.previous = None
         self.blank = None
         self.activity = None
+        self.ink_seen = None
+        self.paper_exposure = None
+        self.frame_number = 0
+        self.last_submitted_ink = 0
         self.pending = {}
         self.tip = None
         self.clear_tip_path = []
@@ -53,7 +57,7 @@ class SettledGlyphDetector:
         self.submitted = {}
         self.had_hand = False
 
-    def _sheet_shift(self,gray):
+    def _sheet_shift(self,gray,skin):
         # A moving hand alone leaves features on the rest of the sheet fixed.
         points = cv2.goodFeaturesToTrack(self.last_gray,90,.025,7)
         if points is None:
@@ -65,13 +69,23 @@ class SettledGlyphDetector:
         if ok.sum()<12:
             return False
         origin = points.reshape(-1,2)[ok]
-        delta = moved.reshape(-1,2)[ok]-origin
+        destination = moved.reshape(-1,2)[ok]
+        h,w = gray.shape
+        xy = np.rint(destination).astype(int)
+        inside = (xy[:,0]>=0) & (xy[:,0]<w) & (xy[:,1]>=0) & (xy[:,1]<h)
+        origin,destination,xy = origin[inside],destination[inside],xy[inside]
+        clear = skin[xy[:,1],xy[:,0]] == 0
+        origin,destination = origin[clear],destination[clear]
+        if len(origin) < 12:
+            return False
+        delta = destination-origin
         median = np.median(delta,axis=0)
         agree = np.linalg.norm(delta-median,axis=1)<2.2
-        return np.linalg.norm(median)>2 and agree.sum()>8 and min(np.ptp(origin[agree],axis=0))>32
+        return np.linalg.norm(median)>1.2 and agree.sum()>=12 and min(np.ptp(origin[agree],axis=0))>32
 
     def update(self, view, skin, expected_aspect=None):
         self.preview = None
+        self.frame_number += 1
         gray = cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)
         ink = (gray < 55).astype(np.uint8)
         blue, green, red = cv2.split(view.astype(np.int16))
@@ -81,8 +95,11 @@ class SettledGlyphDetector:
         if self.previous is None or self.previous.shape != gray.shape:
             self.previous = gray
             self.submitted.clear()
-            self.blank = paper.copy()
+            self.blank = np.zeros_like(paper)
+            self.paper_exposure = paper.astype(np.uint8)
             self.activity = np.zeros_like(gray)
+            self.ink_seen = np.zeros(gray.shape,np.int32)
+            self.last_submitted_ink = 0
             self.pending.clear()
             return None
         change = cv2.absdiff(gray, self.previous) > 24
@@ -102,19 +119,31 @@ class SettledGlyphDetector:
             self.clear_tip_path.append(self.tip)
             self.clear_tip_path = self.clear_tip_path[-100:]
         # A fast sheet shift invalidates screen coordinates, including earlier ink.
-        if change.mean() > .08 and self._sheet_shift(gray):
-            self.blank = paper.copy()
+        moved_area = np.count_nonzero(change & (skin == 0))
+        # Even a modest paper adjustment can shift an old glyph onto pixels
+        # which were empty. Check for coherent movement before accepting ink.
+        if moved_area > max(120,gray.size*.009) and self._sheet_shift(gray,skin):
+            self.blank = np.zeros_like(paper)
+            self.paper_exposure = paper.astype(np.uint8)
             self.clear_tip_path.clear()
             self.activity.fill(0)
+            self.ink_seen.fill(0)
+            self.last_submitted_ink = 0
             self.pending.clear()
+            self.submitted.clear()
             return None
         # Remember where moving fingers or a moving tip reached an exposed sheet.
         reach = cv2.dilate(skin, np.ones((43,43),np.uint8))
         motion = cv2.dilate((change & ((reach > 0) | (gray < 80))).astype(np.uint8), np.ones((13,13),np.uint8))
         self.activity[motion > 0] = 1
-        # Exposed paper behind a withdrawn hand is eligible for future strokes.
-        self.blank |= paper
+        # A single pale frame is not proof that the sheet was unwritten here.
+        # In particular, skin glare or a lifted sheet can briefly hide old ink.
+        np.minimum(self.paper_exposure+1,4,out=self.paper_exposure)
+        self.paper_exposure[~paper] = 0
+        self.blank |= self.paper_exposure >= 4
         novel = ink & self.blank.astype(np.uint8)
+        self.ink_seen[(novel != 0) & (self.ink_seen == 0)] = self.frame_number
+        self.ink_seen[paper] = 0
         grouped = cv2.dilate(novel, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
         _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
         # Left and right radicals can be farther apart than two adjacent strokes.
@@ -167,7 +196,7 @@ class SettledGlyphDetector:
                     self.preview = ((x0+x,y0+y,w,h),mask)
                     best = distance
         next_pending = {}
-        found = None
+        newest = None
         for index,box in enumerate(stats[1:],1):
             x,y,w,h,_ = box
             if min(w,h)<15 or max(w,h)>min(gray.shape)*.47:
@@ -217,12 +246,21 @@ class SettledGlyphDetector:
             key = (x,y,w,h)
             repeats = 1 + max((v for k,v in self.pending.items() if max(abs(a-b) for a,b in zip(k,key)) <= 2),default=0)
             next_pending[key] = repeats
-            if repeats >= 4 and found is None:
-                self.blank[region][cv2.dilate(mark.astype(np.uint8),np.ones((3,3),np.uint8)) != 0] = False
-                self.activity[region] = 0
-                self.submitted[key] = 0
-                if len(self.submitted)>64:
-                    del self.submitted[next(iter(self.submitted))]
-                found = (key,mark.astype(np.uint8))
+            if repeats >= 4:
+                seen = self.ink_seen[region][mark]
+                percentile = len(seen)*9//10
+                recent = int(np.partition(seen, percentile)[percentile])
+                if recent >= self.last_submitted_ink and (newest is None or recent > newest[0]):
+                    newest = recent,key,mark
         self.pending = next_pending
-        return found
+        if newest is None:
+            return None
+        self.last_submitted_ink,key,mark = newest
+        x,y,w,h = key
+        region = np.s_[y:y+h,x:x+w]
+        self.blank[region][cv2.dilate(mark.astype(np.uint8),np.ones((3,3),np.uint8)) != 0] = False
+        self.activity[region] = 0
+        self.submitted[key] = 0
+        if len(self.submitted)>64:
+            del self.submitted[next(iter(self.submitted))]
+        return key,mark.astype(np.uint8)

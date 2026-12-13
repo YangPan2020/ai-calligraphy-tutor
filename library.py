@@ -37,6 +37,20 @@ class Library:
                 original_sha256,license_status,polarity,int(user_confirmed)))
         return rid
 
+    def confirm_edition_entries(self, work, edition, reference_ids):
+        """Retire superseded crops after the numbered edition is published."""
+        profile = get_profile(work)['id']
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            connection.execute(
+                """UPDATE reference_metadata SET user_confirmed=0 WHERE edition=?
+                   AND ref_id IN (SELECT id FROM refs WHERE profile=?)""",
+                (edition,profile),
+            )
+            connection.executemany(
+                "UPDATE reference_metadata SET user_confirmed=1 WHERE edition=? AND ref_id=?",
+                ((edition,rid) for rid in reference_ids),
+            )
+
     def find(self,work,char):
         profile = get_profile(work)['id']
         edition = self.preferred_editions.get(profile)

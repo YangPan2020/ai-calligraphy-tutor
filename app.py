@@ -20,7 +20,7 @@ from PIL import Image, ImageTk
 from profiles import PROFILES
 from engine import OLLAMA_MODELS, WORKS, read_image, resize, evaluate, save_image
 from library import Library
-from ui_theme import (BLUE, INK, JADE, LINE, MOUNT, PAPER, UI_FONT, ImageView,
+from ui_theme import (INK, JADE, LINE, MOUNT, PAPER, UI_FONT, ImageView,
                       add_masthead, apply_theme, image_surface, register_desktop_app, style_report)
 from vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL
 
@@ -61,10 +61,12 @@ class App:
             ttk.Entry(bar,textvariable=self.model,width=15).pack(side='left',padx=4)
         self.backend=tk.StringVar(value='自动')
         ttk.Combobox(bar,textvariable=self.backend,values=('自动',*CAMERA_BACKENDS),state='readonly',width=7).pack(side='left')
-        ttk.Combobox(bar,textvariable=self.work,values=WORKS,state='readonly',width=14).pack(side='left')
+        work_picker = ttk.Combobox(bar,textvariable=self.work,values=WORKS,state='readonly',width=14)
+        work_picker.pack(side='left')
+        work_picker.bind('<<ComboboxSelected>>', self.change_work)
         toolbar = ttk.Frame(root, padding=(12, 5, 12, 9))
         toolbar.pack(fill='x', padx=16)
-        ttk.Button(toolbar, text='选拓本字', command=self.choose_numbered_glyph).pack(side='left', padx=(0, 7))
+        ttk.Button(toolbar, text='选原帖字', command=self.choose_numbered_glyph).pack(side='left', padx=(0, 7))
         self.live_button = ttk.Button(toolbar, text='开启实时临写', command=self.toggle_live,
                                       style='Live.TButton')
         self.live_button.pack(side='left', padx=(0, 6))
@@ -181,8 +183,7 @@ class App:
         legend = ttk.Frame(overlay_panel)
         self.overlay_heading = ttk.Label(legend, text='同字叠图', font=(UI_FONT, 10, 'bold'))
         self.overlay_heading.pack(side='left', padx=(0, 12))
-        ttk.Label(legend, text='■ 原帖', foreground=INK, style='Muted.TLabel').pack(side='left', padx=(0, 8))
-        ttk.Label(legend, text='■ 习作', foreground=BLUE, style='Muted.TLabel').pack(side='left')
+        ttk.Label(legend, text='黑：原帖　浅蓝：习作', style='Muted.TLabel').pack(side='left')
         overlay_panel.configure(labelwidget=legend)
         overlay_image, self.overlayview = image_surface(overlay_panel, '等待同字对照')
         overlay_image.pack(fill='both', expand=True)
@@ -339,9 +340,15 @@ class App:
                 self.show_study_image(self.finalview,isolate_new_ink(current,result.ink_mask),260)
             self.live_preview_count = preview_key
             if result.glyph and result.completed:
+                entry = self.active_numbered_entry()
+                if entry is not None and not entry['ref_id']:
+                    self.status.set('此字位仅供查看，实时临写仍开启。')
+                    return
                 x,y,w,h = result.glyph
                 finished = self.frame[y:y+h,x:x+w].copy()
                 if min(finished.shape[:2]) >= 24:
+                    # Keep the latest completed crop while a review or display hold is active.
+                    self.live_pending.clear()
                     self.live_pending.append((isolate_new_ink(finished,result.ink_mask),finished,
                                          {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
                                           'ink_events':result.count, 'finish_event':result.finish_event,
@@ -478,6 +485,8 @@ class App:
                 kind, value = self.auto_events.get_nowait()
             except Empty:
                 return
+            if kind in ('evidence','report') and value['report'].get('work', self.work.get()) != self.work.get():
+                continue
             if kind == 'reading':
                 index, total = value
                 self.status.set(f"整页识字复核 {index} / {total}，复核后去重并定位原帖段落。")
@@ -988,21 +997,50 @@ class App:
             adjusted = resize(img,limit)
         self.show(label,adjusted)
 
+    def change_work(self, _event=None):
+        self.stop_auto()
+        self.numbered_entries.clear()
+        self.numbered_entry = self.numbered_reference = self.numbered_target = None
+        self.numbered_aspect = None
+        self.held_overlay = None
+        self.overlay_hold_until = 0.0
+        self.reference = None
+        self.reference_meta = {}
+        self.char.set('')
+        self.source.set('')
+        self.reference_caption.set('')
+        self.auto_items.clear()
+        self.auto_list.delete(0, 'end')
+        self.current_report = None
+        self.output.delete('1.0', 'end')
+        for widget, message in ((self.refview, '请选择本帖原字'),
+                                (self.finalview, '等待习作'),
+                                (self.overlayview, '等待同字对照')):
+            widget.configure(image='', text=message)
+            widget.image = None
+        for button in (self.previous_reference_button, self.next_reference_button):
+            button.configure(state='disabled')
+        self.reset_reference_timer()
+        self.status.set(f'已切换到《{self.work.get()}》。')
+
     def choose_numbered_glyph(self):
         if self.writer is not None or self.busy:
             return
         self.stop_auto()
         try:
-            entries = read_numbered_entries(self.library)
+            entries = read_numbered_entries(self.library,self.work.get())
         except (OSError, ValueError) as error:
-            messagebox.showerror('选拓本字', str(error), parent=self.root)
+            messagebox.showerror('选原帖字', str(error), parent=self.root)
             return
         self.numbered_entries = {entry['number']: entry for entry in entries}
-        open_numbered_picker(self.root,self.library,self.use_numbered_glyph,entries=entries)
+        open_numbered_picker(self.root,self.library,self.use_numbered_glyph,entries=entries,work=self.work.get())
 
-    def use_numbered_glyph(self, entry, reference, original, source):
+    def use_numbered_glyph(self, entry, reference, original, source, *, keep_live=False):
         self.overlay_heading.configure(text='同字叠图')
-        self.stop_auto()
+        if keep_live and self.live_enabled:
+            self.arm_live()
+        else:
+            self.stop_auto()
         self.live_preview_count = None
         self.overlay_hold_until = 0.0
         self.held_overlay = None
@@ -1020,10 +1058,11 @@ class App:
                 pass
         self.reference_meta = {}
         self.numbered_reference = reference
+        self.numbered_original = original
         self.numbered_entry = entry
         self.numbered_target = (entry['work'],self.char.get(),self.source.get())
         self.show_study_image(self.refview, original, 245)
-        self.reference_caption.set(f"故宫本 #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}")
+        self.reference_caption.set(f"{entry.get('edition', '故宫本')} #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}")
         self.auto_list.delete(0,'end')
         self.auto_items = []
         self.current_report = None
@@ -1033,6 +1072,9 @@ class App:
         self.output.delete('1.0','end')
         message = ('已选定原字。实时临写未开启；可点击「开启实时临写」，或手动识字、录像。' if reference is not None
                    else '此字位尚不可评分，仍可查看原拓或继续切换。')
+        if self.live_enabled:
+            message = ('已换字。实时临写仍开启，露出纸面后再落笔。' if reference is not None
+                       else '实时临写仍开启。此字位仅供查看，换至可评分字位后继续。')
         self.status.set(message)
         self.output.insert('end',message)
         number = entry['number']
@@ -1074,7 +1116,7 @@ class App:
             self.reset_reference_timer()
             self.status.set(f'无法打开拓本字位：{error}')
             return
-        self.use_numbered_glyph(entry,reference,original,source)
+        self.use_numbered_glyph(entry,reference,original,source,keep_live=True)
 
     def reset_reference_timer(self):
         setting = self.reference_interval.get()
@@ -1115,10 +1157,11 @@ class App:
             raise ValueError('请先填写一个目标字')
         if self.reference is not None and self.reference is getattr(self,'numbered_reference',None):
             if (self.work.get(),character,self.source.get()) != self.numbered_target:
-                raise ValueError('目标与已选拓本字不一致，请重新选择拓本字。')
+                raise ValueError('目标与已选原帖字不一致，请重新选择拓本字。')
         self.capture_target = {
             'work': self.work.get(), 'character': character, 'source': self.source.get(),
             'selected_reference': self.reference,
+            'original_reference': getattr(self,'numbered_original',None) if entry else None,
             'reference': None if self.reference is None else self.reference.copy(),
         }
 
@@ -1255,7 +1298,8 @@ class App:
         args=(self.final.copy(),reference,list(self.frames),target['work'],target['character'],target['source'],self.folder/'attempts'/uuid.uuid4().hex,self.model.get())
         self.attempt=args[-2]
         def job():
-            try:self.results.put_nowait(evaluate(*args,cancel=self.cancel_token))
+            try:self.results.put_nowait(evaluate(*args,cancel=self.cancel_token,
+                                                        original_reference=target.get('original_reference')))
             except Exception as e:self.results.put_nowait({'status':'ERROR','error':str(e)})
         threading.Thread(target=job,daemon=True).start()
     def cancel_analysis(self):

@@ -68,7 +68,7 @@ def pick_frames(frames, count=4):
     if len(frames)<=count:return frames
     return [frames[i] for i in np.linspace(0,len(frames)-1,count,dtype=int)]
 
-def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT_MODEL, session=None, *, cancel=None, adapter=None, evidence_ready=None, live_review=False):
+def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT_MODEL, session=None, *, cancel=None, adapter=None, evidence_ready=None, live_review=False, original_practice=None, original_reference=None):
     profile=get_profile(work)
     compact = live_review and reference is not None and profile['id'] == 'yan_qinli' and not frames
     knowledge = lookup(profile['id'])
@@ -103,7 +103,8 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
         except ValueError as e:metrics['同字对比']={'警告':[str(e)]}
     score = match_score(metrics,source) if reference is not None else None
     if score is not None and '归一化轮廓交并比' in metrics.get('同字对比',{}):
-        save_image(folder/'comparison.jpg',study_overlay(final,reference))
+        save_image(folder/'comparison.jpg',study_overlay(final,reference,original_practice=original_practice,
+                                                         original_reference=original_reference))
     selected=pick_frames(frames, count=3)
     evidence=[{'id':'F','kind':'最终习作'}]
     parts=[{'type':'text','text':'F：最终习作'},image_part(final)]

@@ -54,8 +54,18 @@ def isolate_new_ink(crop, support):
     if support is None or crop.shape[:2] != support.shape:
         return crop.copy()
     gray = cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY)
-    accept = (support > 0) & (hand_color(crop)==0) & (gray < 184)
-    isolated = np.where(accept, gray, np.uint8(255))
+    ink_area = support > 0
+    accept = ink_area & (hand_color(crop)==0)
+    # The tracker locates new ink with a dark core. Keep lighter pixels within
+    # its footprint, fading them to white near the measured paper tone.
+    paper = gray[~ink_area]
+    if paper.size:
+        paper_level = max(190,float(np.percentile(paper,90))-4)
+        light = np.clip((gray.astype(np.float32)-176)/(paper_level-176),0,1)
+        tones = np.where(gray <= 176,gray,np.rint(176+79*light)).astype(np.uint8)
+    else:
+        tones = gray
+    isolated = np.where(accept,tones,np.uint8(255))
     return cv2.cvtColor(isolated,cv2.COLOR_GRAY2BGR)
 
 

@@ -13,6 +13,7 @@ from writing_tracker import WritingUpdate
 class LiveOverlayTests(unittest.TestCase):
     def test_keep_capturing_until_fifteen_seconds_after_overlay_display(self):
         app = Mock()
+        app.active_numbered_entry.return_value = None
         app.frame = np.full((40,40,3),255,np.uint8)
         app.roi_window = app.pending_page = app.writer = None
         app.page_batch_active = False
@@ -34,6 +35,10 @@ class LiveOverlayTests(unittest.TestCase):
             App.render_auto_item(app,item)
             self.assertIs(app.show_study_image.call_args.args[0],app.overlayview)
             self.assertEqual(app.overlay_hold_until,35)
+            app.frame.fill(120)
+            clock.return_value = 26
+            App.update_writing(app,26)
+            self.assertEqual(len(app.live_pending),1)
             clock.return_value = 27
             App.render_auto_item(app,item)
             self.assertEqual(app.overlay_hold_until,35)
@@ -45,4 +50,5 @@ class LiveOverlayTests(unittest.TestCase):
             clock.return_value = 35.1
             App.update_writing(app,35.1)
             app.submit_auto.assert_called_once()
+            np.testing.assert_array_equal(app.submit_auto.call_args.kwargs['capture_source'], app.frame)
             self.assertFalse(app.live_pending)

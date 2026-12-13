@@ -2,10 +2,11 @@
 from collections import defaultdict
 import json
 from pathlib import Path
+from numbered_reference import numbered_index
 
 
 def load_passage_entries(root, work):
-    path = Path(root) / "numbered-glyphs.json"
+    path = numbered_index(Path(root), work)
     if not path.is_file():
         return []
     return [entry for entry in json.loads(path.read_text("utf-8")) if entry["work"] == work and not entry.get("passage_excluded")]
@@ -89,4 +90,3 @@ def nearby_reference_hints(readings, entries, matched):
             hints[i] = sorted(found, key=lambda entry: (
                 min(abs(entry['page'] - page) for page in pages), entry['number']))
     return hints
-

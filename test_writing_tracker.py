@@ -33,6 +33,19 @@ class WritingTrackerTests(unittest.TestCase):
         self.assertEqual(len(captures_by_cadence[0]),1)
         self.assertEqual(captures_by_cadence[0],captures_by_cadence[1])
 
+    def test_isolation_preserves_light_ink_but_leaves_paper_gaps_white(self):
+        crop = np.full((24,24,3),248,np.uint8)
+        support = np.zeros((24,24),np.uint8)
+        support[5:19,5:19] = 1
+        crop[6:18,6:18] = 35
+        crop[8:16,8:16] = 212
+        crop[11:13,11:13] = 248
+        result = isolate_new_ink(crop,support)
+        self.assertEqual(result[7,7,0],35)
+        self.assertTrue(212 <= result[9,9,0] < 255)
+        self.assertEqual(result[12,12,0],255)
+        self.assertEqual(result[3,3,0],255)
+
     def test_paper_and_existing_ink(self):
         x,y,w,h = find_paper(self.base)
         self.assertGreater(x,70)

@@ -381,6 +381,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         # Save a unique hint separately; it must never become scoring evidence.
         if len(item['nearby_candidates']) == 1:
             hint = item['nearby_candidates'][0]
+            preview = None
             try:
                 if hint['preview']:
                     root = library.root.resolve()
@@ -400,7 +401,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
             if hint['ref_id']:
                 try:
                     clean_reference, _ = library.load(hint['ref_id'])
-                    overlay = study_overlay(crop, clean_reference)
+                    overlay = study_overlay(crop, clean_reference, original_reference=preview)
                     attempt.mkdir(parents=True, exist_ok=True)
                     save_image(attempt/'nearby-overlay.jpg', overlay)
                 except (OSError, ValueError, cv2.error):
@@ -414,15 +415,19 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
             (attempt/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')
             yield {**item,'report':report}
             continue
+        original_reference = None
         if rid is not None:
             original_file = library.root / (rid + "-original.png")
             if original_file.is_file():
                 attempt.mkdir(parents=True, exist_ok=True)
-                save_image(attempt/"reference-original.jpg",read_image(original_file))
+                original_reference = read_image(original_file)
+                save_image(attempt/"reference-original.jpg",original_reference)
         def publish_evidence(report):
             if update is not None and not cancel.is_set():
                 update({**item, "report":report})
         report = evaluate(crop,reference,[],work,char,source,attempt,model,cancel=cancel,
+                          original_practice=capture_source if tracking is not None else None,
+                          original_reference=original_reference,
                           live_review=tracking is not None and same_character(char, confirmed),
                           evidence_ready=publish_evidence if update is not None else None)
         yield {**item, "report":report}

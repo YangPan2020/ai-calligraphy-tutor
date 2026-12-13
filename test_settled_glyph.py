@@ -44,3 +44,37 @@ class LiveCharacterTests(unittest.TestCase):
         tracker = WritingTracker()
         updates = [tracker.update(f,i/10) for i,f in enumerate([blank]*6+[frame]*18+[blank]*15)]
         self.assertFalse(any(u.completed for u in updates))
+
+    def test_second_copy_of_same_glyph_is_captured_at_its_new_position(self):
+        from settled_glyph import SettledGlyphDetector
+
+        detector = SettledGlyphDetector()
+        page = np.full((264,352,3),235,np.uint8)
+        skin = np.zeros(page.shape[:2],np.uint8)
+        for _ in range(5):
+            detector.update(page,skin)
+        for y in (85,155):
+            cv2.putText(page,'H',(130,y),0,1.5,(16,16,16),6)
+            events = [result for _ in range(10) if (result := detector.update(page,skin))]
+            self.assertEqual(len(events),1)
+            self.assertLess(abs(y-(events[0][0][1]+events[0][0][3])),12)
+
+    def test_brief_occlusion_cannot_make_old_glyph_new(self):
+        from settled_glyph import SettledGlyphDetector
+
+        detector = SettledGlyphDetector()
+        page = np.full((264,352,3),235,np.uint8)
+        cv2.putText(page,'H',(200,95),0,1.5,(16,16,16),6)
+        skin = np.zeros(page.shape[:2],np.uint8)
+        for _ in range(6):
+            self.assertIsNone(detector.update(page,skin))
+        exposed = page.copy()
+        exposed[50:108,197:250] = 235
+        self.assertIsNone(detector.update(exposed,skin))
+        for _ in range(8):
+            self.assertIsNone(detector.update(page,skin))
+        written = page.copy()
+        cv2.putText(written,'H',(115,95),0,1.5,(16,16,16),6)
+        events = [glyph for _ in range(10) if (glyph := detector.update(written,skin))]
+        self.assertEqual(len(events),1)
+        self.assertLess(events[0][0][0],150)
