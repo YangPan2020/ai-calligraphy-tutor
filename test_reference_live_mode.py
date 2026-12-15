@@ -7,6 +7,20 @@ from app import App
 
 
 class ReferenceLiveModeTests(unittest.TestCase):
+    def test_adjacent_glyphs_skip_pending_and_missing_numbers(self):
+        ui = App.__new__(App)
+        ui.numbered_entries = {
+            1: {'number': 1, 'ref_id': 'first'},
+            4: {'number': 4, 'ref_id': 'middle'},
+            6: {'number': 6, 'ref_id': None},
+            8: {'number': 8, 'ref_id': 'last'},
+        }
+        ui.numbered_entry = ui.numbered_entries[4]
+        self.assertEqual(ui.adjacent_reference(1)['number'], 8)
+        self.assertEqual(ui.adjacent_reference(-1)['number'], 1)
+        ui.numbered_entry = ui.numbered_entries[8]
+        self.assertIsNone(ui.adjacent_reference(1))
+
     def test_select_defaults_off_and_steps_preserve_live_mode(self):
         ui = App.__new__(App)
         for name in ('root', 'library', 'live_tracker', 'live_button', 'work', 'char', 'source',

@@ -38,10 +38,10 @@ def select_entries(entries, query):
                                                     entry.get('shuge_reading'))]
 
 
-def center_original(original, scoring):
+def center_original(original, scoring, *, character=None):
     """Center the ink in previews without rewriting the stored source crop."""
     try:
-        _, (x,y,w,h) = ink_mask(scoring,include_bbox=True)
+        _, (x,y,w,h) = ink_mask(scoring,include_bbox=True,character=character)
     except ValueError:
         return original
     height,width = original.shape[:2]
@@ -52,6 +52,9 @@ def center_original(original, scoring):
     elif scoring.shape[:2] != original.shape[:2]:
         return original
     if x < 0 or y < 0 or x+w > width or y+h > height:
+        return original
+    if (width == height and scoring.shape[:2] == original.shape[:2]
+            and abs(2*x+w-width) <= 3 and abs(2*y+h-height) <= 3):
         return original
     # Balance the visible paper margins using only pixels in the source crop.
     # A synthetic solid frame makes tightly cropped manuscript pages look clipped.
@@ -129,8 +132,11 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
     box.pack(side='left', fill='y')
     image = ttk.Label(body, anchor='center', text='选择一个字位')
     image.pack(side='top', fill='both', expand=True)
-    note = ttk.Label(body, anchor='center')
+    note = ttk.Label(body, anchor='center', wraplength=310)
     note.pack(fill='x')
+    if entries and entries[0].get('attribution'):
+        ttk.Label(body, text=entries[0]['attribution'], anchor='center',
+                  justify='center', wraplength=310).pack(fill='x', pady=(4, 0))
     visible = []
     selected = None
 
@@ -150,7 +156,7 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
             data = read_image(path)
             if selected['ref_id']:
                 scoring, _ = library.load(selected['ref_id'])
-                data = center_original(data,scoring)
+                data = center_original(data,scoring,character=selected.get("character"))
             display = Image.fromarray(cv2.cvtColor(data, cv2.COLOR_BGR2RGB))
             display.thumbnail((290, 350))
             image.photo = ImageTk.PhotoImage(display, master=window)
@@ -169,6 +175,8 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
             message = {
                 'unconfirmed_reading':'字形释读待确认，仅供查看。',
                 'damaged_or_blank':'拓片残泐或留白，仅供查看。',
+                'source_damaged':'原件残损或遮挡，仅供查看。',
+                'no_standalone_glyph':'这个位置没有可单独临写的字样。',
                 'fragment_unconfirmed':'残拓字形未确认，仅供查看。',
                 'text_checked_crop_unusable':'已对读释文，当前裁图还不能用于评分。',
             }.get(status,'字形与释文仍待对读。')
@@ -177,8 +185,8 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
                 message += f" 书格对齐候选「{proposed}」。"
             reason = selected.get('review_note')
             if reason:
-                message += f' {reason}。'
-            note.configure(text=message)
+                message += f' {reason.rstrip("。")}。'
+            note.configure(text='原图局部 · ' + message)
 
     def refresh(*_):
         query = search.get()

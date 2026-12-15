@@ -5,9 +5,9 @@ import numpy as np
 from comparison import ink_mask
 
 
-def glyph_coverage(image, anchor, size):
+def glyph_coverage(image, anchor, size, *, character=None):
     """Use the measured glyph for alignment and the photo for ink detail."""
-    mask, (x, y, width, height) = ink_mask(anchor, include_bbox=True)
+    mask, (x, y, width, height) = ink_mask(anchor, include_bbox=True, character=character)
     scale = (size-24)/max(width,height)
     offset_x = (size-width*scale)/2
     offset_y = (size-height*scale)/2
@@ -53,12 +53,12 @@ def glyph_coverage(image, anchor, size):
     return (alpha*band)[...,None]
 
 
-def study_overlay(practice, reference, *, original_practice=None, original_reference=None):
+def study_overlay(practice, reference, *, original_practice=None, original_reference=None, character=None):
     size = 320
     ref_alpha = glyph_coverage(
-        reference if original_reference is None else original_reference,reference,size)
+        reference if original_reference is None else original_reference,reference,size,character=character)
     practice_alpha = .76 * glyph_coverage(
-        practice if original_practice is None else original_practice,practice,size)
+        practice if original_practice is None else original_practice,practice,size,character=character)
     base = 255 - 224*ref_alpha
     blue = np.array([225,145,68],np.float32)
     blend = base*(1-practice_alpha)+blue*practice_alpha

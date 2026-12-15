@@ -1,0 +1,24 @@
+{
+  "title": "赵孟頫行书临兰亭序卷",
+  "institution": "故宫博物院",
+  "accession": "新00133888-2/2",
+  "source": "https://www.dpm.org.cn/collection/handwriting/233529.html",
+  "gallery_count": 1,
+  "description": "故宫官网公开查看器最高分辨率，无损拼接 PNG。",
+  "pages": [
+    {
+      "page": 1,
+      "label": "赵孟頫行书临兰亭序卷",
+      "file": "赵孟頫行书临兰亭序卷-01.png",
+      "viewer": "https://www.dpm.org.cn/dyx.html?path=/Uploads/tilegenerator/dest/files/image/8831/2008/3018/img0008.xml",
+      "preview_url": "https://img.dpm.org.cn/Uploads/Picture/2017/04/05/s58e48cf02a457.jpg",
+      "zoom_descriptor": "https://img.dpm.org.cn/Uploads/tilegenerator/dest/files/image/8831/2008/3018/img0008.xml",
+      "zoom_level": 15,
+      "width": 18135,
+      "height": 1349,
+      "tiles": 426,
+      "bytes": 30291947,
+      "sha256": "6dfbad4e7654b7b831fc08c58b76c779c2ee51c67206a5dcad179f87bc8e6d3b"
+    }
+  ]
+}

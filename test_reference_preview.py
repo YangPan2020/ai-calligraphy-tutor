@@ -5,9 +5,57 @@ from unittest.mock import patch
 import numpy as np
 
 from app import App
+from comparison import compare, ink_mask
+from engine import geometry
+from study_scoring import study_overlay
+from numbered_reference import center_original
+from scripts.import_dpm_glyph_cells import isolate
 
 
 class ReferencePreviewTests(unittest.TestCase):
+    def test_imported_glyph_centers_visible_ink_and_cleans_isolated_margin_marks(self):
+        paper = np.full((120, 110, 3), (185, 201, 216), dtype=np.uint8)
+        ink_color = (37, 47, 56)
+        paper[22:76, 32:44] = ink_color
+        paper[37:50, 43:77] = ink_color
+        paper[108:114, 3:10] = ink_color
+        original, scoring = isolate(paper, rubbing=False)
+
+        self.assertEqual(original.shape, scoring.shape)
+        self.assertEqual(original.shape[0], original.shape[1])
+        _, (x, y, w, h) = ink_mask(scoring, include_bbox=True)
+        self.assertLessEqual(abs(2 * x + w - original.shape[1]), 1)
+        self.assertLessEqual(abs(2 * y + h - original.shape[0]), 1)
+        np.testing.assert_array_equal(original[-4:, -4:],
+                                      np.broadcast_to(paper[0, 0], (4, 4, 3)))
+        self.assertTrue(np.any(np.all(original == ink_color, axis=2)))
+        self.assertIs(center_original(original, scoring), original)
+
+    def test_imported_glyph_rejects_a_stroke_cut_by_the_cell_edge(self):
+        crop = np.full((130, 100, 3), 225, dtype=np.uint8)
+        crop[:70, 41:59] = 33
+        crop[37:49, 25:78] = 33
+        self.assertIsNone(isolate(crop, rubbing=False))
+
+    def test_reviewed_thin_horizontal_stroke_can_be_compared_at_native_size(self):
+        paper = np.full((96, 145, 3), (185, 201, 216), dtype=np.uint8)
+        paper[42:53, 30:111] = (37, 47, 56)
+        self.assertIsNone(isolate(paper, rubbing=False))
+        original, clean = isolate(paper, rubbing=False, character='一')
+        self.assertEqual(original.shape, clean.shape)
+        with self.assertRaises(ValueError):
+            ink_mask(clean, character='十')
+        self.assertFalse(geometry(clean, character='一')['警告'])
+        self.assertEqual(compare(clean, clean, character='一')[0]['归一化轮廓交并比'], 1)
+        self.assertEqual(study_overlay(clean, clean, character='一').shape, (320, 320, 3))
+        self.assertIs(center_original(original, clean, character='一'), original)
+
+    def test_thin_stroke_exception_does_not_approve_disconnected_marks(self):
+        paper = np.full((96, 145, 3), 220, dtype=np.uint8)
+        paper[42:53, 30:64] = 44
+        paper[42:53, 78:114] = 44
+        self.assertIsNone(isolate(paper, rubbing=False, character='一'))
+
     def test_numbered_reference_keeps_preview_size_cap(self):
         root = tk.Tk()
         self.addCleanup(root.destroy)

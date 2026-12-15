@@ -1,0 +1,109 @@
+{
+  "title": "元趙孟頫書閒居賦　卷",
+  "institution": "國立故宮博物院，台北",
+  "accession": "故書000080",
+  "source": "https://digitalarchive.npm.gov.tw/Collection/Detail/314?dep=P",
+  "mirror": "https://commons.wikimedia.org/wiki/File:NPM-%E6%95%85%E6%9B%B8000080_%E5%85%83%E8%B6%99%E5%AD%9F%E9%A0%AB%E6%9B%B8%E9%96%92%E5%B1%85%E8%B3%A6_%E5%8D%B7.pdf",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "元趙孟頫書閒居賦　卷。國立故宮博物院，台北，CC BY 4.0 @ www.npm.gov.tw",
+  "pdf": "赵孟頫行书闲居赋卷-馆藏影像.pdf",
+  "pdf_sha256": "1d2a24db99b615ee0168ee7bbf5c67989d98f501f3e70f55772ae56063356b08",
+  "gallery_count": 10,
+  "pages": [
+    {
+      "page": 1,
+      "file": "赵孟頫行书闲居赋卷-01.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 1369334,
+      "sha256": "94baab3c535015cd5c949323439f45b7bf45f1a05a808ad98c15f92e794bf2dd",
+      "pdf_object": 8
+    },
+    {
+      "page": 2,
+      "file": "赵孟頫行书闲居赋卷-02.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 1349249,
+      "sha256": "488a4d1925243ddc679b2d898a9caf5b334ce35f81a89469bd05547fe31499ae",
+      "pdf_object": 15
+    },
+    {
+      "page": 3,
+      "file": "赵孟頫行书闲居赋卷-03.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 1337517,
+      "sha256": "54186797027fb5ed567d7184eefea7cbc37c016f6497ac93292b212b89441238",
+      "pdf_object": 20
+    },
+    {
+      "page": 4,
+      "file": "赵孟頫行书闲居赋卷-04.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 1316266,
+      "sha256": "d1f3c109920af02e2f64fb68986aa42b876e32501f8b186de4734a4e471bc4e6",
+      "pdf_object": 25
+    },
+    {
+      "page": 5,
+      "file": "赵孟頫行书闲居赋卷-05.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 1346878,
+      "sha256": "577f2c0c392cae2dae0ed27b0725ced3725fc5e9e2e50c40e1f663ada92c347d",
+      "pdf_object": 30
+    },
+    {
+      "page": 6,
+      "file": "赵孟頫行书闲居赋卷-06.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 1258208,
+      "sha256": "ff45944bd607c80515c39e28d2e045ea29e4b4f9e5c9084d10ff00d068645163",
+      "pdf_object": 35
+    },
+    {
+      "page": 7,
+      "file": "赵孟頫行书闲居赋卷-07.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 824308,
+      "sha256": "89a56ee8d90e85465cea211ef5fcd100be6b34b67e2fc2d4be4202929bf75994",
+      "pdf_object": 40
+    },
+    {
+      "page": 8,
+      "file": "赵孟頫行书闲居赋卷-08.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 516960,
+      "sha256": "793fca5354b85081bfc7b90674a0546a146b7e5627581ac9164321cbd986c897",
+      "pdf_object": 45
+    },
+    {
+      "page": 9,
+      "file": "赵孟頫行书闲居赋卷-09.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 807968,
+      "sha256": "e9d4d8b92be88adad06cd08255365dd27685dbe3426c62224530c93f1c07f48a",
+      "pdf_object": 50
+    },
+    {
+      "page": 10,
+      "file": "赵孟頫行书闲居赋卷-10.jpg",
+      "width": 3048,
+      "height": 2297,
+      "bytes": 886389,
+      "sha256": "e39b372ed8326727c9073a7d0cfd64c4fae6775e4c4fb8dc155bc8529a283beb",
+      "pdf_object": 55
+    }
+  ],
+  "scope": "本幅与赵孟頫署款。用图版 1–6，重叠卷面只取一次。图版 7–10 保存作题跋及藏品全卷记录。",
+  "image_processing": "原图 JPEG 保留原始像素。样字按字位裁切，分离邻字与纸底后等比居中；存档保留原图、裁框和校验值。",
+  "transcription": "transcription.txt",
+  "transcription_sha256": "47d4db4432902a6d2382a037c975e8bed35dcff8a95c6979f8c9af7b5313450b"
+}

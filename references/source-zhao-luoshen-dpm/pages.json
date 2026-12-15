@@ -1,0 +1,24 @@
+{
+  "title": "赵孟頫行书洛神赋卷",
+  "institution": "故宫博物院",
+  "accession": "新00152406",
+  "source": "https://www.dpm.org.cn/collection/handwriting/228244.html",
+  "gallery_count": 1,
+  "description": "故宫官网公开查看器最高分辨率，无损拼接 PNG。",
+  "pages": [
+    {
+      "page": 1,
+      "label": "赵孟頫行书洛神赋卷",
+      "file": "赵孟頫行书洛神赋卷-01.png",
+      "viewer": "https://www.dpm.org.cn/dyx.html?path=/Uploads/tilegenerator/dest/files/image/8831/2011/2909/img0003.xml",
+      "preview_url": "https://img.dpm.org.cn/Uploads/Picture/2017/04/05/s58e4583f6a1e8.jpg",
+      "zoom_descriptor": "https://img.dpm.org.cn/Uploads/tilegenerator/dest/files/image/8831/2011/2909/img0003.xml",
+      "zoom_level": 15,
+      "width": 30949,
+      "height": 2259,
+      "tiles": 1089,
+      "bytes": 67797096,
+      "sha256": "59864fef1905070e3309cb26b0dd7906b6076b999786e2f281aeae0ee8dfda9b"
+    }
+  ]
+}

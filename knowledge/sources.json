@@ -1,5 +1,10 @@
 [
   {"id":"KDOC-GS","profile_id":"yan_gaoshen","source_id":"SHM-GAOSHEN","locator":"展览介绍","url":"https://www.shanghaimuseum.net/mu/frontend/pg/m/article/id/P00004988","excerpt":"用于核对《自书告身帖》的展览与归属背景。临写比较以用户确认的具体图版为准。","license_status":"link_only"},
   {"id":"KDOC-ZST","profile_id":"yan_zhushantang","source_id":"DPM-231115","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/handwriting/231115.html","excerpt":"故宫博物院著录此帖为绢本楷书，传颜真卿书。归属按馆藏表述处理。","license_status":"link_only"},
-  {"id":"KDOC-QLB","profile_id":"yan_qinli","source_id":"DPM-234175","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/impres/234175.html","excerpt":"故宫博物院藏品条目提供颜勤礼碑及拓本信息。比较前需核对所用拓片版本，留意石面磨损和拓印差异。","license_status":"link_only"}
+  {"id":"KDOC-QLB","profile_id":"yan_qinli","source_id":"DPM-234175","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/impres/234175.html","excerpt":"故宫博物院藏品条目提供颜勤礼碑及拓本信息。比较前需核对所用拓片版本，留意石面磨损和拓印差异。","license_status":"link_only"},
+  {"id":"KDOC-DPM-228244","profile_id":"zhao_luoshen","source_id":"DPM-228244","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/handwriting/228244.html","excerpt":"纸本行书；馆方著录赵孟頫正文八十行，卷内另有隔水题记和后人题跋。","license_status":"link_only"},
+  {"id":"KDOC-NPM-314","profile_id":"zhao_xianju","source_id":"NPM-故書000080","locator":"藏品介绍和本幅释文","url":"https://digitalarchive.npm.gov.tw/Collection/Detail/314?dep=P","excerpt":"台北故宫将此卷著录为赵孟頫晚年纸本行书，结体严整，行距开朗，可见李邕影响。单字临写按本幅同一字位对照。","license_status":"CC BY 4.0"},
+  {"id":"KDOC-DPM-233529","profile_id":"zhao_lanting","source_id":"DPM-233529","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/handwriting/233529.html","excerpt":"绢本赵孟頫临本，馆方著录二十八行、三百二十四字；整卷图像含定武本及题跋。","license_status":"link_only"},
+  {"id":"KDOC-DPM-234127","profile_id":"ouyang_jiucheng","source_id":"DPM-234127","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/impres/234127.html","excerpt":"所用为新00046618南宋拓本。馆方载有缺泐及描墨，册内有后配题签、题跋和补字。","license_status":"link_only"},
+  {"id":"KDOC-DPM-228599","profile_id":"zhiyong_qianzi","source_id":"DPM-228599","locator":"藏品介绍","url":"https://www.dpm.org.cn/collection/impres/228599.html","excerpt":"故宫博物院新00045734宋拓关中本，按正文的真书列入库。","license_status":"link_only"}
 ]

@@ -13,7 +13,7 @@
 
 ## 按帖本安装原字
 
-每套字库使用相同的字位结构。编号在当前帖本内有效，字位保留图号、列与字的位置、原图哈希和原图裁剪坐标。选字、相邻字位和整页对齐先按帖本查索引。三帖的可用单字都进入现有 SQLite 参考库。
+每套字库使用相同的字位结构。编号在当前帖本内有效，字位保留图号、列与字的位置、原图哈希和原图裁剪坐标。选字、相邻字位和整页对齐先按帖本查索引。可用单字进入本地 SQLite 参考库。
 
 - 《颜勤礼碑》读取既有编号索引。
 - 《竹山堂连句》采用故宫藏册的 15 开大字部分。馆藏图册中的题签、题跋图保留在本机来源目录。
@@ -41,3 +41,26 @@
 ```
 
 清单中的 `visual` 表示回到原页核对过的裁框，`screened` 表示通过墨迹边界和质量筛查的裁框。原拓残泐照实保留。
+
+
+### 故宫博物院与台北故宫的单字字库
+
+| 字帖 | 安装参数 | 本地原图目录 |
+| --- | --- | --- |
+| 智永真书千字文 | zhiyong-qianziwen | source-zhiyong-qianziwen-dpm |
+| 赵孟頫行书洛神赋卷 | zhao-luoshen | source-zhao-luoshen-dpm |
+| 赵孟頫行书临兰亭序卷 | zhao-lanting | source-zhao-lanting-dpm |
+| 九成宫醴泉铭 | ouyang-jiucheng | source-ouyang-jiucheng-dpm |
+| 赵孟頫行书闲居赋卷 | zhao-xianju | source-zhao-xianju-npm |
+
+每套帖本的清单在本目录同名子目录内。把对应馆藏图档放入 data/references 下的子目录，文件名和图档版本以 pages.json 为准。故宫博物院图档以清单列出的公开查看器完整图版为依据，缩略图坐标与清单不兼容。台北故宫《闲居赋》的 pages.json 列出馆藏页与开放 PDF 副本，图档使用其中嵌入的 JPEG 原始数据。导入会校验原图 SHA-256 和字位坐标，并在更新数据库前备份。
+
+从项目根目录运行以下命令，替换末尾参数可安装表中的其他帖本。加 --check-only 可只核对原图和样字。
+
+```powershell
+.\.venv\Scripts\python.exe scripts\import_dpm_glyph_cells.py zhao-xianju
+```
+
+已校对且有完整裁图的字位可用于临写。正文中的重文符号、原件残损或仍缺合格裁图的字位，可以按编号查看原图局部及审核说明。按上一字、下一字或定时换字时，程序跳过这些字位。
+
+元趙孟頫書閒居賦　卷。國立故宮博物院，台北，CC BY 4.0 @ www.npm.gov.tw。字库样字经过裁切、纸底分离和居中。 [台北故宫藏品与开放授权](https://digitalarchive.npm.gov.tw/Collection/Detail/314?dep=P)

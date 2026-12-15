@@ -90,12 +90,21 @@ class Tests(unittest.TestCase):
         s=Mock();s.post.side_effect=RuntimeError('offline')
         with tempfile.TemporaryDirectory() as d:self.assertEqual(evaluate(self.img,None,[],'颜勤礼碑','十','',d,session=s)['status'],'MODEL_FAILED')
     def test_profile_selection(self):
-        self.assertEqual(len(WORKS),3)
+        for work, medium in (
+            ('赵孟頫行书洛神赋卷', '纸本墨迹'),
+            ('赵孟頫行书临兰亭序卷', '绢本墨迹'),
+            ('赵孟頫行书闲居赋卷', '纸本墨迹'),
+            ('九成宫醴泉铭', '南宋碑刻拓本'),
+            ('智永真书千字文', '宋代碑刻拓本'),
+        ):
+            with self.subTest(work=work):
+                self.assertIn(work, WORKS)
+                self.assertEqual(get_profile(work)['medium'], medium)
         self.assertEqual(get_profile('颜勤礼碑')['medium'],'碑刻拓本')
         self.assertNotEqual(get_profile('颜勤礼碑')['focus'],get_profile('自书告身帖')['focus'])
     def test_planned_rejected(self):
         with tempfile.TemporaryDirectory() as d:
-            with self.assertRaises(ValueError):evaluate(self.img,None,[],'智永真书千字文','十','',d)
+            with self.assertRaises(ValueError):evaluate(self.img,None,[],'赵孟頫楷书（待指定帖本）','十','',d)
     def test_profile_trace(self):
         s=Mock();s.post.return_value.status_code=200;s.post.return_value.json.return_value={'choices':[{'message':{'content':'模拟点评'}}]}
         with patch.dict('os.environ', {'CALLIGRAPHY_ENGINE': 'llama.cpp'}), tempfile.TemporaryDirectory() as d:

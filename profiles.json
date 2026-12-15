@@ -4,8 +4,12 @@
     {"id":"yan_gaoshen", "work":"自书告身帖", "author":"传颜真卿", "script":"楷书", "medium":"墨迹", "status":"prototype", "focus":"结体、主笔、部件比例、布白、重心、可见线条形态；以具体帖本为准，归属存在讨论。"},
     {"id":"yan_zhushantang", "work":"竹山堂连句", "author":"传颜真卿", "script":"楷书", "medium":"以用户提供帖本为准", "status":"prototype", "focus":"结体舒展与收敛、部件比例、疏密、笔画呼应；不要以其他颜体碑帖替代同字参考。"},
     {"id":"yan_qinli", "work":"颜勤礼碑", "author":"颜真卿", "script":"楷书", "medium":"碑刻拓本", "status":"prototype", "focus":"结体、主笔、横竖相对粗细、部件比例、布白；不要把石刻磨损或拓印质感当作毛笔笔法。"},
-    {"id":"zhiyong_qianzi", "work":"智永真书千字文", "author":"智永", "script":"楷书", "medium":"以用户提供帖本为准", "status":"planned", "focus":""},
+    {"id":"zhiyong_qianzi", "work":"智永真书千字文", "author":"智永", "script":"楷书", "medium":"宋代碑刻拓本", "status":"prototype", "focus":"按故宫新00045734关中本楷书同字核对疏密、收展、起收轮廓和部件呼应。留意石刻残泐与拓印差异。"},
     {"id":"zhao_regular", "work":"赵孟頫楷书（待指定帖本）", "author":"赵孟頫", "script":"楷书", "medium":"待指定", "status":"planned", "focus":""},
-    {"id":"zhao_running", "work":"赵孟頫行书（待指定帖本）", "author":"赵孟頫", "script":"行书", "medium":"待指定", "status":"planned", "focus":""}
+    {"id":"zhao_running", "work":"赵孟頫行书（待指定帖本）", "author":"赵孟頫", "script":"行书", "medium":"待指定", "status":"planned", "focus":""},
+    {"id":"zhao_luoshen", "work":"赵孟頫行书洛神赋卷", "author":"赵孟頫", "script":"行书", "medium":"纸本墨迹", "status":"prototype", "focus":"按故宫纸本同字临写，观察行楷相兼的点画、转折与部件呼应。以当次原字定位主笔、重心和布白。"},
+    {"id":"zhao_xianju", "work":"赵孟頫行书闲居赋卷", "author":"赵孟頫", "script":"行书", "medium":"纸本墨迹", "status":"prototype", "focus":"以台北故宫纸本墨迹的同字为准，观察单字重心、部件收放与转折提按。结合原帖可见的笔势和留白提出练习建议，连写处以实际可辨的笔画为依据。"},
+    {"id":"zhao_lanting", "work":"赵孟頫行书临兰亭序卷", "author":"赵孟頫", "script":"行书", "medium":"绢本墨迹", "status":"prototype", "focus":"按赵孟頫临本正文评价，观察起收呼应、行书部件比例和疏密。保留临本自身的字形。"},
+    {"id":"ouyang_jiucheng", "work":"九成宫醴泉铭", "author":"欧阳询", "script":"楷书", "medium":"南宋碑刻拓本", "status":"prototype", "focus":"同字观察结体收放、主笔伸展、相对粗细与空白。小心区分残泐、补描和可见字形。"}
   ]
 }

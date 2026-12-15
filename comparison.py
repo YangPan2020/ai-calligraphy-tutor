@@ -2,7 +2,15 @@
 import cv2
 import numpy as np
 
-def ink_mask(img, *, include_bbox=False):
+def horizontal_stroke(mask):
+    height, width = mask.shape
+    if width < 44 or height < 8 or width < 2.6 * height:
+        return False
+    binary = (mask != 0).astype(np.uint8)
+    return cv2.connectedComponents(binary)[0] == 2 and np.mean(binary) >= .22
+
+
+def ink_mask(img, *, include_bbox=False, character=None):
     gray=cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
     _,m=cv2.threshold(gray,0,255,cv2.THRESH_BINARY_INV|cv2.THRESH_OTSU)
     border=np.concatenate([m[0],m[-1],m[:,0],m[:,-1]])
@@ -14,9 +22,11 @@ def ink_mask(img, *, include_bbox=False):
     pts=cv2.findNonZero(out)
     if pts is None:raise ValueError('无有效墨迹')
     x,y,w,h=cv2.boundingRect(pts)
-    if not .003 <= np.mean(out>0)<=.65 or min(w,h)<20:raise ValueError('墨迹面积或尺寸异常')
-    if x==0 or y==0 or x+w==m.shape[1] or y+h==m.shape[0]:raise ValueError('墨迹触边，请重新裁剪')
     cropped = out[y:y+h,x:x+w]
+    single_stroke = character == '一' and horizontal_stroke(cropped)
+    if not .003 <= np.mean(out>0)<=.65 or (min(w,h)<20 and not single_stroke):
+        raise ValueError('墨迹面积或尺寸异常')
+    if x==0 or y==0 or x+w==m.shape[1] or y+h==m.shape[0]:raise ValueError('墨迹触边，请重新裁剪')
     return (cropped, (x,y,w,h)) if include_bbox else cropped
 
 def centered_layout(shape, size):
@@ -32,9 +42,9 @@ def normalized(m,size=320, *, include_layout=False):
     out=np.zeros((size,size),bool);out[y:y+h,x:x+w]=m
     return (out, (x,y,w,h)) if include_layout else out
 
-def compare(a,b, *, transforms=None):
-    ink_a, bbox_a = ink_mask(a, include_bbox=True)
-    ink_b, bbox_b = ink_mask(b, include_bbox=True)
+def compare(a,b, *, transforms=None, character=None):
+    ink_a, bbox_a = ink_mask(a, include_bbox=True, character=character)
+    ink_b, bbox_b = ink_mask(b, include_bbox=True, character=character)
     a, layout_a = normalized(ink_a, include_layout=True)
     b, layout_b = normalized(ink_b, include_layout=True)
     if transforms is not None:

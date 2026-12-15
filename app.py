@@ -61,7 +61,7 @@ class App:
             ttk.Entry(bar,textvariable=self.model,width=15).pack(side='left',padx=4)
         self.backend=tk.StringVar(value='自动')
         ttk.Combobox(bar,textvariable=self.backend,values=('自动',*CAMERA_BACKENDS),state='readonly',width=7).pack(side='left')
-        work_picker = ttk.Combobox(bar,textvariable=self.work,values=WORKS,state='readonly',width=14)
+        work_picker = ttk.Combobox(bar,textvariable=self.work,values=WORKS,state='readonly',width=22)
         work_picker.pack(side='left')
         work_picker.bind('<<ComboboxSelected>>', self.change_work)
         toolbar = ttk.Frame(root, padding=(12, 5, 12, 9))
@@ -1105,7 +1105,7 @@ class App:
         if isinstance(reference,np.ndarray):
             from comparison import ink_mask
             try:
-                h,w = ink_mask(reference).shape
+                h,w = ink_mask(reference, character=entry.get("character")).shape
                 self.numbered_aspect = w/h
             except ValueError:
                 pass
@@ -1114,8 +1114,12 @@ class App:
         self.numbered_original = original
         self.numbered_entry = entry
         self.numbered_target = (entry['work'],self.char.get(),self.source.get())
-        self.show_study_image(self.refview, center_original(original,reference)
-                              if isinstance(reference,np.ndarray) else original, 245)
+        if isinstance(reference, np.ndarray):
+            shown = center_original(original, reference, character=entry.get("character"))
+            limit = min(245, max(shown.shape[:2])) if entry.get('crop_method') else 245
+            self.show_study_image(self.refview, shown, limit)
+        else:
+            self.show_study_image(self.refview, original, 245)
         self.reference_caption.set(f"{entry.get('edition', '故宫本')} #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}")
         self.auto_list.delete(0,'end')
         self.auto_items = []
@@ -1131,9 +1135,9 @@ class App:
                        else '实时临写仍开启。此字位仅供查看，换至可评分字位后继续。')
         self.status.set(message)
         self.output.insert('end',message)
-        number = entry['number']
-        for button,neighbor in ((self.previous_reference_button,number-1),(self.next_reference_button,number+1)):
-            button.configure(state='normal' if neighbor in self.numbered_entries else 'disabled')
+        for button, direction in ((self.previous_reference_button, -1),
+                                  (self.next_reference_button, 1)):
+            button.configure(state='normal' if self.adjacent_reference(direction) else 'disabled')
         self.reset_reference_timer()
 
     def active_numbered_entry(self):
@@ -1146,6 +1150,15 @@ class App:
         entry = self.active_numbered_entry()
         return entry if entry and entry['ref_id'] else None
 
+    def adjacent_reference(self, direction):
+        if self.numbered_entry is None:
+            return None
+        current = self.numbered_entry['number']
+        numbers = (number for number, entry in self.numbered_entries.items()
+                   if (number - current) * direction > 0 and entry.get('ref_id'))
+        nearest = min(numbers, key=lambda number: abs(number - current), default=None)
+        return self.numbered_entries.get(nearest)
+
     def step_reference(self, direction, *, timed=False):
         preserve_review = timed and self.busy and self.live_review_active
         if (self.busy and not preserve_review) or self.writer is not None or self.root.grab_current() is not None:
@@ -1153,19 +1166,14 @@ class App:
             return
         if self.numbered_entry is None:
             return
-        entry = self.numbered_entries.get(self.numbered_entry['number']+direction)
+        entry = self.adjacent_reference(direction)
         if entry is None:
             self.reference_auto_enabled.set(False)
             self.reset_reference_timer()
             self.status.set('已到拓本首字或末字。')
             return
         try:
-            if entry['ref_id']:
-                reference, original, source = load_glyph(self.library,entry)
-            else:
-                reference = None
-                original = read_image(self.library.root/entry['preview'])
-                source = f"故宫本 · 册页 {entry['page']} · {entry['position']}"
+            reference, original, source = load_glyph(self.library, entry)
         except (OSError, ValueError, cv2.error) as error:
             self.reference_auto_enabled.set(False)
             self.reset_reference_timer()

@@ -247,11 +247,11 @@ def recognition_model(selected):
     return selected
 
 
-def verify_against_reference(crop, reference, model, *, cancel):
+def verify_against_reference(crop, reference, model, *, cancel, character=None):
     # Similar geometry alone is insufficient. A low overlap also makes a
     # positive model answer unreliable, especially for partial or mixed crops.
     try:
-        metrics, _ = compare(crop,reference)
+        metrics, _ = compare(crop,reference,character=character)
     except ValueError:
         return False
     if metrics['归一化轮廓交并比'] < .38:
@@ -349,7 +349,8 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                     continue
                 try:
                     reference,_ = library.load(entry['ref_id'])
-                    verified = verify_against_reference(crop,reference,detector,cancel=cancel)
+                    verified = verify_against_reference(crop, reference, detector, cancel=cancel,
+                                                        character=entry['character'])
                 except (OSError, ValueError, cv2.error, requests.RequestException):
                     continue
                 if verified:
@@ -443,7 +444,8 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
             if hint['ref_id']:
                 try:
                     clean_reference, _ = library.load(hint['ref_id'])
-                    overlay = study_overlay(crop, clean_reference, original_reference=preview)
+                    overlay = study_overlay(crop, clean_reference, original_reference=preview,
+                                            character=hint.get('character'))
                     attempt.mkdir(parents=True, exist_ok=True)
                     save_image(attempt/'nearby-overlay.jpg', overlay)
                 except (OSError, ValueError, cv2.error):
