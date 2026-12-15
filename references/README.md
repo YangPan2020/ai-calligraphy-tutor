@@ -11,6 +11,17 @@
 `selectable` 标识有可用裁剪的字位。`passage_excluded` 标识单独校读的残拓片段。编号按册页和可见位置分配，保留留白、残损和未确认的字位，便于对照来源。`scripts/init_dpm_references.py` 可从清单复现本地参考库。
 
 
+## 《智永真书千字文墨迹版》
+
+采用[书法欣赏所载墨迹本](http://www.yac8.com/wap/news/17335.html)，与故宫宋拓关中本分开。仓库随附图源、哈希、释文和字位坐标清单 `references/source-zhiyong-ink-yac/`，不分发原图和裁图。将清单列出的原图按 `file` 名称保存到 `data/references/source-zhiyong-ink-yac/` 后安装：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/import_dpm_glyph_cells.py zhiyong-ink --check-only
+.\.venv\Scripts\python.exe scripts/import_dpm_glyph_cells.py zhiyong-ink
+```
+
+正文只取图版 2–52 的楷书列，1,000 个字位完整保留；当前清单中 940 个可评分，60 个保留原图、可临写但不计分。选字列表默认从 #0001「天」开始，手动和自动换字不跳过残损位。卷首参阅[书法空间的同本影印](https://9610.com/zhy/02.jpg)及[书格校读资料](https://shuge.org/meet/topic/76882)。
+
 ## 按帖本安装原字
 
 每套字库使用相同的字位结构。编号在当前帖本内有效，字位保留图号、列与字的位置、原图哈希和原图裁剪坐标。选字、相邻字位和整页对齐先按帖本查索引。可用单字进入本地 SQLite 参考库。

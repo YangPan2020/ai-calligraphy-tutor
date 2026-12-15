@@ -3,8 +3,9 @@ from collections import deque
 from queue import Empty, Full, Queue
 from capture import CAMERA_BACKENDS, Camera
 from roi_picker import pick_roi
-from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, center_original, load_glyph,
-                                open_numbered_picker, read_numbered_entries)
+from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, browse_all_positions,
+                                center_original, load_glyph, load_position, open_numbered_picker,
+                                read_numbered_entries)
 from qinli_crop import QINLI_CROP_METHOD
 from speech_output import speak, summary_for
 from automatic_tutor import StablePage, assess_page, live_ocr_crop, recognition_model, verify_character
@@ -1123,7 +1124,8 @@ class App:
             self.show_study_image(self.refview, shown, limit)
         else:
             self.show_study_image(self.refview, original, 245)
-        self.reference_caption.set(f"{entry.get('edition', '故宫本')} #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}")
+        review_tag = " · 原图临写，不计分" if reference is None else ""
+        self.reference_caption.set(f"{entry.get('edition', '故宫本')} #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}{review_tag}")
         self.auto_list.delete(0,'end')
         self.auto_items = []
         self.current_report = None
@@ -1157,8 +1159,9 @@ class App:
         if self.numbered_entry is None:
             return None
         current = self.numbered_entry['number']
+        complete_sequence = browse_all_positions(self.numbered_entry['work'])
         numbers = (number for number, entry in self.numbered_entries.items()
-                   if (number - current) * direction > 0 and entry.get('ref_id'))
+                   if (number - current) * direction > 0 and (complete_sequence or entry.get('ref_id')))
         nearest = min(numbers, key=lambda number: abs(number - current), default=None)
         return self.numbered_entries.get(nearest)
 
@@ -1176,7 +1179,8 @@ class App:
             self.status.set('已到拓本首字或末字。')
             return
         try:
-            reference, original, source = load_glyph(self.library, entry)
+            loader = load_position if not entry.get("ref_id") else load_glyph
+            reference, original, source = loader(self.library, entry)
         except (OSError, ValueError, cv2.error) as error:
             self.reference_auto_enabled.set(False)
             self.reset_reference_timer()

@@ -24,6 +24,7 @@ EDITIONS = {
     'zhao-lanting': ('赵孟頫行书临兰亭序卷', 'dpm', False),
     'ouyang-jiucheng': ('九成宫醴泉铭', 'dpm', True),
     'zhiyong-qianziwen': ('智永真书千字文', 'dpm', True),
+    'zhiyong-ink': ('智永真书千字文墨迹版', 'yac', False),
     'zhao-xianju': ('赵孟頫行书闲居赋卷', 'npm', False),
     'zhao-former-red-cliff': ('赵孟頫赤壁赋', 'npm', False),
     'zhao-latter-red-cliff': ('赵孟頫后赤壁赋', 'npm', False),

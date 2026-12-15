@@ -76,6 +76,21 @@ def load_glyph(library, entry):
     return reference, original, source
 
 
+def browse_all_positions(work):
+    """The ink edition keeps the full text in the practice sequence."""
+    return get_profile(work).get('browse_all_positions', False)
+
+
+def load_position(library, entry):
+    if entry.get('ref_id'):
+        return load_glyph(library, entry)
+    root = library.root.resolve()
+    path = (root / entry['preview']).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError('原图局部路径不在字库内。')
+    return None, read_image(path), entry.get('edition', entry['work'])
+
+
 def numbered_index(root, work):
     profile = get_profile(work)['id']
     if profile == 'yan_qinli':
@@ -119,8 +134,9 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
     ttk.Label(bar, text='编号或汉字').pack(side='left')
     field = ttk.Entry(bar, textvariable=search, width=16)
     field.pack(side='left', padx=8)
-    reviewed = tk.BooleanVar(value=True)
-    ttk.Checkbutton(bar, text='只看已校对', variable=reviewed).pack(side='left')
+    complete_sequence = browse_all_positions(work)
+    reviewed = tk.BooleanVar(value=not complete_sequence)
+    ttk.Checkbutton(bar, text='只看可评分', variable=reviewed).pack(side='left')
     body = ttk.Frame(window, padding=(8, 0, 8, 8))
     body.pack(fill='both', expand=True)
     listings = ttk.Frame(body)
@@ -144,7 +160,7 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
         nonlocal selected
         rows = box.curselection()
         selected = visible[rows[0]] if rows else None
-        use.configure(state='disabled')
+        use.configure(state='disabled', text='选作临摹目标')
         image.configure(image='', text='选择一个字位')
         image.photo = None
         note.configure(text='')
@@ -186,6 +202,8 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
             reason = selected.get('review_note')
             if reason:
                 message += f' {reason.rstrip("。")}。'
+            if complete_sequence:
+                use.configure(state='normal', text='用原图临写（不计分）')
             note.configure(text='原图局部 · ' + message)
 
     def refresh(*_):
@@ -197,16 +215,17 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
         box.delete(0,'end')
         for entry in rows:
             character = entry['character'] or ('残损/空位' if entry.get('review') == 'damaged_or_blank' else '待核')
-            box.insert('end', f"#{entry['number']:04d}  {character}  册页 {entry['page']:02d}  {entry['position']}")
+            tag = ' · 不计分' if complete_sequence and not entry['ref_id'] else ''
+            box.insert('end', f"#{entry['number']:04d}  {character}  册页 {entry['page']:02d}  {entry['position']}{tag}")
         if rows:
             box.selection_set(0)
         preview()
 
     def choose(event=None):
-        if selected is None or not selected['ref_id']:
+        if selected is None or (not complete_sequence and not selected['ref_id']):
             return
         try:
-            reference, original, source = load_glyph(library, selected)
+            reference, original, source = load_position(library, selected)
         except (OSError, ValueError, cv2.error) as error:
             messagebox.showerror('原字加载失败', str(error), parent=window)
             return
