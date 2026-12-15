@@ -1,0 +1,73 @@
+{
+  "title": "元趙孟頫書前後赤壁賦　卷",
+  "institution": "國立故宮博物院，台北",
+  "accession": "故書000081",
+  "source": "https://digitalarchive.npm.gov.tw/Collection/Detail/373?dep=P",
+  "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=373&dept=P&imageName=",
+  "mirror": "https://commons.wikimedia.org/wiki/File:NPM-%E6%95%85%E6%9B%B8000081_%E5%85%83%E8%B6%99%E5%AD%9F%E9%A0%AB%E6%9B%B8%E5%89%8D%E5%BE%8C%E8%B5%A4%E5%A3%81%E8%B3%A6_%E5%8D%B7.pdf",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "元趙孟頫書前後赤壁賦　卷。國立故宮博物院，台北，CC BY 4.0 @ www.npm.gov.tw",
+  "pdf": "赵孟頫书前后赤壁赋卷-馆藏影像.pdf",
+  "pdf_sha256": "aee02914116a2aa5c3654b9553d6c3c2ea50b02ea61f7b3ff7775c971ca3d5dd",
+  "work": "赵孟頫后赤壁赋",
+  "image_directory": "source-zhao-red-cliff-npm",
+  "transcription": "transcription.txt",
+  "transcription_sha256": "0e3b6578fbcd7e25f7c8cc9e4b29c1207bb2bf7093230883003fbe26f66a3d22",
+  "pages": [
+    {
+      "page": 8,
+      "file": "赵孟頫书前后赤壁赋卷-08.jpg",
+      "width": 3058,
+      "height": 2289,
+      "bytes": 1285270,
+      "sha256": "5da12ed4496e1b1a9e13c695e31fdd23038855343336cbf3789d50d673e03397",
+      "pdf_object": 45
+    },
+    {
+      "page": 9,
+      "file": "赵孟頫书前后赤壁赋卷-09.jpg",
+      "width": 3058,
+      "height": 2289,
+      "bytes": 1378452,
+      "sha256": "bfee21cb713c8e3fe4faf8e545ba37f38549a3d98b976fc3e3769b407af4b0c2",
+      "pdf_object": 50
+    },
+    {
+      "page": 10,
+      "file": "赵孟頫书前后赤壁赋卷-10.jpg",
+      "width": 3058,
+      "height": 2289,
+      "bytes": 1391554,
+      "sha256": "cfe4ecaebf894b10ce75a2e8341d9d994eb9d8d496e4df3a60082aab01d793f0",
+      "pdf_object": 55
+    },
+    {
+      "page": 11,
+      "file": "赵孟頫书前后赤壁赋卷-11.jpg",
+      "width": 3058,
+      "height": 2289,
+      "bytes": 1423909,
+      "sha256": "9b0a079a186e5ed917c37f4807e55a438109a074d19a8a23f0eccdc195cfd23e",
+      "pdf_object": 60
+    },
+    {
+      "page": 12,
+      "file": "赵孟頫书前后赤壁赋卷-12.jpg",
+      "width": 3058,
+      "height": 2289,
+      "bytes": 1494126,
+      "sha256": "1e7f0677842e6ce057bc193e8db69b20dd381f30ef72bb8bafba2ba219f75d86",
+      "pdf_object": 66
+    },
+    {
+      "page": 13,
+      "file": "赵孟頫书前后赤壁赋卷-13.jpg",
+      "width": 3058,
+      "height": 2289,
+      "bytes": 1318675,
+      "sha256": "04d7c265bf6de71747c54749380a21ffc397ae918a4a569133286c9ddebae72a",
+      "pdf_object": 71
+    }
+  ]
+}

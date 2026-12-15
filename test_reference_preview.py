@@ -9,10 +9,27 @@ from comparison import compare, ink_mask
 from engine import geometry
 from study_scoring import study_overlay
 from numbered_reference import center_original
+from qinli_crop import QINLI_CROP_METHOD, isolate_rubbing
 from scripts.import_dpm_glyph_cells import isolate
 
 
 class ReferencePreviewTests(unittest.TestCase):
+    def test_rubbing_preview_protects_original_strokes_and_removes_neighbor(self):
+        row, column = np.indices((100, 125))
+        stone = np.repeat((95 + (row + column) % 13)[..., None], 3, axis=2).astype(np.uint8)
+        stone[22:78, 47:56] = 222
+        stone[36:45, 22:90] = 227
+        stone[50:75, 91:99] = 209
+        original, scoring = isolate_rubbing(stone, [(51, 56)], 176)
+        _, (x, y, w, h) = ink_mask(scoring, include_bbox=True, character='十')
+
+        self.assertEqual(original.shape, scoring.shape)
+        self.assertEqual((x, y), (4, 4))
+        self.assertEqual((w, h), (68, 56))
+        np.testing.assert_array_equal(original[y:y+h, x+25:x+34], stone[22:78, 47:56])
+        self.assertLess(original[-12, -2].max(), 155)
+        self.assertGreater(len(np.unique(original[0, :, 0])), 6)
+
     def test_imported_glyph_centers_visible_ink_and_cleans_isolated_margin_marks(self):
         paper = np.full((120, 110, 3), (185, 201, 216), dtype=np.uint8)
         ink_color = (37, 47, 56)
@@ -86,3 +103,22 @@ class ReferencePreviewTests(unittest.TestCase):
         root.update()
         self.assertIsNone(view.image)
         self.assertEqual(view.cget('text'), '等待原帖')
+
+    def test_qinli_recrop_matches_existing_reference_preview_size(self):
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        with patch.object(App, 'tick'):
+            ui = App(root)
+        root.geometry('1450x1000+32000+32000')
+        root.update()
+        entry = dict(number=1479, character='十', work='颜勤礼碑', page=51, position='第2列第4行')
+        image = np.full((116, 116, 3), 255, dtype=np.uint8)
+        image[8:-8, 52:64] = 0
+        image[52:64, 8:-8] = 0
+        ui.use_numbered_glyph(entry, image, image, '测试')
+        legacy_size = (ui.refview.image.width(), ui.refview.image.height())
+        self.assertGreater(legacy_size[0], 116)
+        entry['crop_method'] = QINLI_CROP_METHOD
+        ui.use_numbered_glyph(entry, image, image, '测试')
+        self.assertEqual((ui.refview.image.width(), ui.refview.image.height()), legacy_size)
+        self.assertEqual(ui.numbered_original.shape, (116, 116, 3))

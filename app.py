@@ -5,6 +5,7 @@ from capture import CAMERA_BACKENDS, Camera
 from roi_picker import pick_roi
 from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, center_original, load_glyph,
                                 open_numbered_picker, read_numbered_entries)
+from qinli_crop import QINLI_CROP_METHOD
 from speech_output import speak, summary_for
 from automatic_tutor import StablePage, assess_page, live_ocr_crop, recognition_model, verify_character
 from writing_tracker import WritingTracker, find_paper, isolate_new_ink
@@ -1116,7 +1117,9 @@ class App:
         self.numbered_target = (entry['work'],self.char.get(),self.source.get())
         if isinstance(reference, np.ndarray):
             shown = center_original(original, reference, character=entry.get("character"))
-            limit = min(245, max(shown.shape[:2])) if entry.get('crop_method') else 245
+            method = entry.get('crop_method')
+            native_preview = method and method != QINLI_CROP_METHOD
+            limit = min(245, max(shown.shape[:2])) if native_preview else 245
             self.show_study_image(self.refview, shown, limit)
         else:
             self.show_study_image(self.refview, original, 245)

@@ -40,7 +40,7 @@
 .\.venv\Scripts\python.exe scripts/recrop_qinli.py
 ```
 
-清单中的 `visual` 表示回到原页核对过的裁框，`screened` 表示通过墨迹边界和质量筛查的裁框。原拓残泐照实保留。
+加 `--check-only` 可先核对裁框和册页哈希。清单中的 `visual` 表示回到原页核对过的裁框，`screened` 表示通过墨迹边界和质量筛查的裁框。重裁样字保留原拓纹理，沿用同一预览尺寸。原拓残泐照实保留。
 
 
 ### 故宫博物院与台北故宫的单字字库
@@ -52,8 +52,10 @@
 | 赵孟頫行书临兰亭序卷 | zhao-lanting | source-zhao-lanting-dpm |
 | 九成宫醴泉铭 | ouyang-jiucheng | source-ouyang-jiucheng-dpm |
 | 赵孟頫行书闲居赋卷 | zhao-xianju | source-zhao-xianju-npm |
+| 赵孟頫赤壁赋 | zhao-former-red-cliff | source-zhao-red-cliff-npm |
+| 赵孟頫后赤壁赋 | zhao-latter-red-cliff | source-zhao-red-cliff-npm |
 
-每套帖本的清单在本目录同名子目录内。把对应馆藏图档放入 data/references 下的子目录，文件名和图档版本以 pages.json 为准。故宫博物院图档以清单列出的公开查看器完整图版为依据，缩略图坐标与清单不兼容。台北故宫《闲居赋》的 pages.json 列出馆藏页与开放 PDF 副本，图档使用其中嵌入的 JPEG 原始数据。导入会校验原图 SHA-256 和字位坐标，并在更新数据库前备份。
+每套帖本的清单在本目录下，目录名包含对应的安装参数。馆藏图档放入表中所列的 data/references 子目录。图档版本、文件名和共享目录以 pages.json 为准。故宫博物院图档使用公开查看器的完整图版。台北故宫馆藏影像使用 PDF 副本中嵌入的 JPEG 原始数据。导入会校验原图 SHA-256 和字位坐标，并在更新数据库前备份。
 
 从项目根目录运行以下命令，替换末尾参数可安装表中的其他帖本。加 --check-only 可只核对原图和样字。
 
@@ -64,3 +66,18 @@
 已校对且有完整裁图的字位可用于临写。正文中的重文符号、原件残损或仍缺合格裁图的字位，可以按编号查看原图局部及审核说明。按上一字、下一字或定时换字时，程序跳过这些字位。
 
 元趙孟頫書閒居賦　卷。國立故宮博物院，台北，CC BY 4.0 @ www.npm.gov.tw。字库样字经过裁切、纸底分离和居中。 [台北故宫藏品与开放授权](https://digitalarchive.npm.gov.tw/Collection/Detail/314?dep=P)
+
+### 安装《赤壁赋》和《后赤壁赋》
+
+两篇共用故書000081的 16 张原版图，分别从 #0001 起编号。前赋用图版 1–8，后赋从图版 8 左侧的题名起，到图版 13 的署款和纪年止。
+
+从 [馆藏影像 PDF 副本](https://commons.wikimedia.org/wiki/File:NPM-%E6%95%85%E6%9B%B8000081_%E5%85%83%E8%B6%99%E5%AD%9F%E9%A0%AB%E6%9B%B8%E5%89%8D%E5%BE%8C%E8%B5%A4%E5%A3%81%E8%B3%A6_%E5%8D%B7.pdf) 下载原始 PDF，并将命令中的 `馆藏影像.pdf` 换成实际路径。提取脚本会校验并保留原始 JPEG，已有完整图档时可直接运行第二条命令。
+
+```powershell
+.\.venv\Scripts\python.exe scripts\extract_npm_pdf_pages.py references/source-zhao-red-cliff-npm/pages.json "馆藏影像.pdf" data/references/source-zhao-red-cliff-npm
+.\.venv\Scripts\python.exe scripts\import_dpm_glyph_cells.py zhao-former-red-cliff zhao-latter-red-cliff
+```
+
+元趙孟頫書前後赤壁賦　卷。國立故宮博物院，台北，CC BY 4.0 @ www.npm.gov.tw。样字经裁切、纸底分离和居中。[台北故宫藏品、释文与开放授权](https://digitalarchive.npm.gov.tw/Collection/Detail/373?dep=P)
+
+字帖录入与样字复核流程见 [字帖字库制作与复核 Skill](../knowledge/skills/calligraphy-copybook-library/SKILL.md)。

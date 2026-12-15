@@ -25,6 +25,8 @@ EDITIONS = {
     'ouyang-jiucheng': ('九成宫醴泉铭', 'dpm', True),
     'zhiyong-qianziwen': ('智永真书千字文', 'dpm', True),
     'zhao-xianju': ('赵孟頫行书闲居赋卷', 'npm', False),
+    'zhao-former-red-cliff': ('赵孟頫赤壁赋', 'npm', False),
+    'zhao-latter-red-cliff': ('赵孟頫后赤壁赋', 'npm', False),
 }
 CROP_METHOD = 'dpm-cells-2'
 
@@ -133,6 +135,10 @@ def install(root, key, *, check_only=False):
     if not (manifest_dir / 'glyph-cells.json').is_file():
         manifest_dir = source_dir
     page_manifest = json.loads((manifest_dir / 'pages.json').read_text('utf8'))
+    image_directory = page_manifest.get('image_directory', source_dir.name)
+    if Path(image_directory).name != image_directory or image_directory in ('', '..'):
+        raise ValueError('图档目录必须是参考库下的目录名')
+    image_dir = root / image_directory
     cells = json.loads((manifest_dir / 'glyph-cells.json').read_text('utf8'))
     if 'transcription' in page_manifest:
         transcript = manifest_dir / page_manifest['transcription']
@@ -184,7 +190,7 @@ def install(root, key, *, check_only=False):
         seen.add(cell_key)
         info = pages[page]
         if page != last_page:
-            image_path = source_dir / info['file']
+            image_path = image_dir / info['file']
             if digest(image_path) != info['sha256']:
                 raise ValueError(f'原图校验失败 {image_path.name}')
             image = read_image(image_path)

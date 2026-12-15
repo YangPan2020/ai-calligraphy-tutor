@@ -9,6 +9,8 @@
     {"id":"zhao_running", "work":"赵孟頫行书（待指定帖本）", "author":"赵孟頫", "script":"行书", "medium":"待指定", "status":"planned", "focus":""},
     {"id":"zhao_luoshen", "work":"赵孟頫行书洛神赋卷", "author":"赵孟頫", "script":"行书", "medium":"纸本墨迹", "status":"prototype", "focus":"按故宫纸本同字临写，观察行楷相兼的点画、转折与部件呼应。以当次原字定位主笔、重心和布白。"},
     {"id":"zhao_xianju", "work":"赵孟頫行书闲居赋卷", "author":"赵孟頫", "script":"行书", "medium":"纸本墨迹", "status":"prototype", "focus":"以台北故宫纸本墨迹的同字为准，观察单字重心、部件收放与转折提按。结合原帖可见的笔势和留白提出练习建议，连写处以实际可辨的笔画为依据。"},
+    {"id":"zhao_former_red_cliff", "work":"赵孟頫赤壁赋", "author":"赵孟頫", "script":"行楷", "medium":"纸本墨迹", "status":"prototype", "focus":"以台北故宫藏卷前赋的同字为准，观察主笔走向、部件收放、转折和布白。根据原帖可见的墨迹比较细笔与粗笔的呼应。"},
+    {"id":"zhao_latter_red_cliff", "work":"赵孟頫后赤壁赋", "author":"赵孟頫", "script":"行楷", "medium":"纸本墨迹", "status":"prototype", "focus":"以台北故宫藏卷后赋的同字为准，观察结构重心、主笔、疏密与笔势。结合字位判断明显的牵丝和连写。"},
     {"id":"zhao_lanting", "work":"赵孟頫行书临兰亭序卷", "author":"赵孟頫", "script":"行书", "medium":"绢本墨迹", "status":"prototype", "focus":"按赵孟頫临本正文评价，观察起收呼应、行书部件比例和疏密。保留临本自身的字形。"},
     {"id":"ouyang_jiucheng", "work":"九成宫醴泉铭", "author":"欧阳询", "script":"楷书", "medium":"南宋碑刻拓本", "status":"prototype", "focus":"同字观察结体收放、主笔伸展、相对粗细与空白。小心区分残泐、补描和可见字形。"}
   ]

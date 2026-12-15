@@ -1,10 +1,14 @@
 """Apply the reviewed Palace Museum Yan Qinli crop coordinates to a local library."""
 
 import argparse
+from contextlib import closing
 import csv
+from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import sqlite3
 import sys
 
 import cv2
@@ -13,12 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from engine import geometry, read_image
 from library import Library
+from qinli_crop import QINLI_CROP_METHOD, isolate_rubbing
 from scripts.import_reviewed_dpm_pages import EDITION, normalize_crop
 
 MANIFEST = ROOT / 'references' / 'yan-qinli-recrop.json'
 
 
-def recrop(root, report=None):
+def recrop(root, report=None, *, check_only=False):
     root = Path(root)
     manifest = json.loads(MANIFEST.read_text('utf-8'))
     path = root / 'numbered-glyphs.json'
@@ -29,7 +34,7 @@ def recrop(root, report=None):
     pages = {}
     ready = []
     report_rows = []
-    for number, patch in manifest['crops'].items():
+    for number, patch in {**manifest['crops'], **manifest.get('isolated_crops', {})}.items():
         entry = by_number[int(number)]
         page = patch['page']
         if (entry['work'],entry['page'],entry['character']) != (
@@ -47,43 +52,62 @@ def recrop(root, report=None):
             raise ValueError(f'第 {number} 号的新裁框越界')
         bounds = [x,y,right-x,bottom-y]
         original_crop = image[y:bottom,x:right]
-        clean = normalize_crop(original_crop)
+        isolated = 'seeds' in patch
+        revision = 2 if isolated else 1
         try:
-            warnings = geometry(clean)['警告']
+            if isolated:
+                seeds = [(sx-x, sy-y) for sx, sy in patch['seeds']]
+                original_crop, clean = isolate_rubbing(original_crop, seeds, patch['cutoff'])
+            else:
+                clean = normalize_crop(original_crop)
+            warnings = geometry(clean, character=entry['character'])['警告']
         except ValueError as error:
             warnings = [str(error)]
         if warnings:
+            if isolated:
+                raise ValueError(f'第 {number} 号重裁未通过检查：{"、".join(warnings)}')
             report_rows.append([number,entry['character'],page,'保留旧裁图', '、'.join(warnings)])
             continue
-        ready.append((entry,patch,bounds,digest,original_crop,clean))
+        patch_hash = hashlib.sha256(json.dumps(patch,sort_keys=True).encode()).hexdigest()
+        current = (entry.get('ref_id') and entry.get('crop_revision') == revision
+                   and entry.get('bbox_xywh') == bounds
+                   and (not isolated or entry.get('crop_patch_sha256') == patch_hash))
+        if not current:
+            ready.append((entry,patch,bounds,digest,original_crop,clean,revision,patch_hash))
+        result = ('原页逐字检查' if patch['review']=='visual' else '墨迹边界筛查后重裁')
+        report_rows.append([number,entry['character'],entry['page'],result,''])
 
     # Validate the entire source and position mapping before changing the index.
-    library = Library(root)
-    changes = 0
-    for entry,patch,bounds,digest,original_crop,clean in ready:
-        number = entry['number']
-        if entry.get('crop_revision') != 1 or entry.get('bbox_xywh') != bounds:
+    if ready and not check_only:
+        library = Library(root)
+        stamp = datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        shutil.copy2(path, root / f'numbered-glyphs.pre-qinli-{stamp}.json.bak')
+        with closing(sqlite3.connect(library.db)) as source, closing(
+                sqlite3.connect(root / f'references.pre-qinli-{stamp}.sqlite.bak')) as backup:
+            source.backup(backup)
+        for entry,patch,bounds,digest,original_crop,clean,revision,patch_hash in ready:
             caption = f"{EDITION} · 册页{entry['page']} · {entry['position']}"
             rid = library.add(entry['work'],entry['character'],caption,clean,edition=EDITION,
                               page_label=str(entry['page']),bbox=bounds,original_sha256=digest,
-                              license_status='馆藏原图，本机参考',polarity='white-on-black')
+                              license_status='馆藏原图，本机参考',polarity='white-on-black',
+                              user_confirmed=False)
             original = root / f'{rid}-original.png'
             ok, data = cv2.imencode('.png',original_crop)
             if not ok:
-                raise ValueError(f'不能保存第 {number} 号原拓')
+                raise ValueError(f"不能保存第 {entry['number']} 号原拓")
             data.tofile(str(original))
             entry.update(ref_id=rid, bbox_xywh=bounds, bbox_xyxy=patch['bbox_xyxy'],
                          page_sha256=digest, crop_sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
-                         preview=original.relative_to(root).as_posix(), crop_revision=1)
-            changes += 1
-        report_rows.append([number,entry['character'],entry['page'],
-                            '原页逐字检查' if patch['review']=='visual' else '墨迹边界筛查后重裁',''])
-    if changes:
+                         preview=original.relative_to(root).as_posix(), crop_revision=revision)
+            if revision == 2:
+                entry.update(crop_method=QINLI_CROP_METHOD,crop_patch_sha256=patch_hash)
+                if entry.get('review') == 'text_checked_crop_unusable':
+                    entry['review'] = 'text_checked'
         replacement = path.with_suffix('.tmp')
         replacement.write_text(json.dumps(entries,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-        replacement.replace(path)
         library.confirm_edition_entries(manifest['work'],EDITION,
                                         [e['ref_id'] for e in entries if e.get('ref_id')])
+        replacement.replace(path)
     if report is not None:
         audited = {int(row[0]) for row in report_rows}
         report_rows.extend([e['number'],e.get('character'),e['page'],
@@ -93,12 +117,13 @@ def recrop(root, report=None):
             writer = csv.writer(stream)
             writer.writerow(['编号','字','册页','处理结果','备注'])
             writer.writerows(sorted(report_rows,key=lambda row:int(row[0])))
-    return changes,sum(bool(e.get('ref_id')) for e in entries)
+    return len(ready),sum(bool(e.get('ref_id')) for e in entries)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=ROOT/'data'/'references')
     parser.add_argument('--report',type=Path)
+    parser.add_argument('--check-only',action='store_true')
     args = parser.parse_args()
-    print(recrop(args.root,args.report))
+    print(recrop(args.root,args.report,check_only=args.check_only))
