@@ -109,3 +109,4 @@ def nearby_reference_hints(readings, entries, matched):
             hints[i] = sorted(found, key=lambda entry: (
                 min(abs(entry['page'] - page) for page in pages), entry['number']))
     return hints
+

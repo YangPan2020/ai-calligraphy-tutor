@@ -189,3 +189,4 @@ def style_report(widget):
     widget.tag_configure("report-score", font=(UI_FONT, 17, "bold"), foreground=CINNABAR)
     widget.tag_configure("report-section", font=(UI_FONT, 10, "bold"), foreground=JADE)
     widget.tag_configure("report-muted", foreground=MUTED)
+

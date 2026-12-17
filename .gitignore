@@ -18,7 +18,10 @@ reports/
 /docs/PROGRESS.md
 /scripts/migrate_ollama_models.py
 /test/review-local-sample.cmd
+<<<<<<< HEAD
 /docs/images/desktop-preview.png
+=======
+>>>>>>> 74efd52 (修复主页图片显示异常的问题。)
 
 
 # Local release verification, credentials, and generated assets
