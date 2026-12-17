@@ -83,11 +83,77 @@ class SettledGlyphDetector:
         agree = np.linalg.norm(delta-median,axis=1)<2.2
         return np.linalg.norm(median)>1.2 and agree.sum()>=12 and min(np.ptp(origin[agree],axis=0))>32
 
+    def _overlapping_capture(self, box):
+        x,y,w,h = box
+        for old in self.submitted:
+            bx,by,bw,bh = old
+            if (min(x+w,bx+bw)-max(x,bx) > .48*min(w,bw) and
+                    min(y+h,by+bh)-max(y,by) > .48*min(h,bh)):
+                return old
+        return None
+
+    def _include_detached_ink(self, box, index, labels, stats, novel):
+        """Keep stable new dots inside the glyph, without drawing connecting lines."""
+        x,y,w,h = box
+        region = np.s_[y:y+h,x:x+w]
+        groups = labels[region]
+        fresh = novel[region] != 0
+        mark = fresh & (groups == index)
+        other = fresh & (groups != index)
+        if not other.any():
+            return mark
+        # Stats include a three-pixel dilation for grouping. The actual ink
+        # must fit inside this crop with a margin, even if its halo crosses it.
+        minimum = max(5, mark.sum()*.01)
+        for label in np.unique(groups[other]):
+            bx,by,bw,bh,_ = stats[label]
+            if (bx+3 <= x or by+3 <= y or bx+bw-3 >= x+w or by+bh-3 >= y+h
+                    or max(bw-6,bh-6) > .55*max(w,h)):
+                continue
+            part = other & (groups == label)
+            area = part.sum()
+            if area < minimum or np.count_nonzero(self.activity[region][part]) < .5*area:
+                continue
+            # An old mark under a moving hand or one frame of sensor noise
+            # cannot supply a stable, newly written stroke.
+            seen = self.ink_seen[region][part]
+            if np.count_nonzero((seen > 0) & (seen <= self.frame_number-2)) >= .8*area:
+                mark |= part
+        return mark
+
+    def _new_strokes(self, previous, box, mark):
+        # Compare actual ink, not bounding-box growth. A final stroke can
+        # fit entirely inside the first crop. Allow one pixel of camera jitter.
+        bx,by,bw,bh = previous
+        x,y,w,h = box
+        _, old = self.submitted[previous]
+        aligned = np.zeros_like(mark, dtype=np.uint8)
+        left,top = max(bx,x),max(by,y)
+        right,bottom = min(bx+bw,x+w),min(by+bh,y+h)
+        aligned[top-y:bottom-y,left-x:right-x] = old[top-by:bottom-by,left-bx:right-bx]
+        kernel = np.ones((3,3),np.uint8)
+        retained = np.count_nonzero(cv2.dilate(mark.astype(np.uint8),kernel) & aligned)
+        if retained < old.sum()*.80:
+            return False
+        extra = mark & (cv2.dilate(aligned,kernel) == 0)
+        if extra.sum() >= max(14,old.sum()*.065):
+            return True
+        # A late dot can be smaller than the normal growth threshold. Only
+        # accept a compact addition separated from the old stroke edges.
+        distant = extra & (cv2.dilate(aligned,np.ones((7,7),np.uint8)) == 0)
+        if distant.sum() < max(8,old.sum()*.02):
+            return False
+        _, _, parts, _ = cv2.connectedComponentsWithStats(distant.astype(np.uint8))
+        return any(min(w,h) >= 3 and n >= max(8,old.sum()*.02) for _,_,w,h,n in parts[1:])
+
     def update(self, view, skin, expected_aspect=None):
         self.preview = None
         self.frame_number += 1
         gray = cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)
-        ink = (gray < 55).astype(np.uint8)
+        # Area downsampling turns fine, dark strokes grey. Use the exposed
+        # paper tone for contrast while keeping mid-tone shadows out.
+        threshold = int(np.clip(np.percentile(gray[::4,::4], 80)*.40, 55, 98))
+        ink = (gray < threshold).astype(np.uint8)
         blue, green, red = cv2.split(view.astype(np.int16))
         skin = ((skin != 0) & (red-green > 25) & (red-blue > 35) & (gray > 58)).astype(np.uint8)
         skin = cv2.morphologyEx(skin,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
@@ -96,6 +162,7 @@ class SettledGlyphDetector:
             self.previous = gray
             self.submitted.clear()
             self.blank = np.zeros_like(paper)
+            self.prior_ink = ink.copy()
             self.paper_exposure = paper.astype(np.uint8)
             self.activity = np.zeros_like(gray)
             self.ink_seen = np.zeros(gray.shape,np.int32)
@@ -107,13 +174,13 @@ class SettledGlyphDetector:
         self.previous = gray
         self.had_hand |= np.count_nonzero(skin & change) > 15
         # Brief changes in exposure or a hand covering old ink must not re-arm it.
-        for box, empty_frames in list(self.submitted.items()):
+        for box, (empty_frames, old) in list(self.submitted.items()):
             x,y,w,h = box
             clean = paper[y:y+h,x:x+w].mean() > .92 and ink[y:y+h,x:x+w].mean() < .025
             if clean and empty_frames >= 3:
                 del self.submitted[box]
             else:
-                self.submitted[box] = empty_frames+1 if clean else 0
+                self.submitted[box] = (empty_frames+1 if clean else 0, old)
         self.tip = held_tip(gray,(blue,green,red),skin,change)
         if self.tip is not None and (not self.clear_tip_path or self.clear_tip_path[-1] != self.tip):
             self.clear_tip_path.append(self.tip)
@@ -124,6 +191,7 @@ class SettledGlyphDetector:
         # which were empty. Check for coherent movement before accepting ink.
         if moved_area > max(120,gray.size*.009) and self._sheet_shift(gray,skin):
             self.blank = np.zeros_like(paper)
+            self.prior_ink = ink.copy()
             self.paper_exposure = paper.astype(np.uint8)
             self.clear_tip_path.clear()
             self.activity.fill(0)
@@ -134,18 +202,30 @@ class SettledGlyphDetector:
             return None
         # Remember where moving fingers or a moving tip reached an exposed sheet.
         reach = cv2.dilate(skin, np.ones((43,43),np.uint8))
-        motion = cv2.dilate((change & ((reach > 0) | (gray < 80))).astype(np.uint8), np.ones((13,13),np.uint8))
+        motion = cv2.dilate((change & ((reach > 0) | (ink != 0))).astype(np.uint8), np.ones((13,13),np.uint8))
         self.activity[motion > 0] = 1
         # A single pale frame is not proof that the sheet was unwritten here.
         # In particular, skin glare or a lifted sheet can briefly hide old ink.
         np.minimum(self.paper_exposure+1,4,out=self.paper_exposure)
         self.paper_exposure[~paper] = 0
-        self.blank |= self.paper_exposure >= 4
+        # Ink visible before this tracking run stays old even if glare or a
+        # hand briefly makes the same spot look like blank paper.
+        self.blank |= (self.paper_exposure >= 4) & (self.prior_ink == 0)
         novel = ink & self.blank.astype(np.uint8)
         self.ink_seen[(novel != 0) & (self.ink_seen == 0)] = self.frame_number
         self.ink_seen[paper] = 0
         grouped = cv2.dilate(novel, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
         _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
+        # A detached lower component can arrive after an apparent pause.
+        # Join only within the horizontal footprint of the previous capture.
+        if expected_aspect and self.submitted:
+            for bx,by,bw,bh in self.submitted:
+                for xx,yy,ww,hh,_ in stats[1:]:
+                    if (by+bh <= yy <= by+bh+max(3,bw*.15) and 10 <= ww <= bw
+                            and bx-2 <= xx and xx+ww <= bx+bw+2
+                            and yy+hh-by <= max(bh*1.5,bw/expected_aspect*1.25)):
+                        grouped[by+bh-1:yy+1,xx:xx+ww] = 1
+            _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
         # Left and right radicals can be farther apart than two adjacent strokes.
         # Bridge only tall, aligned pieces that together fit one character cell.
         pieces = [(i,b) for i,b in enumerate(stats[1:],1) if 12 <= b[3] <= gray.shape[0]*.45 and b[2] >= 5]
@@ -205,14 +285,15 @@ class SettledGlyphDetector:
                 continue
             if max(w,h) < .47*typical_size:
                 continue
-            if any(min(x+w,bx+bw)-max(x,bx) > .48*min(w,bw) and
-                   min(y+h,by+bh)-max(y,by) > .48*min(h,bh)
-                   for bx,by,bw,bh in self.submitted):
+            previous = self._overlapping_capture((x,y,w,h))
+            if previous and not expected_aspect:
                 continue
             if not .36 <= w/h <= 2.5:
                 continue
             region = np.s_[y:y+h,x:x+w]
-            mark = (labels[region] == index) & (novel[region] != 0)
+            mark = self._include_detached_ink((x,y,w,h), index, labels, stats, novel)
+            if previous and not self._new_strokes(previous, (x,y,w,h), mark):
+                continue
             if expected_aspect:
                 _,_,mw,mh = cv2.boundingRect(mark.astype(np.uint8))
                 if mh == 0 or not .63*expected_aspect <= mw/mh <= 1.65*expected_aspect:
@@ -246,11 +327,13 @@ class SettledGlyphDetector:
             key = (x,y,w,h)
             repeats = 1 + max((v for k,v in self.pending.items() if max(abs(a-b) for a,b in zip(k,key)) <= 2),default=0)
             next_pending[key] = repeats
-            if repeats >= 4:
+            # A revision already passed the added-stroke test, including
+            # compact late dots that occupy less than ten percent of the glyph.
+            if repeats >= (8 if expected_aspect else 4):
                 seen = self.ink_seen[region][mark]
                 percentile = len(seen)*9//10
-                recent = int(np.partition(seen, percentile)[percentile])
-                if recent >= self.last_submitted_ink and (newest is None or recent > newest[0]):
+                recent = int(seen.max() if previous else np.partition(seen, percentile)[percentile])
+                if recent > self.last_submitted_ink and (newest is None or recent > newest[0]):
                     newest = recent,key,mark
         self.pending = next_pending
         if newest is None:
@@ -258,9 +341,13 @@ class SettledGlyphDetector:
         self.last_submitted_ink,key,mark = newest
         x,y,w,h = key
         region = np.s_[y:y+h,x:x+w]
-        self.blank[region][cv2.dilate(mark.astype(np.uint8),np.ones((3,3),np.uint8)) != 0] = False
-        self.activity[region] = 0
-        self.submitted[key] = 0
+        previous = self._overlapping_capture(key)
+        if previous:
+            del self.submitted[previous]
+        if not expected_aspect:
+            self.blank[region][cv2.dilate(mark.astype(np.uint8),np.ones((3,3),np.uint8)) != 0] = False
+            self.activity[region] = 0
+        self.submitted[key] = (0, mark.copy())
         if len(self.submitted)>64:
             del self.submitted[next(iter(self.submitted))]
         return key,mark.astype(np.uint8)

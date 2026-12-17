@@ -8,7 +8,7 @@ import numpy as np
 
 from calligraphy_tutor.app import App
 from calligraphy_tutor.numbered_reference import REFERENCE_INTERVALS, ReferenceTimer
-from calligraphy_tutor.writing_tracker import WritingTracker, WritingUpdate
+from calligraphy_tutor.writing_tracker import WritingUpdate
 
 
 class ReferenceControlsTests(unittest.TestCase):
@@ -119,7 +119,7 @@ class ReferenceCountdownTests(unittest.TestCase):
         ui.live_enabled = True
         ui.live_pending = deque()
         ui.live_tracker.writing = False
-        ui.live_tracker.settled.pending = {}
+        ui.live_tracker.settled.pending = False
         ui.overlay_hold_until = 0
         ui.writer = ui.roi_window = ui.pending_page = None
         ui.busy = ui.page_batch_active = ui.auto_enabled = ui.live_review_active = False
@@ -129,18 +129,19 @@ class ReferenceCountdownTests(unittest.TestCase):
     def test_thirty_seconds_is_available(self):
         self.assertIn(30, REFERENCE_INTERVALS)
 
-    def test_writing_counts_down_to_zero_without_switching_mid_stroke(self):
+    def test_deadline_forces_switch_even_mid_stroke_with_pending_crop(self):
         ui = self.make_app()
         ui.live_tracker.writing = True
         with patch('calligraphy_tutor.app.time.monotonic') as clock:
             clock.return_value = 10
             ui.update_reference_timer()
             ui.reference_countdown.set.assert_called_with('剩余 20 秒')
-            clock.return_value = 31
-            ui.update_reference_timer()
-            ui.reference_countdown.set.assert_called_with('剩余 0 秒')
-            ui.step_reference.assert_not_called()
-            ui.live_tracker.writing = False
+            ui.live_tracker.settled.pending = {(1, 2, 3, 4): 3}
+            ui.live_pending.append(object())
+            ui.overlay_hold_until = 55
+            ui.reference_duration.instate.return_value = True
+            ui.root.grab_current.return_value = object()
+            clock.return_value = 30
             ui.update_reference_timer()
             ui.step_reference.assert_called_once_with(1, timed=True)
 
@@ -154,30 +155,6 @@ class ReferenceCountdownTests(unittest.TestCase):
             clock.return_value = 30
             ui.update_reference_timer()
             ui.step_reference.assert_called_once_with(1, timed=True)
-
-    def test_settling_glyph_defers_switch_until_captured(self):
-        ui = self.make_app()
-        ui.live_tracker = WritingTracker()
-        ui.live_tracker.settled.pending[(10, 10, 20, 20)] = 3
-        with patch('calligraphy_tutor.app.time.monotonic', return_value=31):
-            ui.update_reference_timer()
-            ui.reference_countdown.set.assert_called_with('剩余 0 秒')
-            ui.step_reference.assert_not_called()
-            ui.live_tracker.settled.pending.clear()
-            ui.update_reference_timer()
-            ui.step_reference.assert_called_once_with(1, timed=True)
-
-    def test_queued_page_is_submitted_before_a_deferred_switch(self):
-        ui = self.make_app()
-        page = ui.pending_page = object()
-        ui.submit_auto = Mock()
-        with patch('calligraphy_tutor.app.time.monotonic', return_value=31):
-            ui.update_reference_timer()
-            ui.reference_countdown.set.assert_called_with('剩余 0 秒')
-            ui.step_reference.assert_not_called()
-            ui.start_pending_page()
-            ui.submit_auto.assert_called_once_with(page, whole_page=True)
-            self.assertIsNone(ui.pending_page)
 
     def test_overlay_display_alone_does_not_pause_switch(self):
         ui = self.make_app()

@@ -2,6 +2,7 @@
 import base64
 import os
 import subprocess
+import time
 
 SCRIPT = r"""
 $ErrorActionPreference='Stop'
@@ -34,12 +35,30 @@ def summary_for(report):
     return " ".join(snippets)
 
 
-def speak(message):
+def speak(message, *, cancel=None):
     shell = os.path.join(os.environ["SystemRoot"],"System32","WindowsPowerShell","v1.0","powershell.exe")
     encoded_script = base64.b64encode(SCRIPT.encode("utf-16le")).decode("ascii")
     encoded_text = base64.b64encode(message.encode("utf-8"))
-    result = subprocess.run([shell,"-NoProfile","-NonInteractive","-EncodedCommand",encoded_script],
-                            input=encoded_text,capture_output=True,timeout=50,
-                            creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-    if result.returncode:
+    if cancel is not None and cancel.is_set():
+        return
+    with subprocess.Popen([shell,"-NoProfile","-NonInteractive","-EncodedCommand",encoded_script],
+                          stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                          creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)) as process:
+        deadline = time.monotonic() + 50
+        try:
+            process.stdin.write(encoded_text)
+            process.stdin.close()
+            while process.poll() is None:
+                if cancel is not None and cancel.is_set():
+                    return
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("朗读超时")
+                try:
+                    process.wait(timeout=.1)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
+            if process.poll() is None:
+                process.terminate()
+    if process.returncode:
         raise RuntimeError("无法朗读。请检查 Windows 是否已安装可用的中文桌面语音。")

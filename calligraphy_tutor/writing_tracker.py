@@ -235,6 +235,12 @@ class WritingTracker:
         x1,y1 = round((ox+x+w)/sx),round((oy+y+h)/sy)
         mask = cv2.dilate(mark,np.ones((3,3),np.uint8))
         mask = cv2.resize(mask,(x1-x0,y1-y0),interpolation=cv2.INTER_NEAREST)
+        if found is not None and scale < 1:
+            # Recover a one-pixel edge lost when the tracking grid was reduced.
+            # Only existing dark pixels adjacent to supported ink can return.
+            gray = cv2.cvtColor(frame[y0:y1,x0:x1],cv2.COLOR_BGR2GRAY)
+            dark = (gray < 128).astype(np.uint8)
+            mask |= dark & cv2.dilate(mask & dark,np.ones((3,3),np.uint8))
         if found is None:
             return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,
                            completed=False,finish_event=None,status='正在跟踪笔尖旁露出的墨迹…')

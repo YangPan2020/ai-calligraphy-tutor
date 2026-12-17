@@ -28,6 +28,7 @@ EDITIONS = {
     'zhiyong-ink': ('智永真书千字文墨迹版', 'yac', False),
     'yan-dongfang': ('东方朔画赞碑', 'local', True),
     'shengjiao': ('集王圣教序', 'jiguzuo', True),
+    'zhao-meihua': ('赵孟頫梅花诗', 'yac', True),
     'zhao-xianju': ('赵孟頫行书闲居赋卷', 'npm', False),
     'zhao-former-red-cliff': ('赵孟頫赤壁赋', 'npm', False),
     'zhao-latter-red-cliff': ('赵孟頫后赤壁赋', 'npm', False),
@@ -139,22 +140,18 @@ def frame_glyph(crop, ink, bbox):
 
 def install(root, key, *, check_only=False):
     work, institution_key, rubbing = EDITIONS[key]
-    keep_texture = key == 'shengjiao'
+    keep_texture = key in ('shengjiao', 'zhao-meihua')
     crop_method = TEXTURED_RUBBING_METHOD if keep_texture else CROP_METHOD
-    source_name = f'source-{key}-{institution_key}'
-    source_dir = root / source_name
-    manifest_dir = ROOT / 'references' / source_name
-    if not (manifest_dir / 'glyph-cells.json').is_file():
-        manifest_dir = source_dir
-    page_manifest = json.loads((manifest_dir / 'pages.json').read_text('utf8'))
+    source_dir = root / f'source-{key}-{institution_key}'
+    page_manifest = json.loads((source_dir / 'pages.json').read_text('utf8'))
     native_source_preview = page_manifest.get('native_source_preview', key == 'shengjiao')
     image_directory = page_manifest.get('image_directory', source_dir.name)
     if Path(image_directory).name != image_directory or image_directory in ('', '..'):
         raise ValueError('图档目录必须是参考库下的目录名')
     image_dir = root / image_directory
-    cells = json.loads((manifest_dir / 'glyph-cells.json').read_text('utf8'))
+    cells = json.loads((source_dir / 'glyph-cells.json').read_text('utf8'))
     if 'transcription' in page_manifest:
-        transcript = manifest_dir / page_manifest['transcription']
+        transcript = source_dir / page_manifest['transcription']
         reading = ''.join(cell[3] or '' for cell in cells)
         if (digest(transcript) != page_manifest['transcription_sha256']
                 or reading != transcript.read_text('utf8').strip()):

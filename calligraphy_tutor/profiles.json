@@ -10,6 +10,7 @@
     {"id":"wang_shengjiao", "browse_all_positions":true, "work":"集王圣教序", "author":"王羲之书迹，怀仁集字", "script":"行书", "medium":"宋拓碑刻", "status":"prototype", "focus":"以指定宋拓同一字位为准，观察字势、欹正、部件收放、转折、点画呼应和布白。区分可见牵丝与石面残泐、拓墨和钤印，不从静态碑拓断定运笔顺序或压力。"},
     {"id":"zhao_regular", "work":"赵孟頫楷书（待指定帖本）", "author":"赵孟頫", "script":"楷书", "medium":"待指定", "status":"planned", "focus":""},
     {"id":"zhao_running", "work":"赵孟頫行书（待指定帖本）", "author":"赵孟頫", "script":"行书", "medium":"待指定", "status":"planned", "focus":""},
+    {"id":"zhao_meihua", "browse_all_positions":true, "work":"赵孟頫梅花诗", "author":"赵孟頫书，苏轼诗", "script":"行书", "medium":"《渤海藏真帖》刻帖拓本", "status":"prototype", "focus":"以指定拓本同一字位观察欹正、圆转、部件收放和布白；区分拓印斑驳、重文符号和可见笔画，不从静态拓本断言提按或笔顺。"},
     {"id":"zhao_luoshen", "work":"赵孟頫行书洛神赋卷", "author":"赵孟頫", "script":"行书", "medium":"纸本墨迹", "status":"prototype", "focus":"按故宫纸本同字临写，观察行楷相兼的点画、转折与部件呼应。以当次原字定位主笔、重心和布白。"},
     {"id":"zhao_xianju", "work":"赵孟頫行书闲居赋卷", "author":"赵孟頫", "script":"行书", "medium":"纸本墨迹", "status":"prototype", "focus":"以台北故宫纸本墨迹的同字为准，观察单字重心、部件收放与转折提按。结合原帖可见的笔势和留白提出练习建议，连写处以实际可辨的笔画为依据。"},
     {"id":"zhao_former_red_cliff", "work":"赵孟頫赤壁赋", "author":"赵孟頫", "script":"行楷", "medium":"纸本墨迹", "status":"prototype", "focus":"以台北故宫藏卷前赋的同字为准，观察主笔走向、部件收放、转折和布白。根据原帖可见的墨迹比较细笔与粗笔的呼应。"},

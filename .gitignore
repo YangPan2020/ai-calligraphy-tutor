@@ -18,6 +18,7 @@ reports/
 /docs/PROGRESS.md
 /scripts/migrate_ollama_models.py
 /test/review-local-sample.cmd
+/docs/images/desktop-preview.png
 
 
 # Local release verification, credentials, and generated assets

@@ -241,6 +241,25 @@ def same_character(target, reading):
     return target == reading or {target, reading} == {'温', '溫'}
 
 
+def read_live_character(frame, original, tracking, selection, model, cancel):
+    # Both reads are blind. The selected character is never in the OCR prompt.
+    use_camera = tracking.get('finish_event') == 'settled_glyph' and original is not None
+    source = original if use_camera else frame
+    first = verify_character(live_ocr_crop(source), model, cancel=cancel)
+    if (not use_camera or not selection or same_character(selection['character'], first)
+            or cancel.is_set() or np.array_equal(source, frame)):
+        return first
+    # Ink isolation suppresses paper texture and neighbouring marks. Preserve
+    # the first reading if neither image confirms the intended character.
+    try:
+        second = verify_character(live_ocr_crop(frame), model, cancel=cancel)
+    except (OSError, ValueError, requests.RequestException):
+        return first
+    tracking['camera_reading'] = first
+    tracking['isolated_reading'] = second
+    return second if same_character(selection['character'], second) else first or second
+
+
 def recognition_model(selected):
     if os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama':
         return DEFAULT_MODEL
@@ -280,7 +299,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
     if not items or cancel.is_set():
         return
     folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=False)
+    folder.mkdir(parents=True, exist_ok=tracking is not None)
     save_image(folder/"page.jpg",frame)
     if capture_source is not None:
         save_image(folder/'capture-original.jpg',capture_source)

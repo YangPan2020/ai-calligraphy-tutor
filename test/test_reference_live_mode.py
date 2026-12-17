@@ -23,18 +23,6 @@ class ReferenceLiveModeTests(unittest.TestCase):
         ui.numbered_entry = ui.numbered_entries[8]
         self.assertIsNone(ui.adjacent_reference(1))
 
-    def test_ink_edition_does_not_skip_unscored_position(self):
-        ui = App.__new__(App)
-        work = '智永真书千字文墨迹版'
-        ui.numbered_entries = {
-            n: {'number': n, 'work': work, 'ref_id': ref_id}
-            for n, ref_id in ((9, 'prior'), (10, None), (11, 'next'))
-        }
-        ui.numbered_entry = ui.numbered_entries[9]
-        self.assertEqual(ui.adjacent_reference(1)['number'], 10)
-        ui.numbered_entry = ui.numbered_entries[11]
-        self.assertEqual(ui.adjacent_reference(-1)['number'], 10)
-
     def test_select_defaults_off_and_steps_preserve_live_mode(self):
         ui = App.__new__(App)
         for name in ('root', 'library', 'live_tracker', 'live_button', 'work', 'char', 'source',

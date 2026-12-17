@@ -8,11 +8,13 @@ from .numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, browse_all
                                 numbered_index, read_numbered_entries, reference_page_label)
 from .qinli_crop import QINLI_CROP_METHOD, TEXTURED_RUBBING_METHOD
 from .speech_output import speak, summary_for
-from .automatic_tutor import StablePage, assess_page, live_ocr_crop, recognition_model, verify_character
+from .study_scoring import study_overlay
+from .automatic_tutor import StablePage, assess_page, read_live_character, recognition_model
 from .writing_tracker import WritingTracker, find_paper, isolate_new_ink
 from .windows_camera import camera_roll, launch_camera, new_photos, photo_snapshot
 from .recording import verify_recording
-from .history import add_feedback, compare_reports, list_feedback, practice_history
+from .history import (add_feedback, compare_reports, list_feedback, practice_history,
+                      merge_practice_record, read_json_object, recent_live_practice, write_json_atomic)
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from datetime import date
@@ -43,6 +45,7 @@ class App:
         self.live_sample_time = 0
         self.live_preview_count = None
         self.live_visual_time = 0
+        self.live_capture_visible = False
         self.overlay_hold_until = 0.0
         self.held_overlay = None
         self.pending_page = None
@@ -98,6 +101,7 @@ class App:
             menu.add_command(label=label,command=action)
         more.configure(menu=menu)
         more.pack(side='left')
+        ttk.Button(toolbar, text='练习历史', command=lambda: self.open_history(all_records=True)).pack(side='left', padx=6)
         status_line = ttk.Label(root, textvariable=self.status, padding=(3, 6), style='Status.TLabel')
         status_line.pack(fill='x', padx=16)
         status_line.bind('<Configure>', lambda event: status_line.configure(wraplength=event.width - 8))
@@ -113,6 +117,7 @@ class App:
         self.advance_character = threading.Event()
         self.speech_requested = tk.BooleanVar(value=False)
         self.speech_results = Queue(maxsize=1)
+        self.speech_cancel = threading.Event()
         self.speech_active = False
         self.auto_events = Queue()
         self.live_review_active = False
@@ -138,6 +143,7 @@ class App:
         self.numbered_entries = {}
         self.numbered_entry = None
         self.reference_timer = ReferenceTimer()
+        self.reference_timer_paused = False
         self.reference_auto_enabled = tk.BooleanVar(value=False)
         self.reference_interval = tk.StringVar(value=f'{REFERENCE_INTERVALS[0]} 秒')
         self.reference_countdown = tk.StringVar()
@@ -208,20 +214,51 @@ class App:
         review_panel.rowconfigure(0,weight=1)
         results_panel=ttk.Frame(review_panel)
         results_panel.grid(row=0,column=0,sticky='ns',padx=(0,8))
-        ttk.Label(results_panel,text='本轮识字',font=(UI_FONT, 10, 'bold')).pack(anchor='w')
+        self.result_heading = ttk.Label(results_panel,text='本轮识字',font=(UI_FONT, 10, 'bold'))
+        self.result_heading.pack(anchor='w')
         self.next_button=ttk.Button(results_panel,text='下一字',command=self.next_character,state='disabled')
         self.next_button.pack(fill='x',pady=(3,0))
-        ttk.Checkbutton(results_panel,text='自动朗读',variable=self.speech_requested).pack(anchor='w')
+        self.auto_speech_control = ttk.Checkbutton(results_panel,text='自动朗读',variable=self.speech_requested)
+        self.auto_speech_control.pack(anchor='w')
         ttk.Button(results_panel,text='朗读点评',command=self.speak_selected).pack(fill='x')
         self.auto_list = tk.Listbox(results_panel, height=4, width=21, exportselection=False,
                                     background=MOUNT, foreground=INK, selectbackground=JADE,
                                     selectforeground='white', relief='flat', borderwidth=0,
                                     highlightthickness=1, highlightbackground=LINE,
                                     highlightcolor=JADE, activestyle='none', font=(UI_FONT, 10))
-        ttk.Button(results_panel,text='打开完整对照',command=self.open_auto_result).pack(side='bottom',fill='x')
+        self.result_detail_button = ttk.Button(results_panel,text='打开完整对照',command=self.open_auto_result)
+        self.result_detail_button.pack(side='bottom',fill='x')
         self.auto_list.pack(fill='both',expand=True,pady=(4,4))
+        self.history_review = None
+        self.live_history = recent_live_practice(DATA)
+        self.live_history_panel = ttk.Frame(results_panel)
+        history_scroll = ttk.Scrollbar(self.live_history_panel, orient='vertical')
+        history_scroll.pack(side='right', fill='y')
+        self.live_history_list = tk.Listbox(self.live_history_panel, height=4, width=21,
+                                            exportselection=False, background=MOUNT, foreground=INK,
+                                            selectbackground=JADE, selectforeground='white',
+                                            activestyle='none', font=(UI_FONT, 10),
+                                            yscrollcommand=history_scroll.set)
+        self.live_history_list.pack(side='left', fill='both', expand=True)
+        history_scroll.configure(command=self.live_history_list.yview)
+        self.live_history_list.bind('<<ListboxSelect>>', lambda _: self.open_live_history_result())
+        self.live_history_list.bind('<Return>', lambda _: self.open_live_history_result())
+        self.history_switch = ttk.Button(results_panel, text='最近临写',
+                                         command=lambda: self.show_live_history_panel(not self.live_history_panel.winfo_manager()))
+        self.history_switch.pack(side='bottom', fill='x')
+        self.refresh_live_history_list()
+        if self.live_history:
+            self.show_live_history_panel(True)
         note_panel = ttk.Frame(review_panel)
         note_panel.grid(row=0, column=1, sticky='nsew', padx=(6, 0))
+        self.history_actions = ttk.Frame(note_panel)
+        self.history_return_button = ttk.Button(self.history_actions, text='返回当前练习',
+                                                command=self.leave_history_review)
+        self.history_return_button.pack(side='left')
+        self.history_repeat_button = ttk.Button(self.history_actions, text='复练此字',
+                                                command=self.repeat_history_review)
+        self.history_repeat_button.pack(side='left', padx=(6, 0))
+        self.history_video_button = ttk.Button(self.history_actions, text='回放录像')
         scrollbar=ttk.Scrollbar(note_panel)
         scrollbar.pack(side='right',fill='y')
         self.output=tk.Text(note_panel,wrap='word',height=8,width=36,padx=10,pady=8,
@@ -232,8 +269,12 @@ class App:
         self.output.insert('end','纸面稳定后，这里会显示所选字的点评和下一遍的改法。')
         self.auto_list.bind('<Double-Button-1>',lambda _:self.open_auto_result())
         self.auto_list.bind('<<ListboxSelect>>',lambda _:self.show_auto_result())
-        self.root.protocol('WM_DELETE_WINDOW',self.close);self.tick()
         sample = os.getenv('CALLIGRAPHY_REVIEW_SAMPLE')
+        self.remember_position = not bool(sample)
+        if self.remember_position:
+            self.restore_practice_position()
+        self.root.protocol('WM_DELETE_WINDOW', self.close)
+        self.tick()
         if sample:
             self.root.after(50,lambda:self.load_review_sample(Path(sample)))
         elif os.getenv('CALLIGRAPHY_AUTO_TUTOR') == '1':
@@ -242,6 +283,39 @@ class App:
             self.root.after(50,self.open_windows_camera)
         elif os.getenv('CALLIGRAPHY_CAMERA_PREVIEW') == '1':
             self.root.after(50,self.open_cam)
+    def restore_practice_position(self):
+        state = read_json_object(DATA.parent / 'practice-position.json')
+        work = state.get('work')
+        if work not in WORKS:
+            return
+        self.work.set(work)
+        character = state.get('character')
+        if isinstance(character, str):
+            self.char.set(character)
+        number = state.get('number')
+        if type(number) is not int:
+            return
+        try:
+            entries = {entry['number']: entry for entry in read_numbered_entries(self.library, work)}
+            entry = entries.get(number)
+            if entry is None or entry.get('character') != character:
+                raise ValueError('上次的字位已变更')
+            reference, original, source = load_position(self.library, entry)
+        except (OSError, ValueError, cv2.error):
+            self.status.set('已恢复上次帖本。上次的原帖字位无法打开，请重新选字。')
+            return
+        self.numbered_entries = entries
+        self.use_numbered_glyph(entry, reference, original, source)
+        self.status.set(f'已恢复上次字位 #{number:04d}「{character}」。')
+
+    def save_practice_position(self):
+        entry = self.active_numbered_entry()
+        write_json_atomic(DATA.parent / 'practice-position.json', {
+            'work': self.work.get(),
+            'character': self.char.get().strip(),
+            'number': entry['number'] if entry else None,
+        })
+
     def load_review_sample(self, folder):
         try:
             folder = folder.resolve()
@@ -269,6 +343,7 @@ class App:
             return
         if self.live_enabled:
             self.stop_auto()
+        self.leave_history_review()
         self.page_gate = StablePage()
         self.auto_enabled = True
         self.auto_cancel = threading.Event()
@@ -277,23 +352,51 @@ class App:
             self.open_cam()
         self.status.set('已准备自动截取一轮。将书写区域留在画面内，停笔并移开手。')
 
+    def cancel_live_review(self):
+        # Each worker owns its queue. Even an in-flight model response or its
+        # final "complete" must never reach the next target or a frozen screen.
+        if self.auto_cancel is not None:
+            self.auto_cancel.set()
+        self.auto_events = Queue()
+        # A manually started analysis uses the separate single-result queue.
+        if self.busy and hasattr(self, 'cancel_token'):
+            self.cancel_token.set()
+            self.results = Queue(maxsize=1)
+        if getattr(self, 'speech_active', False):
+            self.speech_cancel.set()
+            self.speech_results = Queue(maxsize=1)
+            self.speech_active = False
+        self.live_review_active = False
+        self.live_review_entry = None
+        self.busy = False
+
     def stop_auto(self):
+        was_live = self.live_enabled
         self.auto_enabled = False
         self.pending_page = None
         self.live_enabled = False
         self.live_pending.clear()
         self.live_result = None
         self.live_tracker.reset()
-        self.practice_status.set('')
+        if was_live:
+            if getattr(self, 'reference_auto_enabled', None) and self.reference_auto_enabled.get():
+                self.reference_timer_paused = True
+                self.reference_countdown.set('已暂停')
+            self.cancel_live_review()
+            self.page_batch_active = False
+            self.live_preview_count = None
+        else:
+            self.practice_status.set('')
         self.live_button.configure(text='开启实时临写')
-        if self.auto_cancel is not None:
+        if not was_live and self.auto_cancel is not None:
             self.auto_cancel.set()
         self.next_button.configure(state='disabled')
-        self.status.set('已停止自动提交新画面。')
+        self.status.set('实时临写已停止，已保留当前画面。' if was_live else '已停止自动提交新画面。')
 
     def toggle_live(self):
         if self.live_enabled:
             self.stop_auto()
+            self.status.set('已保留当前字及对照，可继续临摹。再次开启实时临写将重新计时。')
             return
         if self.busy or self.writer is not None:
             self.status.set('请先结束当前点评或录像。')
@@ -302,11 +405,18 @@ class App:
         if self.cap is None:
             self.open_cam()
 
-    def arm_live(self):
+    def arm_live(self, *, restart_timer=True):
+        self.leave_history_review()
         self.stop_auto()
         self.live_enabled = True
+        if hasattr(self, 'live_history_panel'):
+            self.show_live_history_panel(True)
+        self.live_preview_count = None
+        self.overlay_hold_until = 0.0
         self.practice_status.set('露出纸面后开始书写')
         self.live_button.configure(text='停止实时临写')
+        if restart_timer:
+            self.reset_reference_timer()
         self.status.set('实时临写已开启。先露出纸面，看到可以书写后再落笔。')
 
     def reset_writing_area(self):
@@ -336,16 +446,20 @@ class App:
             if stamp-self.live_sample_time < .075:
                 return
             self.live_sample_time = stamp
+            entry = self.active_numbered_entry()
             result = self.live_tracker.update(self.frame,stamp,self.roi,
-                expected_aspect=getattr(self,'numbered_aspect',None) if self.active_numbered_entry() else None)
+                expected_aspect=getattr(self,'numbered_aspect',None) if entry else None)
             review_visible = ((self.busy and not self.review_is_for_previous_reference())
-                              or time.monotonic() < self.overlay_hold_until)
+                              or time.monotonic() < self.overlay_hold_until
+                              or (entry and getattr(self, 'live_capture_visible', False)))
             if not review_visible and self.practice_status.get() != result.status:
                 self.practice_status.set(result.status)
             self.live_result = result
             self.paper_area = result.paper
             preview_key = (result.count,result.glyph) if result.glyph else None
-            if (not review_visible and preview_key is not None and result.ink_mask is not None and
+            # A tip or cuff fragment must not replace the whole study panel.
+            if (not review_visible and not result.completed and preview_key is not None
+                    and result.ink_mask is not None and self.substantial_preview(result) and
                     (preview_key != self.live_preview_count or stamp-self.live_visual_time >= .10)):
                 self.live_visual_time = stamp
                 x,y,w,h = result.glyph
@@ -357,7 +471,6 @@ class App:
                 self.show_study_image(self.finalview,isolate_new_ink(current,result.ink_mask),260)
             self.live_preview_count = preview_key
             if result.glyph and result.completed:
-                entry = self.active_numbered_entry()
                 if entry is not None and not entry['ref_id']:
                     self.status.set('此字位仅供查看，实时临写仍开启。')
                     return
@@ -370,10 +483,22 @@ class App:
                                          {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
                                           'ink_events':result.count, 'finish_event':result.finish_event,
                                           'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}))
-            if self.live_pending and not self.busy and not review_visible and self.writer is None:
+            # A stable new attempt (including added strokes on the same glyph)
+            # supersedes the older numbered capture, even during slow feedback.
+            if self.live_pending and entry and self.live_review_active:
+                self.cancel_live_review()
+            if self.live_pending and not self.busy and (entry or not review_visible) and self.writer is None:
                 finished,original,event = self.live_pending.popleft()
                 self.auto_cancel = threading.Event()
                 self.submit_auto(finished, tracking=event, capture_source=original)
+
+    def substantial_preview(self, result):
+        _, _, w, h = result.glyph
+        minimum = max(16, round(.055 * min(self.frame.shape[:2])))
+        if min(w, h) < minimum:
+            return False
+        _, _, mw, mh = cv2.boundingRect(result.ink_mask.astype(np.uint8))
+        return min(mw, mh) >= minimum * .65 and np.count_nonzero(result.ink_mask) >= minimum**2 * .18
 
     def sample_auto(self, frame, timestamp):
         if not self.auto_enabled or self.busy or self.writer is not None or self.roi_window is not None:
@@ -444,6 +569,8 @@ class App:
         self.page_batch_active = whole_page
         self.overlay_hold_until = 0.0
         self.held_overlay = None
+        if hasattr(self, 'live_history_panel'):
+            self.show_live_history_panel(tracking is not None)
         self.auto_list.delete(0,'end')
         self.auto_items = []
         self.current_report = None
@@ -461,6 +588,19 @@ class App:
                 continue
             widget.configure(image='', text=placeholder)
             widget.image = None
+        self.live_capture_visible = tracking is not None and selection is not None
+        preview = None
+        if self.live_capture_visible:
+            self.overlay_heading.configure(text='目标字预览 · 未确认，不计分')
+            # This is a visual aid only. It never enters the assessment pipeline.
+            try:
+                preview = study_overlay(frame, self.numbered_reference,
+                    original_practice=capture_source, original_reference=self.numbered_original,
+                    character=selection['character'])
+            except (ValueError, cv2.error):
+                self.overlayview.configure(text='笔迹不完整，等待清晰习作')
+            else:
+                self.show_study_image(self.overlayview, preview, 300)
         self.output.delete('1.0','end')
         message = f"正在定位手写「{selection['character']}」…" if selection else '已截取画面，正在本机识别完整的汉字…'
         self.output.insert('end',message)
@@ -471,15 +611,24 @@ class App:
             self.practice_status.set('已截取单字，正在识别…')
         else:
             self.status.set(f'{status} 模型：{selected_model}')
+        if tracking is not None:
+            try:
+                attempt = folder / 'attempts' / '01'
+                captured = self.archive_live_capture(attempt, selection, frame, preview,
+                                                     capture_source, tracking)
+                self.remember_live_attempt(attempt, captured)
+            except (OSError, ValueError, cv2.error) as error:
+                self.status.set(f'习作暂未能保存。{error}')
+        events = self.auto_events
+        advance = self.advance_character
         def job():
             try:
                 recognize = verify = None
                 if tracking is not None:
-                    # Settled-glyph validation already isolated a single camera crop.
-                    # Original grayscale/color edges help distinguish similar radicals.
-                    ocr_image = capture_source if (tracking.get('finish_event') == 'settled_glyph'
-                                                   and capture_source is not None) else frame
-                    reading = verify_character(live_ocr_crop(ocr_image), recognition_model(args[4]), cancel=args[-1])
+                    reading = read_live_character(frame, capture_source, tracking, selection,
+                                                  recognition_model(selected_model), args[-1])
+                    if args[-1].is_set():
+                        return
                     def recognize(image):
                         char = (selection['character'] if selection else
                                 reading)
@@ -487,19 +636,45 @@ class App:
                         return [(char,(0,0,w,h),image)] if char else []
                     def verify(_):
                         return reading
-                for item in assess_page(*args,advance=None if whole_page else self.advance_character,
+                for item in assess_page(*args,advance=None if whole_page else advance,
                                         selection=selection,whole_page=whole_page,
                                         recognize=recognize,verify=verify,tracking=tracking,capture_source=capture_source,
-                                        update=lambda item: self.auto_events.put(('evidence',item)),
-                                        review_progress=lambda index, total: self.auto_events.put(
+                                        update=lambda item: events.put(('evidence',item)),
+                                        review_progress=lambda index, total: events.put(
                                             ('reading', (index, total)))):
-                    self.auto_events.put(('report',item))
+                    if preview is not None and not item.get('confirmed'):
+                        item['target_preview'] = preview
+                    events.put(('report',item))
             except Exception as error:
                 if not args[-1].is_set():
-                    self.auto_events.put(('error',str(error)))
+                    events.put(('error',str(error)))
             finally:
-                self.auto_events.put(('complete',None))
+                events.put(('complete',None))
         threading.Thread(target=job,daemon=True).start()
+
+    def archive_live_capture(self, attempt, selection, frame, preview, original, tracking):
+        attempt.mkdir(parents=True, exist_ok=True)
+        save_image(attempt / 'final.jpg', frame)
+        if selection and self.numbered_original is not None:
+            save_image(attempt / 'reference-original.jpg', self.numbered_original)
+        if original is not None:
+            save_image(attempt.parent.parent / 'capture-original.jpg', original)
+        if preview is not None:
+            save_image(attempt / 'target-preview.jpg', preview)
+        write_json_atomic(attempt.parent.parent / 'tracking.json', tracking)
+        captured = {
+            'status': 'CAPTURED',
+            'live_practice': True,
+            'work': selection['work'] if selection else self.work.get(),
+            'character': selection['character'] if selection else '待识字',
+            'reference_number': selection['number'] if selection else None,
+            'reference_id': selection['ref_id'] if selection else None,
+            'reference_source': self.source.get() if selection else '',
+            'created_at': time.strftime('%Y-%m-%d %H:%M:%S'),
+            'error': '已保存习作，点评尚未完成。'
+        }
+        write_json_atomic(attempt / 'capture.json', captured)
+        return captured
 
     def review_is_for_previous_reference(self):
         return (self.live_review_active and self.live_review_entry is not None
@@ -511,6 +686,11 @@ class App:
                 kind, value = self.auto_events.get_nowait()
             except Empty:
                 return
+            if kind == 'report' and isinstance(value.get('folder'), Path):
+                folder = value['folder']
+                if folder in getattr(self, 'live_history', {}):
+                    self.live_history[folder] = merge_practice_record(self.live_history[folder], value['report'])
+                    self.refresh_live_history_list()
             previous_reference = self.review_is_for_previous_reference()
             if kind in ('evidence', 'report', 'error') and previous_reference:
                 # The worker still archives the attempt under its original target.
@@ -554,6 +734,9 @@ class App:
                     self.next_button.configure(state='normal')
                     self.status.set(f"第 {value['index']} / {value['total']} 字已完成，查看后可点下一字。")
             elif kind == 'error':
+                if self.live_review_active:
+                    self.practice_status.set('已保留习作，自动识字或点评失败')
+                    self.output.insert('end',f'\n识字或点评未完成，已保留当前画面。{value}')
                 self.status.set(f'自动点评出错：{value}')
                 self.auto_enabled = False
             else:
@@ -600,19 +783,22 @@ class App:
 
     def speak_selected(self):
         selected = self.auto_list.curselection()
-        report = self.auto_items[selected[0]]['report'] if selected else getattr(self,'current_report',None)
+        report = (getattr(self, 'history_review', None)
+                  or (self.auto_items[selected[0]]['report'] if selected else getattr(self,'current_report',None)))
         if not report or self.speech_active:
             return
         message = summary_for(report)
         if not message:
             return
         self.speech_active = True
+        cancel = self.speech_cancel = threading.Event()
+        results = self.speech_results
         def job():
             try:
-                speak(message)
-                self.speech_results.put(None)
+                speak(message, cancel=cancel)
+                results.put(None)
             except (RuntimeError, OSError, TimeoutError, subprocess.SubprocessError) as error:
-                self.speech_results.put(str(error))
+                results.put(str(error))
         threading.Thread(target=job,daemon=True).start()
 
     def show_auto_result(self):
@@ -622,6 +808,7 @@ class App:
         self.render_auto_item(self.auto_items[selected[0]])
 
     def render_auto_item(self, item):
+        self.leave_history_review()
         self.output.delete('1.0','end')
         self.output.insert('end',f"识别候选：{item['char']}\n\n", 'report-title')
         context = item.get('context_review')
@@ -677,6 +864,10 @@ class App:
             path = item['folder']/name
             original = item['folder']/'reference-original.jpg'
             study_overlay = item['folder']/'comparison.jpg'
+            if name == 'overlay.jpg' and item.get('target_preview') is not None:
+                self.overlay_heading.configure(text='目标字预览 · 未确认，不计分')
+                self.show_study_image(widget, item['target_preview'], 300)
+                continue
             if name == 'overlay.jpg' and study_overlay.is_file():
                 path = study_overlay
             elif name == 'overlay.jpg' and show_candidate_overlay:
@@ -703,6 +894,142 @@ class App:
             else:
                 widget.configure(image='',text=placeholder)
                 widget.image = None
+
+    def show_live_history_panel(self, visible):
+        if visible:
+            self.next_button.pack_forget()
+            self.auto_list.pack_forget()
+            self.live_history_panel.pack(fill='both', expand=True, pady=4)
+        else:
+            self.next_button.pack(fill='x', pady=(3,0), before=self.auto_speech_control)
+            self.live_history_panel.pack_forget()
+            self.auto_list.pack(fill='both', expand=True, pady=4)
+        if not visible:
+            self.leave_history_review()
+        self.history_switch.configure(text='返回本轮识字' if visible else '最近临写')
+        self.result_heading.configure(text='最近临写' if visible else '本轮识字')
+        self.result_detail_button.configure(
+            text='在主界面复盘' if visible else '打开完整对照',
+            command=self.open_live_history_result if visible else self.open_auto_result)
+
+    def remember_live_attempt(self, folder, report):
+        self.live_history = dict(list({folder: report, **self.live_history}.items())[:30])
+        self.refresh_live_history_list()
+
+    def refresh_live_history_list(self):
+        box = self.live_history_list
+        selection = box.curselection()
+        prior = getattr(self, 'live_history_folders', ())
+        selected = prior[selection[0]] if selection and selection[0] < len(prior) else None
+        self.live_history_folders = list(self.live_history)
+        box.delete(0, 'end')
+        if not self.live_history:
+            box.insert('end', '收笔后显示习作')
+        for folder, report in self.live_history.items():
+            status = report.get('status')
+            score = (report.get('match_score') or {}).get('value')
+            if status == 'LIVE_GLYPH_UNCONFIRMED':
+                label = '识字待确认'
+            elif status == 'CAPTURED':
+                label = '已保存'
+            elif score is not None:
+                label = f'{score} 分'
+            else:
+                label = '查看复盘'
+            number = report.get('reference_number')
+            position = f' #{number:04d}' if isinstance(number, int) else ''
+            clock = report.get('created_at', '')[11:19]
+            box.insert('end', f"{report['character']}{position} · {label}" + (f'  {clock}' if clock else ''))
+        if selected in self.live_history:
+            index = self.live_history_folders.index(selected)
+            box.selection_set(index)
+            box.see(index)
+
+    def open_live_history_result(self):
+        selected = self.live_history_list.curselection()
+        if not selected or selected[0] >= len(self.live_history_folders):
+            return
+        folder = self.live_history_folders[selected[0]]
+        self.open_inline_history(folder, self.live_history[folder])
+
+    def open_inline_history(self, folder, report):
+        if self.writer is not None or self.busy or self.pending_page is not None or self.auto_enabled:
+            self.status.set('请先停止实时临写，或等待当前录制、点评结束，再查看历史习作。')
+            return
+        if not folder.resolve().is_relative_to(DATA.resolve()):
+            return
+        # Freeze live capture/advance before borrowing the three display panes.
+        if self.live_enabled:
+            self.toggle_live()
+        report = merge_practice_record(report, read_json_object(folder / 'report.json'))
+        if self.history_review is None:
+            self.history_display = (
+                [(view._source, view._limit, view.cget('text'))
+                 for view in (self.refview, self.finalview, self.overlayview)],
+                self.reference_caption.get(), self.practice_status.get(), self.overlay_heading.cget('text'),
+                tuple(self.output.dump('1.0', 'end-1c', text=True, tag=True)), self.output.yview()[0],
+            )
+        self.history_review = report
+        reference, practice, overlay, heading = self.practice_review_assets(folder)
+        for view, path, limit, missing in (
+            (self.refview, reference, 245, '这次未保存原帖图'),
+            (self.finalview, practice, 260, '这次未保存习作图'),
+            (self.overlayview, overlay, 300, '这次未生成叠图'),
+        ):
+            if path is not None:
+                try:
+                    self.show_study_image(view, read_image(path), limit)
+                    continue
+                except (OSError, ValueError, cv2.error):
+                    missing = '历史图片无法读取'
+            view.configure(image='', text=missing)
+        character = report['character']
+        self.reference_caption.set(f"历史原帖 · {report['work']} · 「{character}」"
+                                   + (f" · {report['reference_source']}" if report.get('reference_source') else ''))
+        self.practice_status.set(f"历史习作 · 「{character}」 {report.get('created_at', '')}".rstrip())
+        self.overlay_heading.configure(text=heading)
+        self.output.delete('1.0', 'end')
+        self.output.insert('end', f"历史复盘 · {report['work']} · 「{character}」\n\n", 'report-title')
+        self.render_report(self.output, report)
+        self.render_practice_feedback(self.output, folder)
+        self.output.yview_moveto(0)
+        self.history_repeat_button.configure(state='normal' if type(report.get('reference_number')) is int else 'disabled')
+        video = self.practice_video(folder)
+        if video:
+            self.history_video_button.configure(command=lambda: os.startfile(video))
+            self.history_video_button.pack(side='left', padx=(6, 0))
+        else:
+            self.history_video_button.pack_forget()
+        self.history_actions.pack(side='top', fill='x', before=self.output, pady=(0, 4))
+        return True
+
+    def leave_history_review(self):
+        if getattr(self, 'history_review', None) is None:
+            return
+        images, caption, status, heading, content, scroll = self.history_display
+        self.history_review = self.history_display = None
+        self.history_actions.pack_forget()
+        for view, (image, limit, text) in zip((self.refview, self.finalview, self.overlayview), images):
+            view.configure(image='', text=text)
+            if image is not None:
+                view.display(image, limit)
+        self.reference_caption.set(caption)
+        self.practice_status.set(status)
+        self.overlay_heading.configure(text=heading)
+        self.output.delete('1.0', 'end')
+        tags = set()
+        for kind, value, _ in content:
+            if kind == 'tagon':
+                tags.add(value)
+            elif kind == 'tagoff':
+                tags.discard(value)
+            elif kind == 'text':
+                self.output.insert('end', value, tuple(tags))
+        self.output.yview_moveto(scroll)
+
+    def repeat_history_review(self):
+        if self.history_review is not None:
+            self.repeat_practice(self.root, self.history_review)
 
     def open_auto_result(self):
         selected = self.auto_list.curselection()
@@ -784,6 +1111,7 @@ class App:
         p=filedialog.askopenfilename(filetypes=[('Images','*.png *.jpg *.jpeg *.bmp'),('All','*.*')])
         if p:
             try:
+                self.leave_history_review()
                 self.reference=read_image(p);self.reference_meta={'original_sha256':hashlib.sha256(Path(p).read_bytes()).hexdigest()};self.show(self.refview,resize(self.reference,240));self.status.set('参考图已导入；请确认是同一汉字的单字裁剪。')
             except Exception as e:messagebox.showerror('参考图',str(e))
     def open_windows_camera(self):
@@ -835,6 +1163,7 @@ class App:
             messagebox.showerror('照片导入',str(error),parent=self.root)
 
     def use_imported_photo(self, final):
+        self.leave_history_review()
         self.freeze_capture_target()
         folder = DATA/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6])
         folder.mkdir(parents=True)
@@ -862,6 +1191,7 @@ class App:
         try:
             original = read_image(filename)
             def selected(x, y, w, h):
+                self.leave_history_review()
                 self.reference = original[y:y+h, x:x+w].copy()
                 self.reference_meta = {
                     'bbox': (x, y, w, h),
@@ -899,6 +1229,7 @@ class App:
             except Exception as e:messagebox.showerror('字库',str(e))
         ttk.Button(win,text='使用选中参考',command=choose).pack()
     def use_library_reference(self, ref_id):
+        self.leave_history_review()
         work = self.work.get()
         if numbered_index(self.library.root, work).is_file():
             entries = read_numbered_entries(self.library, work)
@@ -914,24 +1245,30 @@ class App:
         self.source.set(source)
         self.show(self.refview, resize(self.reference, 240))
 
-    def open_history(self):
+    def open_history(self, *, all_records=False):
         character = self.char.get().strip()
-        if len(character) != 1:
+        if not all_records and len(character) != 1:
             messagebox.showinfo('同字历史','请先填写一个目标字')
             return
-        rows = practice_history(DATA, self.work.get(), character)
+        rows = practice_history(DATA) if all_records else practice_history(DATA, self.work.get(), character)
         if not rows:
-            messagebox.showinfo('同字历史','当前帖本和目标字暂无报告')
+            messagebox.showinfo('练习历史','暂无符合条件的练习记录')
             return
         window = tk.Toplevel(self.root)
-        window.title('同字练习历史')
+        window.title('练习历史' if all_records else '同字练习历史')
         filter_bar = ttk.Frame(window, padding=6)
         filter_bar.pack(fill='x')
         ttk.Label(filter_bar, text='练习日期（YYYY-MM-DD，留空查看全部）').pack(side='left')
         date_value = tk.StringVar()
         ttk.Entry(filter_bar, textvariable=date_value, width=14).pack(side='left', padx=4)
-        entries = tk.Listbox(window, width=82, selectmode='extended')
-        entries.pack(fill='both', expand=True)
+        history_list = ttk.Frame(window)
+        history_list.pack(fill='both', expand=True)
+        scrollbar = ttk.Scrollbar(history_list, orient='vertical')
+        scrollbar.pack(side='right', fill='y')
+        entries = tk.Listbox(history_list, width=90, selectmode='extended',
+                             yscrollcommand=scrollbar.set)
+        entries.pack(side='left', fill='both', expand=True)
+        scrollbar.configure(command=entries.yview)
         all_rows = rows
 
         def refresh():
@@ -947,7 +1284,18 @@ class App:
                     row[0][:10] == query or row[0][:8] == query.replace('-', '')]
             entries.delete(0,'end')
             for created, _, report in rows:
-                entries.insert('end', f"{created}  {report['status']}  {report.get('reference_source','')}")
+                status = {
+                    'CAPTURED': '已保存习作',
+                    'CANCELLED': '点评已取消',
+                    'MODEL_REPORT_VALIDATED': '已有点评',
+                    'LIVE_GLYPH_UNCONFIRMED': '识字待确认',
+                    'MODEL_FAILED': '点评未完成',
+                    'QUALITY_REJECTED': '图像需重拍',
+                }.get(report.get('status'), '查看记录')
+                entries.insert('end', f"{created}  {report['work']} · {report['character']}  "
+                                      f"{status}  {report.get('reference_source','')}")
+            if rows:
+                entries.selection_set(0)
 
         ttk.Button(filter_bar, text='筛选', command=refresh).pack(side='left')
         refresh()
@@ -974,9 +1322,11 @@ class App:
                 messagebox.showinfo('复盘','请选择一条练习记录。',parent=window)
                 return
             _, folder, report = rows[selected[0]]
-            self.view_practice(window, folder, report)
+            if self.open_inline_history(folder, report):
+                self.root.lift()
 
-        ttk.Button(window, text='查看点评、叠图和反馈', command=view_report).pack()
+        entries.bind('<Double-Button-1>', lambda _: view_report())
+        ttk.Button(window, text='查看习作、叠图和点评', command=view_report).pack()
         ttk.Button(window, text='打开选中的报告目录', command=open_selected).pack()
         ttk.Button(window, text='比较两次同字临写', command=compare_selected).pack()
 
@@ -998,24 +1348,32 @@ class App:
         ttk.Button(window, text='添加自评', command=lambda:save_feedback('learner')).pack()
         ttk.Button(window, text='添加老师反馈', command=lambda:save_feedback('teacher')).pack()
 
+    @staticmethod
+    def practice_review_assets(folder):
+        root = folder.resolve()
+
+        def find(*names):
+            return next((path for name in names if (path := folder / name).is_file()
+                         and path.resolve().is_relative_to(root)), None)
+
+        overlay = find('comparison.jpg', 'overlay.jpg', 'target-preview.jpg')
+        heading = ('目标字预览 · 不计分' if overlay and overlay.name == 'target-preview.jpg'
+                   else '同字叠图')
+        return find('reference-original.jpg', 'reference.jpg'), find('final.jpg'), overlay, heading
+
     def view_practice(self, parent, folder, report):
         window = tk.Toplevel(parent)
         window.title(f"{report['work']} · {report['character']} · 练习复盘")
         panel = ttk.Frame(window, padding=10)
         panel.pack(fill='both', expand=True)
-        for index, (filename, caption) in enumerate((
-            ('final.jpg','习作'), ('reference.jpg','原帖'), ('overlay.jpg','等比叠图')
-        )):
+        reference, practice, overlay, heading = self.practice_review_assets(folder)
+        for index, (path, caption) in enumerate(((practice, '习作'), (reference, '原帖'), (overlay, heading))):
             cell = ttk.Frame(panel)
             cell.grid(row=0, column=index, padx=6, sticky='n')
             ttk.Label(cell, text=caption).pack()
             thumbnail = ttk.Label(cell, text='无图片')
             thumbnail.pack()
-            path = folder / filename
-            original = folder / 'reference-original.jpg'
-            if filename == 'reference.jpg' and original.is_file():
-                path = original
-            if path.is_file() and path.resolve().is_relative_to(folder.resolve()):
+            if path is not None:
                 try:
                     self.show(thumbnail, resize(read_image(path), 185))
                 except (ValueError, OSError, cv2.error):
@@ -1030,6 +1388,24 @@ class App:
         scrollbar.configure(command=text.yview)
         text.pack(side='left', fill='both', expand=True)
         self.render_report(text, report)
+        self.render_practice_feedback(text, folder)
+        text.configure(state='disabled')
+        video = self.practice_video(folder)
+        if video:
+            ttk.Button(window, text='回放录像', command=lambda:os.startfile(video)).pack(pady=8)
+        if type(report.get('reference_number')) is int:
+            ttk.Button(window, text='复练此字',
+                       command=lambda: self.repeat_practice(window, report)).pack(pady=(4, 8))
+        return window
+
+    @staticmethod
+    def practice_video(folder):
+        session = folder.parent.parent if folder.parent.name == 'attempts' else folder
+        video = session / 'practice.avi'
+        if video.is_file() and video.resolve().is_relative_to(DATA.resolve()):
+            return video
+
+    def render_practice_feedback(self, text, folder):
         try:
             feedback = list_feedback(DATA, folder)
         except (OSError, ValueError, sqlite3.Error):
@@ -1039,11 +1415,28 @@ class App:
             for role, note, created in feedback:
                 label = '老师' if role == 'teacher' else '自评'
                 text.insert('end',f'{label} · {created[:10]}\n{note}\n\n')
-        text.configure(state='disabled')
-        video = folder.parent.parent / 'practice.avi' if folder.parent.name == 'attempts' else folder / 'practice.avi'
-        if video.is_file() and video.resolve().is_relative_to(DATA.resolve()):
-            ttk.Button(window, text='回放录像', command=lambda:os.startfile(video)).pack(pady=8)
-        return window
+
+    def repeat_practice(self, window, report):
+        if self.live_enabled or self.busy or self.writer is not None:
+            messagebox.showinfo('复练此字', '请先停止实时临写、录像或点评。', parent=window)
+            return
+        try:
+            entries = read_numbered_entries(self.library, report['work'])
+            indexed = {entry['number']: entry for entry in entries}
+            entry = indexed.get(report['reference_number'])
+            saved_id = report.get('reference_id')
+            if (not entry or entry['character'] != report['character']
+                    or (saved_id and entry.get('ref_id') != saved_id)):
+                raise ValueError('当前字库找不到这次练习对应的原帖字位。历史图片仍可查看。')
+            reference, original, source = load_position(self.library, entry)
+        except (OSError, ValueError, cv2.error) as error:
+            messagebox.showinfo('复练此字', str(error), parent=window)
+            return
+        self.numbered_entries = indexed
+        self.use_numbered_glyph(entry, reference, original, source)
+        if window is not self.root:
+            window.destroy()
+        self.root.lift()
 
     def open_folder(self):
         import os
@@ -1066,6 +1459,7 @@ class App:
         self.show(label,adjusted)
 
     def change_work(self, _event=None):
+        self.leave_history_review()
         self.stop_auto()
         self.numbered_entries.clear()
         self.numbered_entry = self.numbered_reference = self.numbered_target = None
@@ -1103,22 +1497,17 @@ class App:
         self.numbered_entries = {entry['number']: entry for entry in entries}
         open_numbered_picker(self.root,self.library,self.use_numbered_glyph,entries=entries,work=self.work.get())
 
-    def use_numbered_glyph(self, entry, reference, original, source, *, keep_live=False,
-                           preserve_review=False):
+    def use_numbered_glyph(self, entry, reference, original, source, *, keep_live=False):
+        self.leave_history_review()
         self.overlay_heading.configure(text='同字叠图')
-        if preserve_review:
-            # Begin tracking the new target without cancelling the previous attempt.
-            self.live_tracker.reset()
-            self.live_result = None
-            self.live_pending.clear()
-            self.practice_status.set('露出纸面后开始书写' if self.live_enabled else '')
-        elif keep_live and self.live_enabled:
-            self.arm_live()
+        if keep_live and self.live_enabled:
+            self.arm_live(restart_timer=False)
         else:
             self.stop_auto()
         self.live_preview_count = None
         self.overlay_hold_until = 0.0
         self.held_overlay = None
+        self.live_capture_visible = False
         self.work.set(entry['work'])
         self.char.set(entry['character'] or '')
         self.source.set(f"#{entry['number']:04d} · {source}")
@@ -1188,8 +1577,8 @@ class App:
         return self.numbered_entries.get(nearest)
 
     def step_reference(self, direction, *, timed=False):
-        preserve_review = timed and self.busy and self.live_review_active
-        if (self.busy and not preserve_review) or self.writer is not None or self.root.grab_current() is not None:
+        force_live = timed and self.live_enabled
+        if self.writer is not None or (not force_live and (self.busy or self.root.grab_current() is not None)):
             self.status.set('请在当前录像、点评或弹窗结束后换字。')
             return
         if self.numbered_entry is None:
@@ -1208,30 +1597,31 @@ class App:
             self.reset_reference_timer()
             self.status.set(f'无法打开拓本字位：{error}')
             return
-        self.use_numbered_glyph(entry,reference,original,source,keep_live=True,
-                                preserve_review=preserve_review)
+        self.use_numbered_glyph(entry,reference,original,source,keep_live=True)
 
     def reset_reference_timer(self):
+        self.reference_timer_paused = False
         seconds = int(self.reference_interval.get().split()[0]) if self.reference_auto_enabled.get() else 0
         self.reference_timer.reset(seconds,time.monotonic())
         self.update_reference_timer()
 
     def update_reference_timer(self):
+        if getattr(self, 'history_review', None) is not None:
+            return
+        if getattr(self, "reference_timer_paused", False):
+            return
         if not self.reference_auto_enabled.get() or self.active_numbered_entry() is None:
             if self.reference_countdown.get():
                 self.reference_countdown.set('')
             return
         remaining = self.reference_timer.update(time.monotonic())
         if remaining <= 0:
-            # Defer replacing the target, not the clock, while capture is unsafe.
-            waiting = (self.reference_duration.instate(['pressed'])
-                       or self.writer is not None or self.root.grab_current() is not None
-                       or self.pending_page is not None
-                       or (self.busy and not self.live_review_active)
-                       or (self.live_enabled and (self.live_tracker.writing
-                                                  or self.live_tracker.settled.pending
-                                                  or self.live_pending)))
-            if not waiting:
+            # A live deadline takes priority over tracking, pending crops,
+            # the overlay hold, modal controls and all live model work.
+            if self.writer is None and (self.live_enabled or (
+                    not self.reference_duration.instate(['pressed'])
+                    and self.root.grab_current() is None and self.pending_page is None
+                    and not self.busy)):
                 self.step_reference(1, timed=True)
                 return
         time_left = f'剩余 {math.ceil(remaining)} 秒'
@@ -1266,6 +1656,7 @@ class App:
     def start(self):
         if self.writer is not None or self.busy:return
         try:
+            self.leave_history_review()
             img=self.crop(); self.freeze_capture_target(); self.stop_auto(); self.folder=DATA/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]);self.folder.mkdir(parents=True)
             h,w=img.shape[:2];self.video_size=(w-w%2,h-h%2)
             self.writer=cv2.VideoWriter(str(self.folder/'practice.avi'),cv2.VideoWriter_fourcc(*'MJPG'),10,self.video_size)
@@ -1297,9 +1688,11 @@ class App:
 
     def retake(self):
         if self.writer is not None or self.busy or self.folder is None:return
+        self.leave_history_review()
         try:self.final=self.crop();save_image(self.folder/'final.jpg',self.final);self.show(self.finalview,resize(self.final,180));self.status.set('最终图已更新。')
         except Exception as e:messagebox.showerror('重拍',str(e))
     def tick(self):
+        self.update_reference_timer()
         try:
             speech_error = self.speech_results.get_nowait()
             self.speech_active=False
@@ -1370,7 +1763,6 @@ class App:
                 )
                 if self.cap.close():
                     self.cap = None
-        self.update_reference_timer()
         self.start_pending_page()
         self.root.after(40,self.tick)
     def analyze(self):
@@ -1388,18 +1780,20 @@ class App:
             if not messagebox.askyesno('确认参考','确认参考图与当前帖本及目标字一致？'):
                 return
         if reference is None and not messagebox.askyesno('无参考观察','未选择同字参考。继续观察习作的可见结体和布白？'):return
+        self.leave_history_review()
         self.overlayview.configure(image='',text='生成对照中')
-        self.cancel_token=threading.Event()
+        token = self.cancel_token = threading.Event()
+        results = self.results
         self.busy=True
         minutes = '3 分半' if self.model.get() == 'qwen4:35b-a3b' else '2 分钟'
         self.status.set(f'本地模型分析中，最长等待约 {minutes}。可继续预览。')
         args=(self.final.copy(),reference,list(self.frames),target['work'],target['character'],target['source'],self.folder/'attempts'/uuid.uuid4().hex,self.model.get())
         self.attempt=args[-2]
         def job():
-            try:self.results.put_nowait(evaluate(*args,cancel=self.cancel_token,
+            try:results.put_nowait(evaluate(*args,cancel=token,
                                                         original_reference=target.get('original_reference'),
                                                         practice_root=DATA))
-            except Exception as e:self.results.put_nowait({'status':'ERROR','error':str(e)})
+            except Exception as e:results.put_nowait({'status':'ERROR','error':str(e)})
         threading.Thread(target=job,daemon=True).start()
     def cancel_analysis(self):
         if self.auto_enabled or self.live_enabled or self.page_batch_active or self.pending_page is not None:
@@ -1465,6 +1859,13 @@ class App:
         else:
             self.status.set(f"{r['status']} · {self.folder} · 模型点评未经人工校验")
     def close(self):
+        if self.remember_position:
+            try:
+                self.save_practice_position()
+            except OSError as error:
+                messagebox.showerror('保存练习位置', str(error), parent=self.root)
+                return
+        self.speech_cancel.set()
         if self.auto_enabled or self.live_enabled or self.page_batch_active or self.pending_page is not None:
             self.stop_auto()
         if hasattr(self,'cancel_token'):

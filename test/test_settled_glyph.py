@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from calligraphy_tutor.automatic_tutor import live_ocr_crop
-from calligraphy_tutor.writing_tracker import WritingTracker
+from calligraphy_tutor.writing_tracker import WritingTracker, isolate_new_ink
 
 
 class LiveCharacterTests(unittest.TestCase):
@@ -36,6 +36,42 @@ class LiveCharacterTests(unittest.TestCase):
         self.assertTrue(x<=162<x+w and y<=143<y+h)
         self.assertLess(w,50)
 
+    def test_numbered_glyph_revises_after_late_strokes_but_not_after_cover(self):
+        blank = np.full((264,352,3),235,np.uint8)
+        partial = blank.copy()
+        cv2.rectangle(partial,(90,90),(111,131),(18,18,18),4)
+        cv2.line(partial,(100,90),(100,131),(18,18,18),3)
+        cv2.line(partial,(115,106),(131,87),(18,18,18),4)
+        cv2.line(partial,(122,93),(142,106),(18,18,18),4)
+        finished = partial.copy()
+        cv2.rectangle(finished,(119,119),(138,136),(18,18,18),4)
+        covered = finished.copy()
+        covered[85:145,108:151] = (125,144,202)
+        tracker = WritingTracker()
+        sequence = [blank]*6+[partial]*14+[finished]*19+[covered]*6+[finished]*15
+        done = [u for i,f in enumerate(sequence)
+                if (u:=tracker.update(f,i/10,expected_aspect=1.1)).completed]
+        self.assertEqual(len(done),2)
+        x,y,w,h = done[-1].glyph
+        self.assertLess(x,90)
+        self.assertGreater(y+h,136)
+        self.assertTrue(done[-1].ink_mask[119-y,127-x])
+        self.assertTrue(done[-1].ink_mask[100-y,90-x])
+
+    def test_short_pause_and_lighter_strokes_give_one_complete_capture(self):
+        blank = np.full((264,352,3),225,np.uint8)
+        partial = blank.copy()
+        cv2.rectangle(partial,(110,80),(150,122),(76,76,76),4)
+        finished = partial.copy()
+        cv2.line(finished,(111,101),(149,101),(76,76,76),5)
+        tracker = WritingTracker()
+        frames = [blank]*6+[partial]*6+[finished]*20
+        done = [u for i,f in enumerate(frames)
+                if (u:=tracker.update(f,i/10,expected_aspect=1)).completed]
+        self.assertEqual(len(done),1)
+        x,y,_,_ = done[0].glyph
+        self.assertTrue(done[0].ink_mask[101-y,130-x])
+
     def test_clipped_dark_sleeve_does_not_submit(self):
         blank = np.full((264,352,3),230,np.uint8)
         frame = blank.copy()
@@ -59,6 +95,43 @@ class LiveCharacterTests(unittest.TestCase):
             self.assertEqual(len(events),1)
             self.assertLess(abs(y-(events[0][0][1]+events[0][0][3])),12)
 
+    def test_same_frame_candidates_do_not_submit_in_succession(self):
+        from calligraphy_tutor.settled_glyph import SettledGlyphDetector
+
+        detector = SettledGlyphDetector()
+        blank = np.full((264,352,3),235,np.uint8)
+        skin = np.zeros(blank.shape[:2],np.uint8)
+        older = blank.copy()
+        cv2.putText(older,'H',(180,147),0,1.5,(16,16,16),6)
+        both = older.copy()
+        cv2.putText(both,'H',(54,100),0,1.5,(16,16,16),6)
+        for _ in range(6):
+            self.assertIsNone(detector.update(blank,skin,1))
+        events = [hit for _ in range(18) if (hit := detector.update(both,skin,1))]
+        self.assertEqual(len(events), 1)
+        self.assertLess(events[0][0][0], 100)
+        newer = both.copy()
+        cv2.putText(newer,'H',(101,215),0,1.5,(16,16,16),6)
+        events = [hit for _ in range(16) if (hit := detector.update(newer,skin,1))]
+        self.assertEqual(len(events), 1)
+        self.assertGreater(events[0][0][1], 150)
+
+    def test_existing_ink_does_not_reenter_after_local_glare(self):
+        from calligraphy_tutor.settled_glyph import SettledGlyphDetector
+
+        detector = SettledGlyphDetector()
+        blank = np.full((264,352,3),235,np.uint8)
+        old = blank.copy()
+        cv2.putText(old,'H',(180,147),0,1.5,(16,16,16),6)
+        skin = np.zeros(blank.shape[:2],np.uint8)
+        for frame in [old]*6 + [blank]*6 + [old]*14:
+            self.assertIsNone(detector.update(frame, skin, 1))
+        both = old.copy()
+        cv2.putText(both,'H',(54,100),0,1.5,(16,16,16),6)
+        events = [hit for _ in range(16) if (hit := detector.update(both,skin,1))]
+        self.assertEqual(len(events), 1)
+        self.assertLess(events[0][0][0], 100)
+
     def test_brief_occlusion_cannot_make_old_glyph_new(self):
         from calligraphy_tutor.settled_glyph import SettledGlyphDetector
 
@@ -78,3 +151,50 @@ class LiveCharacterTests(unittest.TestCase):
         events = [glyph for _ in range(10) if (glyph := detector.update(written,skin))]
         self.assertEqual(len(events),1)
         self.assertLess(events[0][0][0],150)
+
+
+class DetachedInkTests(unittest.TestCase):
+    def setUp(self):
+        self.blank = np.full((264,352,3),235,np.uint8)
+        self.body = self.blank.copy()
+        for a,b in [((123,90),(123,116)), ((136,108),(100,137)), ((144,104),(145,109))]:
+            cv2.line(self.body,a,b,(16,16,16),6)
+        self.dot = self.blank.copy()
+        cv2.circle(self.dot,(102,103),3,(16,16,16),-1)
+        self.complete = np.minimum(self.body,self.dot)
+
+    def capture(self, frames):
+        tracker = WritingTracker()
+        captures = []
+        for i,frame in enumerate(frames):
+            u = tracker.update(frame,i/10,expected_aspect=1.04)
+            if u.completed:
+                x,y,w,h = u.glyph
+                image = isolate_new_ink(frame[y:y+h,x:x+w],u.ink_mask)
+                restored = np.full_like(frame,255)
+                restored[y:y+h,x:x+w] = image
+                captures.append(restored[:,:,0] < 100)
+        return captures
+
+    def test_detached_first_dot_is_preserved_without_filling_gaps(self):
+        captures = self.capture([self.blank]*6+[self.dot]*10+[self.complete]*20)
+        self.assertEqual(len(captures),1)
+        np.testing.assert_array_equal(captures[0],self.complete[:,:,0] < 100)
+
+    def test_late_small_dot_revises_whole_glyph_once(self):
+        captures = self.capture([self.blank]*6+[self.body]*15+[self.complete]*25)
+        self.assertEqual(len(captures),2)
+        np.testing.assert_array_equal(captures[0],self.body[:,:,0] < 100)
+        np.testing.assert_array_equal(captures[1],self.complete[:,:,0] < 100)
+
+    def test_existing_dot_and_noise_are_excluded(self):
+        noisy = self.complete.copy()
+        noisy[115,102] = 0
+        captures = self.capture([self.dot]*6+[noisy]*20)
+        self.assertEqual(len(captures),1)
+        np.testing.assert_array_equal(captures[0],self.body[:,:,0] < 100)
+
+    def test_transient_dot_does_not_change_the_committed_ink(self):
+        captures = self.capture([self.blank]*6+[self.body]*8+[self.complete]+[self.body]*18)
+        self.assertEqual(len(captures),1)
+        np.testing.assert_array_equal(captures[0],self.body[:,:,0] < 100)
