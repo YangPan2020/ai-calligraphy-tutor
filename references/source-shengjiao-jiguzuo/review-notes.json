@@ -1,0 +1,420 @@
+{
+  "same_edition_reference": {
+    "title": "西安碑林博物館：剪裱版首開示例",
+    "url": "https://beilin-museum.com/uploads/ueditor/20200729/2-200H91A002192.jpg",
+    "role": "Same-rubbing illustration: matches pages 05–06 by columns, blanks and cluster of seals below/right of the title"
+  },
+  "early_evidence": [
+    {
+      "page": "05",
+      "col": 1,
+      "slot": 3,
+      "reading": "三",
+      "status": "seal_overlap_readable",
+      "box": [
+        1670,
+        810,
+        2000,
+        1110
+      ],
+      "note": "Red seal crosses the right ends; the three pale strokes remain visible."
+    },
+    {
+      "page": "06",
+      "col": 3,
+      "slot": 2,
+      "reading": "眀",
+      "status": "graphic_form",
+      "box": [
+        1010,
+        570,
+        1370,
+        860
+      ],
+      "note": "Left component shows two inner bars, supporting the 目-based 眀 of [1]; [2] reads 明."
+    },
+    {
+      "page": "06",
+      "col": 3,
+      "slot": 3,
+      "reading": "陰",
+      "status": "graphic_form",
+      "box": [
+        1010,
+        865,
+        1370,
+        1120
+      ],
+      "note": "Right component has a pointed roof and lower curls. Indexed as 陰 with [2]; [1] uses 隂. Also applies to 06.4.7 and 06.5.7."
+    },
+    {
+      "page": "06",
+      "col": 1,
+      "slot": 5,
+      "reading": "形",
+      "status": "seal_overlap_readable",
+      "box": [
+        1780,
+        1430,
+        2120,
+        1730
+      ],
+      "note": "Left of the margin seal the character remains traceable; seal touches adjacent position edges."
+    },
+    {
+      "page": "07",
+      "col": 1,
+      "slot": 4,
+      "reading": "窮",
+      "status": "seal_overlap_readable",
+      "box": [
+        1770,
+        1130,
+        2140,
+        1460
+      ],
+      "note": "Red seal along the right margin; pale strokes remain readable."
+    },
+    {
+      "page": "07",
+      "col": 2,
+      "slot": 1,
+      "reading": "知",
+      "status": "severely_damaged",
+      "box": [
+        1330,
+        310,
+        1750,
+        700
+      ],
+      "note": "Broad pale loss crosses the upper and right components; left/lower strokes survive. 知 is restored from 故知像 in [1,2], not from an intact outline."
+    },
+    {
+      "page": "07",
+      "col": 2,
+      "slot": 9,
+      "reading": "或",
+      "status": "image_reading_differs_from_transcripts",
+      "box": [
+        1390,
+        2670,
+        1740,
+        3130
+      ],
+      "note": "Shows 戈 and the compressed interior 口/line with no 心 below, as at 09.2.9. Both [1] and [2] read 不惑; the graph here is 或."
+    },
+    {
+      "page": "08",
+      "col": 3,
+      "slot": 2,
+      "reading": "刧",
+      "status": "graphic_form",
+      "box": [
+        1020,
+        560,
+        1360,
+        852
+      ],
+      "note": "The right component is knife-shaped, supporting [1] 刧; [2] normalizes 劫."
+    },
+    {
+      "page": "08",
+      "col": 2,
+      "slot": 4,
+      "reading": "於",
+      "status": "graphic_form_uncertain",
+      "box": [
+        1390,
+        1170,
+        1720,
+        1450
+      ],
+      "note": "Graph resembles a left 扌 plus linked right strokes; retain transcript label 於 without asserting a canonical component shape. Compare the similarly shaped 08.1.8."
+    },
+    {
+      "page": "09",
+      "col": 1,
+      "slot": 6,
+      "reading": "蠢",
+      "status": "iteration_mark",
+      "box": [
+        1800,
+        1690,
+        2110,
+        2070
+      ],
+      "note": "Two compact marks below the full 蠢 occupy the second 蠢 slot; not a full glyph. Both transcripts expand it; [3] explicitly identifies the repetition mark."
+    },
+    {
+      "page": "09",
+      "col": 1,
+      "slot": 10,
+      "reading": "區",
+      "status": "iteration_mark",
+      "box": [
+        1800,
+        3010,
+        2120,
+        3270
+      ],
+      "note": "A detached short upper stroke and hooked lower stroke lie between 區 and 庸; not a full 區. Both transcripts expand it; [3] identifies the repetition mark."
+    },
+    {
+      "page": "09",
+      "col": 2,
+      "slot": 9,
+      "reading": "或",
+      "status": "image_reading_differs_from_npm",
+      "box": [
+        1360,
+        2650,
+        1740,
+        3130
+      ],
+      "note": "戈 and the interior 口/line are distinct; blank below before 者, no 心. [1] reads 惑; [2] agrees with the image’s 或."
+    },
+    {
+      "page": "09",
+      "col": 4,
+      "slot": 4,
+      "reading": "皎",
+      "status": "graphic_form_uncertain",
+      "box": [
+        700,
+        1130,
+        1050,
+        1430
+      ],
+      "note": "Left component is narrow and resembles 日; 皎 is the reference reading, not a firm distinction from 晈 in this running hand."
+    },
+    {
+      "page": "09",
+      "col": 4,
+      "slot": 5,
+      "reading": "夢",
+      "status": "severely_damaged",
+      "box": [
+        680,
+        1480,
+        1050,
+        1950
+      ],
+      "note": "Large confluent white area makes the lower and central strokes inseparable. [1,2] supply 夢; [3] independently records damage to this very position in the Beilin copy (printed p. 42)."
+    },
+    {
+      "page": "10",
+      "col": 1,
+      "slot": 8,
+      "reading": "之",
+      "status": "seal_overlap_readable",
+      "box": [
+        1760,
+        2420,
+        2130,
+        2760
+      ],
+      "note": "The right margin seal overlays the edge, but the dot and hooked pale stroke can be seen."
+    },
+    {
+      "page": "10",
+      "col": 4,
+      "slot": 6,
+      "reading": "啚",
+      "status": "graphic_form",
+      "box": [
+        690,
+        1900,
+        1000,
+        2440
+      ],
+      "note": "Visible upper 口 and lower enclosed component lack an overall outer frame. Use [1] 啚 rather than [2] 圖."
+    },
+    {
+      "page": "11",
+      "col": 3,
+      "slot": 11,
+      "reading": "紛",
+      "status": "severely_damaged",
+      "box": [
+        1010,
+        3300,
+        1330,
+        3635
+      ],
+      "note": "White blowout extends from below 焉 to the bottom of the strip; small diagonal fragments do not independently establish 紛. [1,2] supply the reading."
+    },
+    {
+      "page": "11",
+      "col": 4,
+      "slot": 1,
+      "reading": "糺",
+      "status": "damaged_but_readable_in_context",
+      "box": [
+        670,
+        295,
+        990,
+        675
+      ],
+      "note": "Left part merges with white loss; thin lines and a detached right hook remain. Keep 糺 (NPM) as a partial reading; [2] normalizes 糾."
+    },
+    {
+      "page": "12",
+      "col": 2,
+      "slot": 3,
+      "reading": "幼",
+      "status": "cursive_form",
+      "box": [
+        1400,
+        850,
+        1700,
+        1230
+      ],
+      "note": "Visible compact upper-left zigzags descend to a large right hook; transcribed 幼 with [2] and the form identified as grass-script 幼 by [3] (printed p. 35); [1] encodes 𢆲."
+    },
+    {
+      "page": "12",
+      "col": 5,
+      "slot": 3,
+      "reading": "珠",
+      "status": "seal_overlap_readable",
+      "box": [
+        280,
+        950,
+        600,
+        1280
+      ],
+      "note": "The left edge is crossed by a red collector’s seal; 朱 component is clear."
+    },
+    {
+      "page": "13",
+      "col": 3,
+      "slot": 9,
+      "reading": "栖",
+      "status": "graphic_form",
+      "box": [
+        1010,
+        2750,
+        1370,
+        3040
+      ],
+      "note": "Right component is compact and enclosed, consistent with 西-based 栖 in [1,2]."
+    },
+    {
+      "page": "13",
+      "col": 5,
+      "slot": 12,
+      "reading": "茲",
+      "status": "graphic_form",
+      "box": [
+        275,
+        3270,
+        640,
+        3630
+      ],
+      "note": "Distinct final character below 開, with a joined grass-like top and paired lower forms. Original page 14 starts 後學, confirming 茲 belongs to page 13."
+    }
+  ],
+  "later_reading_notes": [
+    {
+      "page": 32,
+      "column": 1,
+      "row": 4,
+      "text": "綱",
+      "note": "[1] transcribes 䌉; [2] has 綱. The rubbing shows an old form of this character."
+    },
+    {
+      "page": 32,
+      "column": 4,
+      "rows": [
+        1,
+        9
+      ],
+      "text": "拙／揚",
+      "note": "The original forms are wood-radical 柮 and 楊; normalized reading retained in columns, see [6] p. 36 as well as local crop."
+    },
+    {
+      "page": 33,
+      "column": 1,
+      "row": 1,
+      "text": "師",
+      "note": "Left component damaged, but right 帀 is visible and both reference texts support the character. Keep the position."
+    },
+    {
+      "page": 33,
+      "column": 2,
+      "after_row": 10,
+      "candidate": "出",
+      "status": "unconfirmed_not_counted",
+      "bbox_xyxy_px": [
+        1370,
+        3220,
+        1670,
+        3550
+      ],
+      "note": "Irregular white loss under 內, running toward a red seal; no discrete readable 出 in this image. [2] reads 內出, while [1] stops at 內; [1] includes 璩珩’s explicit argument that the mark is 石花, not a character. Preserve the locus separately; not verified as either an added glyph or an original glyph."
+    },
+    {
+      "page": 33,
+      "column": 4,
+      "after_row": 5,
+      "note": "Large internal spacing between 奉 and 詔; no intervening character."
+    },
+    {
+      "page": 35,
+      "column": 1,
+      "row": 3,
+      "text": "不",
+      "note": "Red seal partly overlies this 不; keep position."
+    },
+    {
+      "page": 37,
+      "column": 5,
+      "row": 4,
+      "text": "一",
+      "note": "Red seal overlaps the left of the horizontal stroke, still identifiable."
+    },
+    {
+      "page": 38,
+      "columns": [
+        2,
+        3
+      ],
+      "note": "One physical column apiece, with blank space after 揭諦揭諦 and a later seal between 般羅僧揭諦 and 菩提莎婆呵. Do not split or insert a character."
+    },
+    {
+      "page": 38,
+      "column": 4,
+      "text": "般若多心經",
+      "note": "Five characters, original closing title; neither 波羅 nor 蜜 is present in this title or supplied here."
+    },
+    {
+      "page": 39,
+      "column": 2,
+      "row": 10,
+      "text": "來",
+      "note": "[1] prints 来; 來 is the normalized name reading in [2]."
+    },
+    {
+      "page": 40,
+      "column": 2,
+      "row": 4,
+      "text": "勅",
+      "note": "After large blank with seal; [1] represents this as 𠡠. This is still one column."
+    },
+    {
+      "page": 40,
+      "column": 4,
+      "row": 1,
+      "text": "之",
+      "note": "Visible at top of c4, separated from 文林郎 by whitespace. Joins prior c3 建 to form 建之, matching [1]; [2] prints 建立, but the rubbing here is 之."
+    },
+    {
+      "page": 40,
+      "column": 5,
+      "row": 7,
+      "text": "鐫",
+      "note": "Use 鐫 as standard glyph label; [1] transcribes 鎸. The image supports 朱靜藏, not variants based on catalogue prose."
+    }
+  ],
+  "middle_method": "依原拓第14–31图各列开头和末尾锚定释文；逐字字形和裁框仍待复核。"
+}

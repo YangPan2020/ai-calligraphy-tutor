@@ -1,0 +1,11 @@
+{
+  "reading_order": "碑阳 PDF 9–112 页，碑阴 PDF 9–78 页。每页先右后左，自上而下。出版封面、凡例、排印释文及题签图仅作原始文件保留。",
+  "reference_texts": [
+    "https://digitalarchive.npm.gov.tw/Collection/Detail/30801?dep=P",
+    "https://digitalarchive.npm.gov.tw/Collection/Detail/19446?dep=P",
+    "https://www.dpm.org.cn/collection/impres/228475.html",
+    "https://shandong-chorography.org/database/zzmj/section/4/article/24/"
+  ],
+  "extraction": "每页为一张内嵌 DCT/JPEG 图像，直接提取压缩流，整页与单字均沿用 JPEG 解码原生像素。项目内部页号 1–112 为碑阳，113–190 为碑阴。",
+  "review": "页面级逐字定位和释文对照；评分仅开放通过人工页面筛查、边缘筛查和现有评分质量门槛的字位。"
+}

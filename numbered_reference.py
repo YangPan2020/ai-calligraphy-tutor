@@ -72,7 +72,8 @@ def load_glyph(library, entry):
     if not ref_id:
         raise ValueError('这个字位仍待校对，不能用于评分。')
     reference, source = library.load(ref_id)
-    original = read_image(library.root / (ref_id + '-original.png'))
+    original = (read_position_preview(library, entry) if entry.get('native_source_preview')
+                else read_image(library.root / (ref_id + '-original.png')))
     return reference, original, source
 
 
@@ -81,14 +82,18 @@ def browse_all_positions(work):
     return get_profile(work).get('browse_all_positions', False)
 
 
-def load_position(library, entry):
-    if entry.get('ref_id'):
-        return load_glyph(library, entry)
+def read_position_preview(library, entry):
     root = library.root.resolve()
     path = (root / entry['preview']).resolve()
     if not path.is_relative_to(root):
         raise ValueError('原图局部路径不在字库内。')
-    return None, read_image(path), entry.get('edition', entry['work'])
+    return read_image(path)
+
+
+def load_position(library, entry):
+    if entry.get('ref_id'):
+        return load_glyph(library, entry)
+    return None, read_position_preview(library, entry), entry.get('edition', entry['work'])
 
 
 def numbered_index(root, work):
@@ -114,6 +119,10 @@ def read_numbered_entries(library, work='颜勤礼碑'):
             entry['shuge_reading'] = readings.get(entry['number'], '')
 
     return entries
+
+
+def reference_page_label(entry):
+    return entry.get('page_label') or f"册页 {entry['page']}"
 
 
 def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜勤礼碑'):
@@ -167,11 +176,8 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
         if selected is None:
             return
         try:
-            path = (library.root / (selected['ref_id'] + '-original.png')
-                    if selected['ref_id'] else library.root / selected['preview'])
-            data = read_image(path)
-            if selected['ref_id']:
-                scoring, _ = library.load(selected['ref_id'])
+            scoring, data, _ = load_position(library, selected)
+            if scoring is not None and not selected.get('native_source_preview'):
                 data = center_original(data,scoring,character=selected.get("character"))
             display = Image.fromarray(cv2.cvtColor(data, cv2.COLOR_BGR2RGB))
             display.thumbnail((290, 350))
@@ -182,7 +188,7 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
             return
         if selected['ref_id']:
             use.configure(state='normal')
-            caption = f"册页 {selected['page']} · {selected['position']}"
+            caption = f"{reference_page_label(selected)} · {selected['position']}"
             if selected.get('review') == 'fragment_visual':
                 caption += ' · 残拓单字，按字形校读'
             note.configure(text=caption)
@@ -216,7 +222,7 @@ def open_numbered_picker(parent, library, on_choose, *, entries=None, work='颜�
         for entry in rows:
             character = entry['character'] or ('残损/空位' if entry.get('review') == 'damaged_or_blank' else '待核')
             tag = ' · 不计分' if complete_sequence and not entry['ref_id'] else ''
-            box.insert('end', f"#{entry['number']:04d}  {character}  册页 {entry['page']:02d}  {entry['position']}{tag}")
+            box.insert('end', f"#{entry['number']:04d}  {character}  {reference_page_label(entry)}  {entry['position']}{tag}")
         if rows:
             box.selection_set(0)
         preview()

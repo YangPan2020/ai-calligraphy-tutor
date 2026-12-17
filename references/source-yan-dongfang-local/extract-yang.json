@@ -1,0 +1,789 @@
+{
+  "pdf_sha256": "ff9b3e476d5329ca08050838e7342eec5f1be3869738a31f6ab5d0ed8d590c7f",
+  "pages": [
+    {
+      "page": 1,
+      "pdf_object": 6,
+      "bytes": 1077544,
+      "file": "yang-001.jpg",
+      "sha256": "7cb5db613c3d84fa2effa879ffac3c7b41be581a61c2773bff8e4a937d01a7aa"
+    },
+    {
+      "page": 2,
+      "pdf_object": 12,
+      "bytes": 371873,
+      "file": "yang-002.jpg",
+      "sha256": "2f0ec52975f44e5dabb5d2dbb11938fda9cfac364f530051636ca992953f672e"
+    },
+    {
+      "page": 3,
+      "pdf_object": 16,
+      "bytes": 100421,
+      "file": "yang-003.jpg",
+      "sha256": "3bc4ac0b2b591055d74d8ced79974612e6b335e725d784c96d5a4f0839dba83c"
+    },
+    {
+      "page": 4,
+      "pdf_object": 22,
+      "bytes": 81865,
+      "file": "yang-004.jpg",
+      "sha256": "afac6b2ae2ea55cf38183e19badd50c015e4a53badea8e8df0317ce79371aa8e"
+    },
+    {
+      "page": 5,
+      "pdf_object": 26,
+      "bytes": 311247,
+      "file": "yang-005.jpg",
+      "sha256": "985a9331097ab3afac264b967001bf87c178edb36d3c9fce9d27685d7bd5f500"
+    },
+    {
+      "page": 6,
+      "pdf_object": 30,
+      "bytes": 411461,
+      "file": "yang-006.jpg",
+      "sha256": "1d097db8eb74d2d1b3cf825ba599d916a0fc3d5d516f0a6047a1339f9ece86a1"
+    },
+    {
+      "page": 7,
+      "pdf_object": 34,
+      "bytes": 60379,
+      "file": "yang-007.jpg",
+      "sha256": "69621cbf11a2e7c6f1723327c5f1df15e309d3ead03b1be665096be78c874191"
+    },
+    {
+      "page": 8,
+      "pdf_object": 38,
+      "bytes": 151018,
+      "file": "yang-008.jpg",
+      "sha256": "c5529a4d821c2bfb1c58abbacc50b645375f8dad415c1b363b66308333bddfe2"
+    },
+    {
+      "page": 9,
+      "pdf_object": 43,
+      "bytes": 174347,
+      "file": "yang-009.jpg",
+      "sha256": "9a41cac6e7bd866222fc36012d5603467b27debd6342060b2f47b2283b0d0d16"
+    },
+    {
+      "page": 10,
+      "pdf_object": 47,
+      "bytes": 202617,
+      "file": "yang-010.jpg",
+      "sha256": "14c818c12aa79976ec884b54dbd2202e07891d438a6698daf42b27e701057f72"
+    },
+    {
+      "page": 11,
+      "pdf_object": 51,
+      "bytes": 215208,
+      "file": "yang-011.jpg",
+      "sha256": "2e23cf01023a2253b4d27b7ff1a853b9aa3ec60746c38e598f88e9ed46c4ee05"
+    },
+    {
+      "page": 12,
+      "pdf_object": 55,
+      "bytes": 200211,
+      "file": "yang-012.jpg",
+      "sha256": "5a66b2781e59c9dd65a140037f1824f0100551bd98e104118c0a3a0956e137dc"
+    },
+    {
+      "page": 13,
+      "pdf_object": 59,
+      "bytes": 216574,
+      "file": "yang-013.jpg",
+      "sha256": "c9ed0f383416fa22c4ce3ea7eb6cc710c43450ff4b655d7027de996ed31c927e"
+    },
+    {
+      "page": 14,
+      "pdf_object": 63,
+      "bytes": 211091,
+      "file": "yang-014.jpg",
+      "sha256": "744f5868d45fb7f5e68da6075ca2b86cb08075019a16e35b8390d9bd0dc618bb"
+    },
+    {
+      "page": 15,
+      "pdf_object": 67,
+      "bytes": 176943,
+      "file": "yang-015.jpg",
+      "sha256": "772674c204665db198cae1819c75f23738f5819e08861eaf0fcdef90858137a3"
+    },
+    {
+      "page": 16,
+      "pdf_object": 71,
+      "bytes": 204224,
+      "file": "yang-016.jpg",
+      "sha256": "3c9766696fd38d02839ac38c71a05dbe0c02d2a4ce2ea52c4bcf8d6b3c789d61"
+    },
+    {
+      "page": 17,
+      "pdf_object": 76,
+      "bytes": 228756,
+      "file": "yang-017.jpg",
+      "sha256": "a4d6cee69a2bf90515c217bc2ae34fb587cf3710a41734da5f54f361ccbf4583"
+    },
+    {
+      "page": 18,
+      "pdf_object": 80,
+      "bytes": 211013,
+      "file": "yang-018.jpg",
+      "sha256": "3237340432db2510440309f0aed9d1aaba974326b43000ad79d8da4b2f39bc3d"
+    },
+    {
+      "page": 19,
+      "pdf_object": 84,
+      "bytes": 198947,
+      "file": "yang-019.jpg",
+      "sha256": "e0652f9cd3f35ea2fdb6b6c305e9e8aae667011e135c675042e915dd67e94d07"
+    },
+    {
+      "page": 20,
+      "pdf_object": 88,
+      "bytes": 189069,
+      "file": "yang-020.jpg",
+      "sha256": "daa94cb06571441ff905af9566d4cffc3869a32fbeddb3f9f9a91f7051cd0799"
+    },
+    {
+      "page": 21,
+      "pdf_object": 92,
+      "bytes": 236538,
+      "file": "yang-021.jpg",
+      "sha256": "616173593569c58e741cb96579f5ff40b7add4815443ce52beb89839074c4219"
+    },
+    {
+      "page": 22,
+      "pdf_object": 96,
+      "bytes": 214795,
+      "file": "yang-022.jpg",
+      "sha256": "ab541b7e8fcd8d9e022afb30780fb396785461810db58f704f8178d94ca9ebe5"
+    },
+    {
+      "page": 23,
+      "pdf_object": 100,
+      "bytes": 184827,
+      "file": "yang-023.jpg",
+      "sha256": "895eaeef402d4d14f4a71c76c292069e3e3c0efad502e36ed30a68f26d7be569"
+    },
+    {
+      "page": 24,
+      "pdf_object": 104,
+      "bytes": 189701,
+      "file": "yang-024.jpg",
+      "sha256": "fbe1f2f02d2999420d9e9cd9db6aa05f7de75fb8392323eb04a803b9838817d7"
+    },
+    {
+      "page": 25,
+      "pdf_object": 109,
+      "bytes": 183977,
+      "file": "yang-025.jpg",
+      "sha256": "cdb0544c52e36db529edc189f416c562e2a9c7c4f47b7b33c673bfe1284407c7"
+    },
+    {
+      "page": 26,
+      "pdf_object": 113,
+      "bytes": 203723,
+      "file": "yang-026.jpg",
+      "sha256": "8cf8c971eaf8b75bf25feea1559e3a379ee3c4ce4e56dcba4d92decb50ea0bc2"
+    },
+    {
+      "page": 27,
+      "pdf_object": 117,
+      "bytes": 213189,
+      "file": "yang-027.jpg",
+      "sha256": "00914462a607c4950e9a1bdd3b689168ae651f25c3e3b9f06e5ce7324f51369e"
+    },
+    {
+      "page": 28,
+      "pdf_object": 121,
+      "bytes": 190971,
+      "file": "yang-028.jpg",
+      "sha256": "a0e10a0d276ea915eb1e2263ef8da32b5191e98716e326ac3a7fd2c450d70a3d"
+    },
+    {
+      "page": 29,
+      "pdf_object": 125,
+      "bytes": 185901,
+      "file": "yang-029.jpg",
+      "sha256": "8d24dbe351ca4e6f398060a55dadde06bd06f05e5a7c6983d4497aae21b3b921"
+    },
+    {
+      "page": 30,
+      "pdf_object": 129,
+      "bytes": 146752,
+      "file": "yang-030.jpg",
+      "sha256": "da0f9c2c6b475a8508efd0a25379a20bac7ecf93b19672f03b9ea941c1c315da"
+    },
+    {
+      "page": 31,
+      "pdf_object": 133,
+      "bytes": 204838,
+      "file": "yang-031.jpg",
+      "sha256": "b645bda913804c47fcc92949647efa3a793bc9baa1360a4a8ec59f6aba89b14c"
+    },
+    {
+      "page": 32,
+      "pdf_object": 137,
+      "bytes": 242015,
+      "file": "yang-032.jpg",
+      "sha256": "f04213d9661f4ea4b2b5e25b01b87611dd6675cb9d8011a8b230934e1f227b6d"
+    },
+    {
+      "page": 33,
+      "pdf_object": 142,
+      "bytes": 210078,
+      "file": "yang-033.jpg",
+      "sha256": "60e14e0b954fc38b2d32e77c243eb06a344873934ffcdd7ed521eaed33c5d6f6"
+    },
+    {
+      "page": 34,
+      "pdf_object": 146,
+      "bytes": 175825,
+      "file": "yang-034.jpg",
+      "sha256": "be477cd950278448c41f312cd7fed26b08504704c7abee82d9dbe087bbbb5d98"
+    },
+    {
+      "page": 35,
+      "pdf_object": 150,
+      "bytes": 203728,
+      "file": "yang-035.jpg",
+      "sha256": "add4325de2de334ef8ddf42eb766d82af1481a94345eee5acdac447e351b6023"
+    },
+    {
+      "page": 36,
+      "pdf_object": 154,
+      "bytes": 205638,
+      "file": "yang-036.jpg",
+      "sha256": "ea39105bda4c5908c8a5e202b58efef0bb0c2939a19611322184445024a65168"
+    },
+    {
+      "page": 37,
+      "pdf_object": 158,
+      "bytes": 238666,
+      "file": "yang-037.jpg",
+      "sha256": "c7f4bc90df5e36f71c56ea8b59f33d17a8ce006011ff445cb607b38dd0e64928"
+    },
+    {
+      "page": 38,
+      "pdf_object": 162,
+      "bytes": 241450,
+      "file": "yang-038.jpg",
+      "sha256": "17049000d162a932666cdf7024332caab83d08f8b8290210a5d8ccfcd4cbf76a"
+    },
+    {
+      "page": 39,
+      "pdf_object": 166,
+      "bytes": 186902,
+      "file": "yang-039.jpg",
+      "sha256": "068faa92a95f499a033a747b192736bc154716d65a5e9e6a6739eaf90db21745"
+    },
+    {
+      "page": 40,
+      "pdf_object": 170,
+      "bytes": 201730,
+      "file": "yang-040.jpg",
+      "sha256": "ee3bbbfbae498e9157c8a97edd4b58325c9080021a65aba47f0bfa236b4362cf"
+    },
+    {
+      "page": 41,
+      "pdf_object": 175,
+      "bytes": 204853,
+      "file": "yang-041.jpg",
+      "sha256": "044990df30cdcbc948b045ad29bfeb4a8a295fdc7477a87397ccee8234944dce"
+    },
+    {
+      "page": 42,
+      "pdf_object": 179,
+      "bytes": 235410,
+      "file": "yang-042.jpg",
+      "sha256": "133a271bf23b134468457639efbc757e2d0458d0c4622618ddf5283b19f153a6"
+    },
+    {
+      "page": 43,
+      "pdf_object": 183,
+      "bytes": 230846,
+      "file": "yang-043.jpg",
+      "sha256": "432d163210ca272d2b34e3d88e99a66bfd400b68344d167ced114ce1fd09cdb1"
+    },
+    {
+      "page": 44,
+      "pdf_object": 187,
+      "bytes": 191676,
+      "file": "yang-044.jpg",
+      "sha256": "bc3644be3ff756ca5bc9345eec5cb94a3e316815983e1bcdf501c2a92156017e"
+    },
+    {
+      "page": 45,
+      "pdf_object": 191,
+      "bytes": 216408,
+      "file": "yang-045.jpg",
+      "sha256": "31d4a039af7f1ea9fb3956fd3acba5008a44debab9f0f9ce29c9ec45eb3b3f54"
+    },
+    {
+      "page": 46,
+      "pdf_object": 195,
+      "bytes": 221886,
+      "file": "yang-046.jpg",
+      "sha256": "896a3dc9ce22f1d09c1fdace75dd1c3fd6f00f98552bb719815acda8f439e7d1"
+    },
+    {
+      "page": 47,
+      "pdf_object": 199,
+      "bytes": 217513,
+      "file": "yang-047.jpg",
+      "sha256": "c609ec083e8476979f5ad381125e88f44a77d1d709954cbcef154cb29ca627e5"
+    },
+    {
+      "page": 48,
+      "pdf_object": 203,
+      "bytes": 197213,
+      "file": "yang-048.jpg",
+      "sha256": "3354d32c5435bd0b3a6e8c5728970bb5bb07dd47032d392b92e3a16ee18f9f29"
+    },
+    {
+      "page": 49,
+      "pdf_object": 208,
+      "bytes": 168354,
+      "file": "yang-049.jpg",
+      "sha256": "1ffa30432451e9b43039ca59c65cea02557d13e7bacaba58552588548f48a3ec"
+    },
+    {
+      "page": 50,
+      "pdf_object": 212,
+      "bytes": 188187,
+      "file": "yang-050.jpg",
+      "sha256": "f85fe4a0cf49558b35976fd7bcb539467ba71ddc92f33b4b3e0ecbc2a44857e7"
+    },
+    {
+      "page": 51,
+      "pdf_object": 216,
+      "bytes": 221709,
+      "file": "yang-051.jpg",
+      "sha256": "8529eb732a63f95fc2c85048a0f6b2d4e19e5eeeb9eca664238ae078dd9cccdc"
+    },
+    {
+      "page": 52,
+      "pdf_object": 220,
+      "bytes": 200391,
+      "file": "yang-052.jpg",
+      "sha256": "dbc9e86354be64486c9939eebd2f6bc3f9ed7ce7e41bcdd28443c36ec36a3c7f"
+    },
+    {
+      "page": 53,
+      "pdf_object": 224,
+      "bytes": 234280,
+      "file": "yang-053.jpg",
+      "sha256": "6fa017a19a6fb3c9aaf0efd83b814ecc227bf3ff02fd49ec0177e662a33c5fc1"
+    },
+    {
+      "page": 54,
+      "pdf_object": 228,
+      "bytes": 195891,
+      "file": "yang-054.jpg",
+      "sha256": "35cc4e8d8416d8761cf459f7c76e52a060f675d9a7b3c1611dc88ad1ff5deaf0"
+    },
+    {
+      "page": 55,
+      "pdf_object": 232,
+      "bytes": 215249,
+      "file": "yang-055.jpg",
+      "sha256": "8f123bbae3e3a5a5908dd667768a1260f5642b66b6a80277f93b6acb6aae9daf"
+    },
+    {
+      "page": 56,
+      "pdf_object": 236,
+      "bytes": 217689,
+      "file": "yang-056.jpg",
+      "sha256": "ad6726ea0f400618e4d2a31a6cd98fc490c1eaeb874dc9c8a68e7227436b8b1a"
+    },
+    {
+      "page": 57,
+      "pdf_object": 241,
+      "bytes": 205014,
+      "file": "yang-057.jpg",
+      "sha256": "f6137802b5e2a717eba6d4b2f2de48d6d9d88965a720fbe0d638c602bb7fdeda"
+    },
+    {
+      "page": 58,
+      "pdf_object": 245,
+      "bytes": 253970,
+      "file": "yang-058.jpg",
+      "sha256": "7006e3352f4b63ac2e4e12237f2a5600eb7d65a4641fd58c5ce0ad1b04f7e6cb"
+    },
+    {
+      "page": 59,
+      "pdf_object": 249,
+      "bytes": 194222,
+      "file": "yang-059.jpg",
+      "sha256": "d469e97009bae8830b5d5778580a89d789a2a612b68942998a6104f755a7cd20"
+    },
+    {
+      "page": 60,
+      "pdf_object": 253,
+      "bytes": 202190,
+      "file": "yang-060.jpg",
+      "sha256": "b5a45de32d9fe51aaa4f64190eccd578037bd00eba697842a46fd1a69eb6eae9"
+    },
+    {
+      "page": 61,
+      "pdf_object": 257,
+      "bytes": 177245,
+      "file": "yang-061.jpg",
+      "sha256": "99cec092cd67ece2f74b47ef676fdae9f0377998d6ea239d120dda54347b7c52"
+    },
+    {
+      "page": 62,
+      "pdf_object": 261,
+      "bytes": 185899,
+      "file": "yang-062.jpg",
+      "sha256": "df5bc13aecf16869370edf0e323dea583ec3690e8f7a9bd4f12b4d91d7281d4a"
+    },
+    {
+      "page": 63,
+      "pdf_object": 265,
+      "bytes": 193390,
+      "file": "yang-063.jpg",
+      "sha256": "9fa8fe5bd6b39a1fd940907c6b907c82966e671a236208914c6a778f4e9678ab"
+    },
+    {
+      "page": 64,
+      "pdf_object": 269,
+      "bytes": 183031,
+      "file": "yang-064.jpg",
+      "sha256": "f848a11de585200c45068f465f2372099775942805af3869d697304dc9ff4086"
+    },
+    {
+      "page": 65,
+      "pdf_object": 274,
+      "bytes": 195999,
+      "file": "yang-065.jpg",
+      "sha256": "8b523f93f6fadef072a903d415832dada13d44f4551eda0cc5876a657acd129a"
+    },
+    {
+      "page": 66,
+      "pdf_object": 278,
+      "bytes": 217420,
+      "file": "yang-066.jpg",
+      "sha256": "0ca6913e097610e9b83284b1fd93e7b2a5947398b80fad9480937a0c9b5614e8"
+    },
+    {
+      "page": 67,
+      "pdf_object": 282,
+      "bytes": 184961,
+      "file": "yang-067.jpg",
+      "sha256": "41bd2510c81a66c595135cb580950551582adf482a4751275bb6f9440467a19f"
+    },
+    {
+      "page": 68,
+      "pdf_object": 286,
+      "bytes": 199107,
+      "file": "yang-068.jpg",
+      "sha256": "874b57f93ed76e1217b1390a03c393f4b32f3db68f8dfda41afac810c35f05b0"
+    },
+    {
+      "page": 69,
+      "pdf_object": 290,
+      "bytes": 178844,
+      "file": "yang-069.jpg",
+      "sha256": "fca93ea18973a681c552fdb2505b402a974fd0b82eadebf0a212815fd4cf31b3"
+    },
+    {
+      "page": 70,
+      "pdf_object": 294,
+      "bytes": 183897,
+      "file": "yang-070.jpg",
+      "sha256": "72865ed6a7f6fc0e1316167dd36711c04474ca56af270fba6e28b285c4d2fe99"
+    },
+    {
+      "page": 71,
+      "pdf_object": 298,
+      "bytes": 208919,
+      "file": "yang-071.jpg",
+      "sha256": "2279ae111afd732d6582ab09afd52cc9f0825d5a0d7e39971b9c3d145b8fd000"
+    },
+    {
+      "page": 72,
+      "pdf_object": 302,
+      "bytes": 195437,
+      "file": "yang-072.jpg",
+      "sha256": "f466be76a1a615fb1c291fbe773e351b19a5297cc4bd721120ffc5e4b8e4794d"
+    },
+    {
+      "page": 73,
+      "pdf_object": 307,
+      "bytes": 227085,
+      "file": "yang-073.jpg",
+      "sha256": "9056481cc22e48f1a94c989acd89a457d171a0d99b5ea48825bcdb5291b9444d"
+    },
+    {
+      "page": 74,
+      "pdf_object": 311,
+      "bytes": 189096,
+      "file": "yang-074.jpg",
+      "sha256": "d78210c48d5462e24a11f82488b4e51f5f512e64ade5c779cfeaacd286ace06d"
+    },
+    {
+      "page": 75,
+      "pdf_object": 315,
+      "bytes": 190672,
+      "file": "yang-075.jpg",
+      "sha256": "501e3d9384cb031a746a4ccd1e2b8e53984be26658a9a9d395e459e103692252"
+    },
+    {
+      "page": 76,
+      "pdf_object": 319,
+      "bytes": 187684,
+      "file": "yang-076.jpg",
+      "sha256": "8946a8a926bfdbccce051e65a8e1e4543496522ce3908a1f708b4f02c27eb2aa"
+    },
+    {
+      "page": 77,
+      "pdf_object": 323,
+      "bytes": 217909,
+      "file": "yang-077.jpg",
+      "sha256": "fc178a0f21332c98b7709129c023b84c8919b4a3c2da8b1ea4801931a12c5a76"
+    },
+    {
+      "page": 78,
+      "pdf_object": 327,
+      "bytes": 200625,
+      "file": "yang-078.jpg",
+      "sha256": "0c54a992c4775fa8ef8499fb26144109257988ba8dca042a763712e8244eaf6c"
+    },
+    {
+      "page": 79,
+      "pdf_object": 331,
+      "bytes": 204216,
+      "file": "yang-079.jpg",
+      "sha256": "2c9bafd6b5b0ec2fdb97a662c2c6d58ac090e71c4b9b0e49a6659aacc2777f03"
+    },
+    {
+      "page": 80,
+      "pdf_object": 335,
+      "bytes": 189564,
+      "file": "yang-080.jpg",
+      "sha256": "2281a3162dcf24ac469557c88d03e58df39fedf6637f7d475ab5dd6b0fb9fc31"
+    },
+    {
+      "page": 81,
+      "pdf_object": 340,
+      "bytes": 216432,
+      "file": "yang-081.jpg",
+      "sha256": "8b49465d987e5c02b2cfc2a104360773070a8a5be48aaa355394318d8043eb17"
+    },
+    {
+      "page": 82,
+      "pdf_object": 344,
+      "bytes": 200307,
+      "file": "yang-082.jpg",
+      "sha256": "90e3582578432c94d81b023c0c2b52d6d5545cd3acfdf6cedb63c932c7903fde"
+    },
+    {
+      "page": 83,
+      "pdf_object": 348,
+      "bytes": 207995,
+      "file": "yang-083.jpg",
+      "sha256": "81c6a44cbf26e2218debdcae5af2539fc00d0d3bb13fbdeb2d1d618a6163c2a6"
+    },
+    {
+      "page": 84,
+      "pdf_object": 352,
+      "bytes": 192650,
+      "file": "yang-084.jpg",
+      "sha256": "62983e514450e596a608cc8fad6539da7f96f11cd35303eb6554739bd63020b8"
+    },
+    {
+      "page": 85,
+      "pdf_object": 356,
+      "bytes": 238616,
+      "file": "yang-085.jpg",
+      "sha256": "9ad0538bd775f65d01f0f2c23dab3e7fbfbb9375288e3830c48cef18919bf238"
+    },
+    {
+      "page": 86,
+      "pdf_object": 360,
+      "bytes": 192560,
+      "file": "yang-086.jpg",
+      "sha256": "8d1fe39388765d47d982d61b024f99e12d7dc87bb148d97093ef6c46b628d55e"
+    },
+    {
+      "page": 87,
+      "pdf_object": 364,
+      "bytes": 218569,
+      "file": "yang-087.jpg",
+      "sha256": "bd883c7108d62957392c6ace0ce1e238ca96ce3cba0e3c6697b848e381417134"
+    },
+    {
+      "page": 88,
+      "pdf_object": 368,
+      "bytes": 194316,
+      "file": "yang-088.jpg",
+      "sha256": "cfad5cd656c2945d96ff9c88251dcd053ad27f4ddc3cc5d7f796bcda21db0dc5"
+    },
+    {
+      "page": 89,
+      "pdf_object": 373,
+      "bytes": 217185,
+      "file": "yang-089.jpg",
+      "sha256": "25d7bdd2ea3deb20b1082cc1e7379100a8ed6be4b1d0a80dc97c7f6444d0a127"
+    },
+    {
+      "page": 90,
+      "pdf_object": 377,
+      "bytes": 205190,
+      "file": "yang-090.jpg",
+      "sha256": "0eb6bbb86fded0bcd21dafb666a2d8ee8109125dd920ae764ee5ff0b6b2419e1"
+    },
+    {
+      "page": 91,
+      "pdf_object": 381,
+      "bytes": 209549,
+      "file": "yang-091.jpg",
+      "sha256": "868bda1d977294cb2729e0e4cfe72875d615d67ebfb3471129202c10ccf4482c"
+    },
+    {
+      "page": 92,
+      "pdf_object": 385,
+      "bytes": 216032,
+      "file": "yang-092.jpg",
+      "sha256": "53c9036b27627dc370b65fa4a08686a4e6c06d9cfba19e469d056b6de48903e4"
+    },
+    {
+      "page": 93,
+      "pdf_object": 389,
+      "bytes": 206926,
+      "file": "yang-093.jpg",
+      "sha256": "f362f4866f06f86c62c2c523ac04a62298c91c30d14f6ef7fe60bbb78288993e"
+    },
+    {
+      "page": 94,
+      "pdf_object": 393,
+      "bytes": 189772,
+      "file": "yang-094.jpg",
+      "sha256": "2eb2f7eff531626ea58a026f5519b0b63ac1c4439f5531da6d394af2ba2aa72d"
+    },
+    {
+      "page": 95,
+      "pdf_object": 397,
+      "bytes": 193020,
+      "file": "yang-095.jpg",
+      "sha256": "41ccf145bfca57a8fc4ab34ccdad8f333dd20610e51764fb7bd7a6579fa3292f"
+    },
+    {
+      "page": 96,
+      "pdf_object": 401,
+      "bytes": 166589,
+      "file": "yang-096.jpg",
+      "sha256": "9727413737bd0a68a262e8b8fd92b2b8ad71d0eb0edea341ee09fda7d6ecdf30"
+    },
+    {
+      "page": 97,
+      "pdf_object": 406,
+      "bytes": 198850,
+      "file": "yang-097.jpg",
+      "sha256": "7ff2a4e54ff1b037d6a7451c898b3d6d4abab738bd2e12ec3744055e13094d06"
+    },
+    {
+      "page": 98,
+      "pdf_object": 410,
+      "bytes": 196260,
+      "file": "yang-098.jpg",
+      "sha256": "3c4db04ee6d5d559996d70d7ecd22405ade02896da959a3f39d0c93367ddd2b6"
+    },
+    {
+      "page": 99,
+      "pdf_object": 414,
+      "bytes": 202529,
+      "file": "yang-099.jpg",
+      "sha256": "c3a15f3a752b8c27bfcd6337365238a818d905b3197f214dcb2e21d464ad4b05"
+    },
+    {
+      "page": 100,
+      "pdf_object": 418,
+      "bytes": 217750,
+      "file": "yang-100.jpg",
+      "sha256": "4f3c31f9c22d4434b485a3fe8c8169b9d676a651c7c5cb3a1eeef167f87a8e3b"
+    },
+    {
+      "page": 101,
+      "pdf_object": 422,
+      "bytes": 192693,
+      "file": "yang-101.jpg",
+      "sha256": "927d1eaf1f4f1bc7b7f21c91d614d34f767b0e252450a4de6fbef9d972478b8c"
+    },
+    {
+      "page": 102,
+      "pdf_object": 426,
+      "bytes": 185217,
+      "file": "yang-102.jpg",
+      "sha256": "dea8c2efff4d443ec44c0ee25fdf4621687a00628d24bfc16908897aa75da4fe"
+    },
+    {
+      "page": 103,
+      "pdf_object": 430,
+      "bytes": 185644,
+      "file": "yang-103.jpg",
+      "sha256": "13f7fd9c4f4a700a34b98201837b08271f93824a352a4ed6c7c4405cf1926c52"
+    },
+    {
+      "page": 104,
+      "pdf_object": 434,
+      "bytes": 193516,
+      "file": "yang-104.jpg",
+      "sha256": "864dcc4d4916deb93df305b4a9ef8af36c6632848a4a0e689536f7fac96f3298"
+    },
+    {
+      "page": 105,
+      "pdf_object": 439,
+      "bytes": 213569,
+      "file": "yang-105.jpg",
+      "sha256": "57f7e9c485da22454c8790da4bf480cc81187f10a854378058f59eee65eb94f0"
+    },
+    {
+      "page": 106,
+      "pdf_object": 443,
+      "bytes": 187354,
+      "file": "yang-106.jpg",
+      "sha256": "79f7094d2ea1844b1500e0a0fc1e72441d565bdedddd52de8dc079fb3bae225f"
+    },
+    {
+      "page": 107,
+      "pdf_object": 447,
+      "bytes": 196127,
+      "file": "yang-107.jpg",
+      "sha256": "df7ad24286d5ff1baabf3336c6d1e87ee29ae85666d1a7df7e89c043917c0916"
+    },
+    {
+      "page": 108,
+      "pdf_object": 451,
+      "bytes": 186418,
+      "file": "yang-108.jpg",
+      "sha256": "a2e586c58189d5cfde13316d42a9c263581a7f27c814dfb753686fc36b73235e"
+    },
+    {
+      "page": 109,
+      "pdf_object": 455,
+      "bytes": 166359,
+      "file": "yang-109.jpg",
+      "sha256": "5e577a5848534bf5d18d4e3f593817ac7934484fdf9c042a0763f1d590a1a563"
+    },
+    {
+      "page": 110,
+      "pdf_object": 459,
+      "bytes": 248825,
+      "file": "yang-110.jpg",
+      "sha256": "df4a00bfb1b94555aea92bc80f21d01247f15afdba7d63860eba38c105e0c117"
+    },
+    {
+      "page": 111,
+      "pdf_object": 463,
+      "bytes": 211739,
+      "file": "yang-111.jpg",
+      "sha256": "1ae78ab6e922e1bffe935813a786f93c70801c874da44f62bff7edbca4f669cb"
+    },
+    {
+      "page": 112,
+      "pdf_object": 467,
+      "bytes": 184709,
+      "file": "yang-112.jpg",
+      "sha256": "5e925ac5d85ab24d8ee75e2c4ccf0a3ee9299c0c34e189b575366efdb5ad6b96"
+    }
+  ]
+}

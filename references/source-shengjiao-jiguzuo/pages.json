@@ -1,0 +1,427 @@
+{
+  "source": "https://www.jiguzuo.com/shufa/song-ta-huai-ren-ji-wang-shu-sheng-jiao-xu-41-ye.html",
+  "institution": "西安碑林博物馆藏（据图源标注）",
+  "accession": "集古作 41 页宋拓册页",
+  "license": "原图仅在本机用于临写参考，未取得再发布许可",
+  "attribution": "集古作 41 页宋拓册页；用户购得原始 JPEG，本机按原始序号原样保存",
+  "transcription_sources": [
+    "https://digitalarchive.npm.gov.tw/Collection/Detail/26921?dep=P",
+    "https://beilinshu.hanwei-hanya.com/article_unit/%E9%A4%A8%E8%97%8F%E5%90%8D%E7%A2%91%E5%A4%A7%E8%A7%80/5181/"
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "file": "01.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (1).jpg",
+      "width": 2354,
+      "height": 3800,
+      "bytes": 7868691,
+      "sha256": "4ba9be068aef728bd507fda39c464ea8e16d58a4a1358291e3946264b8d12093",
+      "section": "paratext"
+    },
+    {
+      "page": 2,
+      "file": "02.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (2).jpg",
+      "width": 2375,
+      "height": 3800,
+      "bytes": 7060332,
+      "sha256": "c7a0c99cd9dc5c44d1806710be496e83959671132e7c851f4a17ec1691304a30",
+      "section": "paratext"
+    },
+    {
+      "page": 3,
+      "file": "03.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (3).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 6717399,
+      "sha256": "9d4bebed0c87c8593598d77940f79d961d3568d06575f7896823cc8d13742b6e",
+      "section": "paratext"
+    },
+    {
+      "page": 4,
+      "file": "04.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (4).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 6960195,
+      "sha256": "878c6c49735275e7cf92a32841299ed7fce6b3635e3c18eac850613e18fb1470",
+      "section": "paratext"
+    },
+    {
+      "page": 5,
+      "file": "05.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (5).jpg",
+      "width": 2510,
+      "height": 3800,
+      "bytes": 8791724,
+      "sha256": "c86caa94ce2d73d8169d66d81ecf0418d5b353b644922a03a3916d41a1ae9a43",
+      "section": "inscription"
+    },
+    {
+      "page": 6,
+      "file": "06.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (6).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 7534388,
+      "sha256": "8120f5acc7aa6ddc182434aca804d0626bf269518f04ebb842861ca62d9eb501",
+      "section": "inscription"
+    },
+    {
+      "page": 7,
+      "file": "07.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (7).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 8223941,
+      "sha256": "e517a624f6cebbc3454dca3dd5fa6818ca090cb0288d1e4adae6c11de8b5970c",
+      "section": "inscription"
+    },
+    {
+      "page": 8,
+      "file": "08.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (8).jpg",
+      "width": 2414,
+      "height": 3800,
+      "bytes": 7517751,
+      "sha256": "d2ddde86d1fb1632ee8f7a6f0c29287c569bfff3e81fe24d6da5faddb4e3a394",
+      "section": "inscription"
+    },
+    {
+      "page": 9,
+      "file": "09.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (9).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 7416598,
+      "sha256": "21943f5762ac2cd36f4ab8a39860dd47c28bde9bbce77fccc13574ce4a125bf6",
+      "section": "inscription"
+    },
+    {
+      "page": 10,
+      "file": "10.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (10).jpg",
+      "width": 2396,
+      "height": 3800,
+      "bytes": 7403433,
+      "sha256": "1b25da1bd045298cfeaac0154954f8893ed7d123af5178c0cb4cab4d2b189db2",
+      "section": "inscription"
+    },
+    {
+      "page": 11,
+      "file": "11.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (11).jpg",
+      "width": 2375,
+      "height": 3800,
+      "bytes": 7703341,
+      "sha256": "68a33b63c9425fcc53da5af6f0ba629cfda2e48ab07a9cb95a172b9d028c3214",
+      "section": "inscription"
+    },
+    {
+      "page": 12,
+      "file": "12.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (12).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 7487848,
+      "sha256": "9d7d650aedaa71b626da4af1ff3f889b2798cee5449df2335ea5df122a5b2ba9",
+      "section": "inscription"
+    },
+    {
+      "page": 13,
+      "file": "13.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (13).jpg",
+      "width": 2396,
+      "height": 3800,
+      "bytes": 7770293,
+      "sha256": "3cfba8b3214b30f5acb8c20eca49acc98d2aac9e9823dc7451129f219c72437b",
+      "section": "inscription"
+    },
+    {
+      "page": 14,
+      "file": "14.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (14).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7022650,
+      "sha256": "abb8a57993674dee246dead2eff730867fc0ab92cffe289646137a4128503848",
+      "section": "inscription"
+    },
+    {
+      "page": 15,
+      "file": "15.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (15).jpg",
+      "width": 2375,
+      "height": 3800,
+      "bytes": 7270005,
+      "sha256": "be274abd43bf92fcedd59d68dbd64e46e686f4f36cda549f9a3db56f2ae5ecaa",
+      "section": "inscription"
+    },
+    {
+      "page": 16,
+      "file": "16.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (16).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7032829,
+      "sha256": "d16176631d80d06dec3f7b2a1ed35bf8bedc79eec89aa61d2dcff810c554e4ea",
+      "section": "inscription"
+    },
+    {
+      "page": 17,
+      "file": "17.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (17).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7528365,
+      "sha256": "6d6651ff1e86b911bdd7f703f60c4572228a2b5d1ea2edec986807a8c4ee7e84",
+      "section": "inscription"
+    },
+    {
+      "page": 18,
+      "file": "18.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (18).jpg",
+      "width": 2364,
+      "height": 3800,
+      "bytes": 7247197,
+      "sha256": "e04d15d37985c4fbf87ad6bb8e342540c131052bbe94a9144629da192270c98b",
+      "section": "inscription"
+    },
+    {
+      "page": 19,
+      "file": "19.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (19).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7135679,
+      "sha256": "0324e49cae8632a1d65c2f26369a696f326d677ccc57fb85b6b448d1676332c2",
+      "section": "inscription"
+    },
+    {
+      "page": 20,
+      "file": "20.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (20).jpg",
+      "width": 2375,
+      "height": 3800,
+      "bytes": 6980558,
+      "sha256": "7881b7e432601aed1d299aa4ff31ed9bf33a6b8bece40fec8e1b9c9e72a5a6c4",
+      "section": "inscription"
+    },
+    {
+      "page": 21,
+      "file": "21.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (21).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7918354,
+      "sha256": "66df75cfc05c79a4221fdd99ac30531d845155bc9cabc870cd2d930e113ec9b3",
+      "section": "inscription"
+    },
+    {
+      "page": 22,
+      "file": "22.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (22).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 7245338,
+      "sha256": "95eb76027c10334be4620e226c407daee4ff7151ba905337728d617cda2d6846",
+      "section": "inscription"
+    },
+    {
+      "page": 23,
+      "file": "23.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (23).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7828830,
+      "sha256": "e9746f902cf02ea8b7223ce800e4e322b57656b1f7535f512d217e8a43438f1b",
+      "section": "inscription"
+    },
+    {
+      "page": 24,
+      "file": "24.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (24).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7054691,
+      "sha256": "cb2fef0fbf688dbb49eed67b872f19c71f5873dc28bd5a8f687162924c3c93a9",
+      "section": "inscription"
+    },
+    {
+      "page": 25,
+      "file": "25.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (25).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7710408,
+      "sha256": "6ac06de8e526b2a58d587c8a74e27449ebe856b5930b51a9896b9fc8e7f5a3b7",
+      "section": "inscription"
+    },
+    {
+      "page": 26,
+      "file": "26.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (26).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7183922,
+      "sha256": "d827ab33d235be481ac3c48364ea721712c5f1f398c32d8a3e44631dac508e56",
+      "section": "inscription"
+    },
+    {
+      "page": 27,
+      "file": "27.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (27).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7230884,
+      "sha256": "acbabc7a32029675d81d5e7629172d934d7d65e7f0c3df2d8cd2221494c3590f",
+      "section": "inscription"
+    },
+    {
+      "page": 28,
+      "file": "28.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (28).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 7280700,
+      "sha256": "39b76c7f38773e78bfdda7b94d18880347e6abe837ad3db9e422c089ad45626c",
+      "section": "inscription"
+    },
+    {
+      "page": 29,
+      "file": "29.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (29).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7133705,
+      "sha256": "fdb7d060749e55967bd71947d2c2c77887d4ac478063ef80d942f4b088745c4f",
+      "section": "inscription"
+    },
+    {
+      "page": 30,
+      "file": "30.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (30).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7427624,
+      "sha256": "5812e69c78b9f5793bc879975910aa4c37e0074107db0542816973ee664a65ec",
+      "section": "inscription"
+    },
+    {
+      "page": 31,
+      "file": "31.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (31).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 8027321,
+      "sha256": "6ac46996eb94fb967e5069ceb56002ac03e3629bc354f4eab0569f07df7a7fe2",
+      "section": "inscription"
+    },
+    {
+      "page": 32,
+      "file": "32.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (32).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 7539139,
+      "sha256": "3adba8798deccb0583430fc26100c201f851fd01d0e28218073b76a2d7797d27",
+      "section": "inscription"
+    },
+    {
+      "page": 33,
+      "file": "33.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (33).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7927667,
+      "sha256": "9a75a57f6c40d21c369c8c60d8dd801a44c9c17de49a7a3644dfe0f07f73de93",
+      "section": "inscription"
+    },
+    {
+      "page": 34,
+      "file": "34.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (34).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7441147,
+      "sha256": "6f77226907b9bfa01ac8e94c32492a2c8c7a3f0530f794f3b9debe5c66f968f9",
+      "section": "inscription"
+    },
+    {
+      "page": 35,
+      "file": "35.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (35).jpg",
+      "width": 2407,
+      "height": 3800,
+      "bytes": 8022090,
+      "sha256": "560e596703bdbb77d6b56b95d46178aedfe5014695fe39a5c06ebaa498d2c029",
+      "section": "inscription"
+    },
+    {
+      "page": 36,
+      "file": "36.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (36).jpg",
+      "width": 2413,
+      "height": 3800,
+      "bytes": 7640182,
+      "sha256": "71626c9063903e47e6ba8241c61e232b31169acf76ca60327d651341eaa73f01",
+      "section": "inscription"
+    },
+    {
+      "page": 37,
+      "file": "37.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (37).jpg",
+      "width": 2375,
+      "height": 3800,
+      "bytes": 7667112,
+      "sha256": "50d70356f507a417fbe011548b761e5f729e8016f7aab88af8fd07ff81955551",
+      "section": "inscription"
+    },
+    {
+      "page": 38,
+      "file": "38.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (38).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7842509,
+      "sha256": "cfc94fafc01c61da6990dcc77ffeaedd59ee22db292e108c686fb50e3a41cbbe",
+      "section": "inscription"
+    },
+    {
+      "page": 39,
+      "file": "39.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (39).jpg",
+      "width": 2396,
+      "height": 3800,
+      "bytes": 7555913,
+      "sha256": "39537a5d5b9ddc8ac3808591bad08e81f7b944798cd588c6cb66520d33f41ac5",
+      "section": "inscription"
+    },
+    {
+      "page": 40,
+      "file": "40.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (40).jpg",
+      "width": 2671,
+      "height": 3800,
+      "bytes": 8331084,
+      "sha256": "d1082dc009294d72dbd0baa8f6c195de4d12b0c761b3fc601ce461c4cc524a68",
+      "section": "inscription"
+    },
+    {
+      "page": 41,
+      "file": "41.jpg",
+      "original_filename": "三藏圣教序（宋拓本） (41).jpg",
+      "width": 2386,
+      "height": 3800,
+      "bytes": 7730256,
+      "sha256": "eafaaf7498f1a88da0a55bd895f193fa61e5c1879c57e632c7435bd3784de514",
+      "section": "paratext"
+    }
+  ],
+  "transcription": "transcription.txt",
+  "transcription_sha256": "debe0eaec5d2e2dd7f8c7aab8fe5948567273d1944cef5ee6b701012accbaa37",
+  "review_status": "正文列序已定位；单字裁框分批复核，未获人工视觉复核资格的字位仅作原图浏览。",
+  "native_source_preview": true
+}

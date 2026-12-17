@@ -122,3 +122,22 @@ class ReferencePreviewTests(unittest.TestCase):
         ui.use_numbered_glyph(entry, image, image, '测试')
         self.assertEqual((ui.refview.image.width(), ui.refview.image.height()), legacy_size)
         self.assertEqual(ui.numbered_original.shape, (116, 116, 3))
+
+    def test_native_source_preview_displays_the_same_pixels_with_or_without_scoring(self):
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        with patch.object(App, 'tick'):
+            ui = App(root)
+        root.geometry('1450x1000+32000+32000')
+        root.update()
+        original = np.full((72, 112, 3), 90, dtype=np.uint8)
+        reference = np.full((72, 112, 3), 255, dtype=np.uint8)
+        reference[11:61, 40:65] = 0
+        reference[30:41, 20:90] = 0
+        entry = dict(work='集王圣教序', page=6, number=53, position='第2列第2字',
+                     character='以', native_source_preview=True)
+        for scoring in (None, reference):
+            ui.use_numbered_glyph(entry, scoring, original, '测试')
+            root.update()
+            self.assertEqual((ui.refview.image.width(), ui.refview.image.height()), (112, 72))
+            np.testing.assert_array_equal(np.asarray(ui.refview._source), original)

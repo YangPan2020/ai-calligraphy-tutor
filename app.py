@@ -5,8 +5,8 @@ from capture import CAMERA_BACKENDS, Camera
 from roi_picker import pick_roi
 from numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, browse_all_positions,
                                 center_original, load_glyph, load_position, open_numbered_picker,
-                                read_numbered_entries)
-from qinli_crop import QINLI_CROP_METHOD
+                                numbered_index, read_numbered_entries, reference_page_label)
+from qinli_crop import QINLI_CROP_METHOD, TEXTURED_RUBBING_METHOD
 from speech_output import speak, summary_for
 from automatic_tutor import StablePage, assess_page, live_ocr_crop, recognition_model, verify_character
 from writing_tracker import WritingTracker, find_paper, isolate_new_ink
@@ -891,9 +891,27 @@ class App:
         def choose():
             if not box.curselection() or self.busy or self.writer is not None:return
             try:
-                self.reference,source=self.library.load(rows[box.curselection()[0]][0]);self.reference_meta={};self.source.set(source);self.show(self.refview,resize(self.reference,240));win.destroy()
+                ref_id = rows[box.curselection()[0]][0]
+                self.use_library_reference(ref_id)
+                win.destroy()
             except Exception as e:messagebox.showerror('字库',str(e))
         ttk.Button(win,text='使用选中参考',command=choose).pack()
+    def use_library_reference(self, ref_id):
+        work = self.work.get()
+        if numbered_index(self.library.root, work).is_file():
+            entries = read_numbered_entries(self.library, work)
+            entry = next((entry for entry in entries if entry.get('ref_id') == ref_id
+                          and entry.get('native_source_preview')), None)
+            if entry is not None:
+                reference, original, source = load_glyph(self.library, entry)
+                self.numbered_entries = {row['number']: row for row in entries}
+                self.use_numbered_glyph(entry, reference, original, source)
+                return
+        self.reference, source = self.library.load(ref_id)
+        self.reference_meta = {}
+        self.source.set(source)
+        self.show(self.refview, resize(self.reference, 240))
+
     def open_history(self):
         character = self.char.get().strip()
         if len(character) != 1:
@@ -1116,16 +1134,18 @@ class App:
         self.numbered_original = original
         self.numbered_entry = entry
         self.numbered_target = (entry['work'],self.char.get(),self.source.get())
-        if isinstance(reference, np.ndarray):
+        if entry.get('native_source_preview'):
+            self.show_study_image(self.refview, original, min(245, max(original.shape[:2])))
+        elif isinstance(reference, np.ndarray):
             shown = center_original(original, reference, character=entry.get("character"))
             method = entry.get('crop_method')
-            native_preview = method and method != QINLI_CROP_METHOD
+            native_preview = method and method not in (QINLI_CROP_METHOD, TEXTURED_RUBBING_METHOD)
             limit = min(245, max(shown.shape[:2])) if native_preview else 245
             self.show_study_image(self.refview, shown, limit)
         else:
             self.show_study_image(self.refview, original, 245)
         review_tag = " · 原图临写，不计分" if reference is None else ""
-        self.reference_caption.set(f"{entry.get('edition', '故宫本')} #{entry['number']:04d} · 册页 {entry['page']} · {entry['position']}{review_tag}")
+        self.reference_caption.set(f"{entry.get('edition', '故宫本')} #{entry['number']:04d} · {reference_page_label(entry)} · {entry['position']}{review_tag}")
         self.auto_list.delete(0,'end')
         self.auto_items = []
         self.current_report = None

@@ -92,3 +92,25 @@
 元趙孟頫書前後赤壁賦　卷。國立故宮博物院，台北，CC BY 4.0 @ www.npm.gov.tw。样字经裁切、纸底分离和居中。[台北故宫藏品、释文与开放授权](https://digitalarchive.npm.gov.tw/Collection/Detail/373?dep=P)
 
 字帖录入与样字复核流程见 [字帖字库制作与复核 Skill](../knowledge/skills/calligraphy-copybook-library/SKILL.md)。
+
+## 宋拓《集王圣教序》
+
+按 [集古作 41 页宋拓册页](https://www.jiguzuo.com/shufa/song-ta-huai-ren-ji-wang-shu-sheng-jiao-xu-41-ye.html) 的高清图档建立。把 `references/source-shengjiao-jiguzuo/pages.json` 所列 JPEG 原图复制到 `data/references/source-shengjiao-jiguzuo/`，按 `file` 字段命名为 `01.jpg` 至 `41.jpg`。SHA-256 用来匹配册页版本。图版 05–40 建立 1,902 个字位，其中 20 个错裁字位已回到原页重定位。编号选字和同字检索显示原拓裁片，空间不足时等比缩小。
+
+```powershell
+.\.venv\Scripts\python.exe scripts/import_dpm_glyph_cells.py shengjiao --check-only
+.\.venv\Scripts\python.exe scripts/import_dpm_glyph_cells.py shengjiao
+```
+
+## 颜真卿《东方朔画赞碑》
+
+本地安装需要与清单 SHA-256 一致的碑阳、碑阴 PDF。将下列 PDF 参数替换为本机文件名或绝对路径。提取程序直接保存 PDF 内嵌 JPEG，保留扫描分辨率。
+
+```powershell
+.\.venv\Scripts\python.exe scripts/extract_npm_pdf_pages.py references/source-yan-dongfang-local/extract-yang.json "<碑阳 PDF 路径>" data/references/source-yan-dongfang-local
+.\.venv\Scripts\python.exe scripts/extract_npm_pdf_pages.py references/source-yan-dongfang-local/extract-yin.json "<碑阴 PDF 路径>" data/references/source-yan-dongfang-local
+.\.venv\Scripts\python.exe scripts/import_dpm_glyph_cells.py yan-dongfang --check-only
+.\.venv\Scripts\python.exe scripts/import_dpm_glyph_cells.py yan-dongfang
+```
+
+碑阳 PDF 第 9–112 页收录 615 字，碑阴 PDF 第 9–78 页收录 414 字。两面连续编号，界面注明碑面和 PDF 页码。47 字已通过评分门槛，其他字位保留原拓供临写。[台北故宫释文](https://digitalarchive.npm.gov.tw/Collection/Detail/30801?dep=P)用于对读。两帖的原始 PDF、JPEG、裁片和运行数据库均由使用者在本机保存。

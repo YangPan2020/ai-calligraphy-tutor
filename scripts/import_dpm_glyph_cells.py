@@ -17,6 +17,7 @@ from comparison import horizontal_stroke
 from engine import geometry, read_image
 from library import Library
 from numbered_reference import numbered_index
+from qinli_crop import TEXTURED_RUBBING_METHOD, frame_rubbing
 
 
 EDITIONS = {
@@ -25,6 +26,8 @@ EDITIONS = {
     'ouyang-jiucheng': ('九成宫醴泉铭', 'dpm', True),
     'zhiyong-qianziwen': ('智永真书千字文', 'dpm', True),
     'zhiyong-ink': ('智永真书千字文墨迹版', 'yac', False),
+    'yan-dongfang': ('东方朔画赞碑', 'local', True),
+    'shengjiao': ('集王圣教序', 'jiguzuo', True),
     'zhao-xianju': ('赵孟頫行书闲居赋卷', 'npm', False),
     'zhao-former-red-cliff': ('赵孟頫赤壁赋', 'npm', False),
     'zhao-latter-red-cliff': ('赵孟頫后赤壁赋', 'npm', False),
@@ -45,7 +48,7 @@ def write_png(path, image):
     temporary.replace(path)
 
 
-def isolate(crop, rubbing, *, character=None, ink_cutoff=None):
+def isolate(crop, rubbing, *, character=None, ink_cutoff=None, keep_texture=False):
     """Find ink or light rubbing marks and retain real pixels for the preview."""
     height, width = crop.shape[:2]
     if min(height, width) < 20:
@@ -89,8 +92,14 @@ def isolate(crop, rubbing, *, character=None, ink_cutoff=None):
             or np.mean(ink) < (.008 if thin_horizontal else .017) or np.mean(ink) > .53):
         return None
 
-    sample = frame_glyph(crop, ink, (x, y, w, h))
     try:
+        if keep_texture:
+            foreign = (~keep) & (stats[:, cv2.CC_STAT_AREA] >= minimum)
+            foreign[0] = False
+            red_seal = crop[:, :, 2].astype(np.int16) - crop[:, :, 1] > 65
+            sample = frame_rubbing(crop, ink, foreign[labels] | red_seal)
+        else:
+            sample = frame_glyph(crop, ink, (x, y, w, h))
         return sample if sample is not None and not geometry(sample[1], character=character)['警告'] else None
     except ValueError:
         return None
@@ -130,12 +139,15 @@ def frame_glyph(crop, ink, bbox):
 
 def install(root, key, *, check_only=False):
     work, institution_key, rubbing = EDITIONS[key]
+    keep_texture = key == 'shengjiao'
+    crop_method = TEXTURED_RUBBING_METHOD if keep_texture else CROP_METHOD
     source_name = f'source-{key}-{institution_key}'
     source_dir = root / source_name
     manifest_dir = ROOT / 'references' / source_name
     if not (manifest_dir / 'glyph-cells.json').is_file():
         manifest_dir = source_dir
     page_manifest = json.loads((manifest_dir / 'pages.json').read_text('utf8'))
+    native_source_preview = page_manifest.get('native_source_preview', key == 'shengjiao')
     image_directory = page_manifest.get('image_directory', source_dir.name)
     if Path(image_directory).name != image_directory or image_directory in ('', '..'):
         raise ValueError('图档目录必须是参考库下的目录名')
@@ -201,7 +213,8 @@ def install(root, key, *, check_only=False):
         if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
             raise ValueError(f'裁剪坐标越界 {cell_key}')
         crop = image[y0:y1, x0:x1]
-        isolated = isolate(crop, rubbing, character=char, ink_cutoff=ink_cutoff) if char and approved else None
+        isolated = isolate(crop, rubbing, character=char, ink_cutoff=ink_cutoff,
+                           keep_texture=keep_texture) if char and approved else None
         usable = isolated is not None
         rid = None
         preview = source_dir / 'pending' / f'{number:04}.png'
@@ -213,28 +226,37 @@ def install(root, key, *, check_only=False):
             if (old.get('character') == char and old.get('bbox_xywh') == bbox
                     and old.get('page_sha256') == info['sha256']
                     and old.get('ink_cutoff') == ink_cutoff
-                    and old.get('crop_method') == CROP_METHOD and old.get('ref_id')):
+                    and old.get('crop_method') == crop_method and old.get('ref_id')):
                 rid = old['ref_id']
                 library.load(rid)
             else:
-                location = f"{edition} · 图版{page} · {position}"
+                page_label = info.get("label", f"图版{page}")
+                location = f"{edition} · {page_label} · {position}"
                 rid = library.add(work, char, location, clean, edition=edition,
-                                  page_label=str(page), bbox=bbox, original_sha256=info['sha256'],
+                                  page_label=info.get("label", str(page)), bbox=bbox, original_sha256=info['sha256'],
                                   license_status=license_status, polarity='black-on-white',
                                   user_confirmed=False)
             preview = root / (rid + '-original.png')
             write_png(preview, original)
-        if not usable and not check_only:
+        if native_source_preview:
+            # Keep the practice display independent of the scoring mask and crop.
+            position_name = '-'.join(map(str, (number, x0, y0, x1, y1)))
+            preview = source_dir / 'source-crops' / f'{position_name}.png'
+        if (native_source_preview or not usable) and not check_only:
             preview.parent.mkdir(parents=True, exist_ok=True)
             write_png(preview, crop)
         entries.append(dict(work=work, number=number, page=page, position=position,
                             character=char, edition=edition, source_url=page_manifest['source'],
-                            bbox_xywh=bbox, page_sha256=info['sha256'], crop_method=CROP_METHOD,
+                            bbox_xywh=bbox, page_sha256=info['sha256'], crop_method=crop_method,
                             preview=preview.relative_to(root).as_posix(), ref_id=rid,
                             review=('image_checked' if usable else closed or
                                     ('text_checked_crop_unusable' if char else 'unconfirmed_reading')),
                             review_note=note or ('' if usable else '字形触边、模糊或背景干扰，留作复核'),
                             **credit))
+        if 'label' in info:
+            entries[-1]['page_label'] = info['label']
+        if native_source_preview:
+            entries[-1]['native_source_preview'] = True
         if transcription_source:
             entries[-1]['transcription_source'] = transcription_source
         if ink_cutoff is not None:
