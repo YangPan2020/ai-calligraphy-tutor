@@ -12,10 +12,10 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from engine import geometry, read_image
-from library import Library
-from numbered_reference import numbered_index
-from profiles import get_profile
+from calligraphy_tutor.engine import geometry, read_image
+from calligraphy_tutor.library import Library
+from calligraphy_tutor.numbered_reference import numbered_index
+from calligraphy_tutor.profiles import get_profile
 
 
 def ink_crop(image, *, uneven_paper=False, blue_black=False):

@@ -15,9 +15,9 @@ import cv2
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from engine import geometry, read_image
-from library import Library
-from qinli_crop import QINLI_CROP_METHOD, isolate_rubbing
+from calligraphy_tutor.engine import geometry, read_image
+from calligraphy_tutor.library import Library
+from calligraphy_tutor.qinli_crop import QINLI_CROP_METHOD, isolate_rubbing
 from scripts.import_reviewed_dpm_pages import EDITION, normalize_crop
 
 MANIFEST = ROOT / 'references' / 'yan-qinli-recrop.json'

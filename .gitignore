@@ -10,14 +10,14 @@ reports/
 *.log
 
 # Local handoff and machine-specific notes
-/CODEX_TASK.md
-/ARCHITECTURE.md
-/WEEK_PLAN.md
+/docs/CODEX_TASK.md
+/docs/ARCHITECTURE.md
+/docs/WEEK_PLAN.md
 /docs/BASELINE.md
 /docs/HARDWARE.md
 /docs/PROGRESS.md
 /scripts/migrate_ollama_models.py
-/review-local-sample.cmd
+/test/review-local-sample.cmd
 
 
 # Local release verification, credentials, and generated assets

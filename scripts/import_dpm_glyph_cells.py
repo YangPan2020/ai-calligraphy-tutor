@@ -13,11 +13,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from comparison import horizontal_stroke
-from engine import geometry, read_image
-from library import Library
-from numbered_reference import numbered_index
-from qinli_crop import TEXTURED_RUBBING_METHOD, frame_rubbing
+from calligraphy_tutor.comparison import horizontal_stroke
+from calligraphy_tutor.engine import geometry, read_image
+from calligraphy_tutor.library import Library
+from calligraphy_tutor.numbered_reference import numbered_index
+from calligraphy_tutor.qinli_crop import TEXTURED_RUBBING_METHOD, frame_rubbing
 
 
 EDITIONS = {

@@ -14,8 +14,8 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from engine import read_image, save_image
-from library import Library
+from calligraphy_tutor.engine import read_image, save_image
+from calligraphy_tutor.library import Library
 from scripts.import_reviewed_dpm_pages import EDITION, normalize_crop
 
 PREFIX = 'source-yan-qinli-dpm'

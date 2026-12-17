@@ -10,8 +10,8 @@ import cv2
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from engine import geometry, read_image, save_image
-from library import Library
+from calligraphy_tutor.engine import geometry, read_image, save_image
+from calligraphy_tutor.library import Library
 
 EDITION = '故宫博物院 新00045406'
 TRANSCRIPTION = 'https://old.shuge.org/ebook/yan-qinli-bei/'

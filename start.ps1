@@ -26,7 +26,7 @@ if ($Engine -eq 'ollama' -and !$ReviewReport) {
         & .\scripts\start-model.ps1 -Model $Model | Out-Null
         if ($Prewarm -and $Model -eq 'qwen4:35b-a3b') {
             Write-Host 'Warming up Qwen4 using generated pictures. Cold start can take over two minutes.'
-            & .\.venv\Scripts\python.exe scripts/vision_smoke.py --model $Model --native
+            & .\.venv\Scripts\python.exe test/vision_smoke.py --model $Model --native
             if ($LASTEXITCODE) { Write-Warning 'Vision warm-up did not pass.' }
         }
     } catch {

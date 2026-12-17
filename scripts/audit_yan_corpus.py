@@ -12,10 +12,10 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from comparison import ink_mask
-from engine import read_image
-from numbered_reference import numbered_index
-from profiles import get_profile
+from calligraphy_tutor.comparison import ink_mask
+from calligraphy_tutor.engine import read_image
+from calligraphy_tutor.numbered_reference import numbered_index
+from calligraphy_tutor.profiles import get_profile
 
 
 WORKS = ('颜勤礼碑', '自书告身帖', '竹山堂连句')

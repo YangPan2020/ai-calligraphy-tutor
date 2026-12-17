@@ -28,5 +28,5 @@ if ($LASTEXITCODE) {
     }
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
-& $venv -m unittest discover -q
+& $venv -m unittest discover -s test -t . -q
 exit $LASTEXITCODE
