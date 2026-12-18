@@ -146,7 +146,44 @@ class SettledGlyphDetector:
         _, _, parts, _ = cv2.connectedComponentsWithStats(distant.astype(np.uint8))
         return any(min(w,h) >= 3 and n >= max(8,old.sum()*.02) for _,_,w,h,n in parts[1:])
 
-    def update(self, view, skin, expected_aspect=None):
+    @staticmethod
+    def _join_over_base(grouped, labels, stats, aspect):
+        # A long, detached bottom stroke can carry several separate upper
+        # marks. Link their labels only, never the ink used for comparison.
+        changed = False
+        for index, (x,y,w,h,_) in enumerate(stats[1:],1):
+            if w < 26 or w < 1.75*h or w > min(grouped.shape)*.47:
+                continue
+            for other, (xx,yy,ww,hh,area) in enumerate(stats[1:],1):
+                gap = y-yy-hh
+                if (area < 55 or xx < x-2 or xx+ww > x+w+2 or ww > w*.9
+                        or not -4 <= gap <= max(4,w*.16)
+                        or not .72*aspect <= w/(y+h-yy) <= 1.45*aspect):
+                    continue
+                # Use the closest actual column to avoid crossing a neighbour.
+                pairs = []
+                for col in range(max(x,xx),min(x+w,xx+ww)):
+                    top = np.flatnonzero(labels[yy:yy+hh,col] == other)
+                    base = np.flatnonzero(labels[y:y+h,col] == index)
+                    if top.size and base.size:
+                        pairs.append((y+base[0]-yy-top[-1], col, yy+top[-1], y+base[0]))
+                if pairs:
+                    distance,col,start,end = min(pairs)
+                    if 0 < distance <= w*.26:
+                        grouped[start:end+1,col] = 1
+                        changed = True
+        return changed
+
+    @staticmethod
+    def base_span(mark):
+        x,y,w,h = cv2.boundingRect(mark.astype(np.uint8))
+        if w == 0:
+            return 0
+        bottom = mark[y+int(.65*h):y+h,x:x+w].astype(np.uint8)
+        widths = cv2.connectedComponentsWithStats(bottom)[2][1:,cv2.CC_STAT_WIDTH]
+        return max(widths,default=0)/w
+
+    def update(self, view, skin, expected_aspect=None, expected_base=0):
         self.preview = None
         self.frame_number += 1
         gray = cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)
@@ -216,6 +253,8 @@ class SettledGlyphDetector:
         self.ink_seen[paper] = 0
         grouped = cv2.dilate(novel, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
         _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
+        if expected_aspect and expected_base >= .78 and self._join_over_base(grouped,labels,stats,expected_aspect):
+            _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
         # A detached lower component can arrive after an apparent pause.
         # Join only within the horizontal footprint of the previous capture.
         if expected_aspect and self.submitted:
@@ -298,6 +337,11 @@ class SettledGlyphDetector:
                 _,_,mw,mh = cv2.boundingRect(mark.astype(np.uint8))
                 if mh == 0 or not .63*expected_aspect <= mw/mh <= 1.65*expected_aspect:
                     continue
+            # For a reference with a continuous broad base, two isolated
+            # marks at opposite ends do not establish a finished lower stroke.
+            if (expected_base >= .78 and max(w,h) < min(gray.shape)*.19
+                    and self.base_span(mark) < expected_base*.78):
+                continue
             n = mark.sum()
             if n < w*h*.12 or n < 65 or n > w*h*.65 or n < .62*ink[region].sum():
                 continue

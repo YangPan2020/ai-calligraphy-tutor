@@ -10,7 +10,8 @@ from .qinli_crop import QINLI_CROP_METHOD, TEXTURED_RUBBING_METHOD
 from .speech_output import speak, summary_for
 from .study_scoring import study_overlay
 from .automatic_tutor import StablePage, assess_page, read_live_character, recognition_model
-from .writing_tracker import WritingTracker, find_paper, isolate_new_ink
+from .writing_tracker import WritingTracker, find_paper, isolate_new_ink, hand_color
+from .settled_glyph import SettledGlyphDetector
 from .windows_camera import camera_roll, launch_camera, new_photos, photo_snapshot
 from .recording import verify_recording
 from .history import (add_feedback, compare_reports, list_feedback, practice_history,
@@ -448,7 +449,8 @@ class App:
             self.live_sample_time = stamp
             entry = self.active_numbered_entry()
             result = self.live_tracker.update(self.frame,stamp,self.roi,
-                expected_aspect=getattr(self,'numbered_aspect',None) if entry else None)
+                expected_aspect=getattr(self,'numbered_aspect',None) if entry else None,
+                expected_base=getattr(self,'numbered_base',0) if entry else 0)
             review_visible = ((self.busy and not self.review_is_for_previous_reference())
                               or time.monotonic() < self.overlay_hold_until
                               or (entry and getattr(self, 'live_capture_visible', False)))
@@ -458,9 +460,9 @@ class App:
             self.paper_area = result.paper
             preview_key = (result.count,result.glyph) if result.glyph else None
             # A tip or cuff fragment must not replace the whole study panel.
-            if (not review_visible and not result.completed and preview_key is not None
-                    and result.ink_mask is not None and self.substantial_preview(result) and
-                    (preview_key != self.live_preview_count or stamp-self.live_visual_time >= .10)):
+            visible = (not review_visible and not result.completed and preview_key is not None
+                       and result.ink_mask is not None and self.substantial_preview(result))
+            if visible and (preview_key != self.live_preview_count or stamp-self.live_visual_time >= .10):
                 self.live_visual_time = stamp
                 x,y,w,h = result.glyph
                 current = self.frame[y:y+h,x:x+w]
@@ -469,7 +471,10 @@ class App:
                     self.overlayview.configure(image='',text='等待当前字完成')
                     self.overlayview.image = None
                 self.show_study_image(self.finalview,isolate_new_ink(current,result.ink_mask),260)
-            self.live_preview_count = preview_key
+            elif not visible and not review_visible and self.live_preview_count is not None and not result.completed:
+                self.finalview.configure(image='',text='移开手和笔，等待完整字形')
+                self.finalview.image = None
+            self.live_preview_count = preview_key if visible else None
             if result.glyph and result.completed:
                 if entry is not None and not entry['ref_id']:
                     self.status.set('此字位仅供查看，实时临写仍开启。')
@@ -496,6 +501,14 @@ class App:
         _, _, w, h = result.glyph
         minimum = max(16, round(.055 * min(self.frame.shape[:2])))
         if min(w, h) < minimum:
+            return False
+        x,y,_,_ = result.glyph
+        crop = self.frame[y:y+h,x:x+w]
+        if min(crop.shape[:2]) < minimum or hand_color(crop).mean() > .035:
+            return False
+        gray = cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY)
+        edge = np.concatenate((gray[0],gray[-1],gray[:,0],gray[:,-1]))
+        if (edge < 95).mean() > .045:
             return False
         _, _, mw, mh = cv2.boundingRect(result.ink_mask.astype(np.uint8))
         return min(mw, mh) >= minimum * .65 and np.count_nonzero(result.ink_mask) >= minimum**2 * .18
@@ -686,10 +699,13 @@ class App:
                 kind, value = self.auto_events.get_nowait()
             except Empty:
                 return
-            if kind == 'report' and isinstance(value.get('folder'), Path):
+            if kind in ('report','evidence') and isinstance(value.get('folder'), Path):
                 folder = value['folder']
                 if folder in getattr(self, 'live_history', {}):
-                    self.live_history[folder] = merge_practice_record(self.live_history[folder], value['report'])
+                    record = merge_practice_record(self.live_history[folder], value['report'])
+                    if kind == 'evidence' and value['report'].get('match_score'):
+                        record['match_score'] = value['report']['match_score']
+                    self.live_history[folder] = record
                     self.refresh_live_history_list()
             previous_reference = self.review_is_for_previous_reference()
             if kind in ('evidence', 'report', 'error') and previous_reference:
@@ -930,10 +946,10 @@ class App:
             score = (report.get('match_score') or {}).get('value')
             if status == 'LIVE_GLYPH_UNCONFIRMED':
                 label = '识字待确认'
-            elif status == 'CAPTURED':
-                label = '已保存'
             elif score is not None:
                 label = f'{score} 分'
+            elif status == 'CAPTURED':
+                label = '已保存'
             else:
                 label = '查看复盘'
             number = report.get('reference_number')
@@ -1298,6 +1314,19 @@ class App:
                 entries.selection_set(0)
 
         ttk.Button(filter_bar, text='筛选', command=refresh).pack(side='left')
+
+        def summarize():
+            from .practice_review import write_review
+            if not rows:
+                messagebox.showinfo('临写总结','当前筛选范围内没有记录。',parent=window)
+                return
+            try:
+                path = write_review(rows, DATA.parent.parent / 'reports')
+                os.startfile(path)
+            except OSError as error:
+                messagebox.showerror('临写总结',str(error),parent=window)
+
+        ttk.Button(filter_bar, text='临写总结与叠图', command=summarize).pack(side='left',padx=8)
         refresh()
         def open_selected():
             selected = entries.curselection()
@@ -1513,10 +1542,13 @@ class App:
         self.source.set(f"#{entry['number']:04d} · {source}")
         self.reference = reference
         self.numbered_aspect = None
+        self.numbered_base = 0
         if isinstance(reference,np.ndarray):
             from .comparison import ink_mask
             try:
-                h,w = ink_mask(reference, character=entry.get("character")).shape
+                mask = ink_mask(reference, character=entry.get("character"))
+                self.numbered_base = SettledGlyphDetector.base_span(mask)
+                h,w = mask.shape
                 self.numbered_aspect = w/h
             except ValueError:
                 pass

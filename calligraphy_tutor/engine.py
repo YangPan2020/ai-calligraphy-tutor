@@ -186,6 +186,12 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
         guide = (PROJECT_ROOT/'knowledge/yan-qinli-live.txt').read_text(encoding='utf-8-sig')
         prompt = f'目标字「{char}」。{guide}'
         prompt_version += '-live'
+    from .practice_review import teaching_focus
+    prompt += ('\n' + teaching_focus(profile) +
+               '点评须指明具体笔画或部件，用可见的起止位置、转折轮廓或负形作依据。'
+               '把运笔方法写成下一遍的试练动作，附一个可核对的标志。'
+               '单字只谈字内布白，不推断整行章法。遮挡、缺笔或残泐处先提示核对原图。')
+    prompt_version += '-visible-form'
     if sample_cue:
         prompt += f'\n原帖观察点（请用本次 F、R 核对）{sample_cue}'
     elif compact and region_cue:

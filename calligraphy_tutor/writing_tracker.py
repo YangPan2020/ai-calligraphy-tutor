@@ -204,7 +204,7 @@ class WritingTracker:
     def writing(self):
         return self.count > 0 or self.pending is not None
 
-    def update(self, frame, now, manual=None, *, expected_aspect=None):
+    def update(self, frame, now, manual=None, *, expected_aspect=None, expected_base=0):
         height,width = frame.shape[:2]
         scale = min(1, 352/max(height,width))
         view = cv2.resize(frame,(max(1,round(width*scale)),max(1,round(height*scale))),interpolation=cv2.INTER_AREA)
@@ -219,7 +219,7 @@ class WritingTracker:
             patch = view
         if min(patch.shape[:2]) < 20:
             return update
-        found = self.settled.update(patch,hand_color(patch),expected_aspect)
+        found = self.settled.update(patch,hand_color(patch),expected_aspect,expected_base)
         if not self.settled.had_hand and expected_aspect is None:
             return update
         tip = self.settled.tip

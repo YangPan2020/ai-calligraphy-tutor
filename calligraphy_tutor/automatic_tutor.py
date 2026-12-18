@@ -266,14 +266,14 @@ def recognition_model(selected):
     return selected
 
 
-def verify_against_reference(crop, reference, model, *, cancel, character=None):
+def verify_against_reference(crop, reference, model, *, cancel, character=None, min_overlap=.38):
     # Similar geometry alone is insufficient. A low overlap also makes a
     # positive model answer unreliable, especially for partial or mixed crops.
     try:
         metrics, _ = compare(crop,reference,character=character)
     except ValueError:
         return False
-    if metrics['归一化轮廓交并比'] < .38:
+    if metrics['归一化轮廓交并比'] < min_overlap:
         return False
     practice, sample = [cv2.resize(live_ocr_crop(image),(224,224))
                         for image in (crop,reference)]
@@ -402,6 +402,22 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         confirmed = confirmed_readings[index - 1] if whole_page else read_character(crop)
         if cancel.is_set():
             break
+        if (tracking and tracking.get('finish_event') == 'settled_glyph'
+                and selection and selection.get('ref_id') and not same_character(char, confirmed)):
+            try:
+                candidate, _ = library.load(selection['ref_id'])
+                verified = verify_against_reference(crop, candidate, detector, cancel=cancel,
+                                                    character=char, min_overlap=.45)
+            except (OSError, ValueError, cv2.error, requests.RequestException):
+                verified = False
+            if cancel.is_set():
+                break
+            if verified:
+                context_reviews[index-1] = {'candidate':char, 'reading':confirmed,
+                                            'reference_number':selection['number']}
+                tracking['reference_review'] = context_reviews[index-1]
+                (folder/'tracking.json').write_text(json.dumps(tracking,ensure_ascii=False,indent=2),'utf-8')
+                confirmed = char
         rid = None
         reference, source = None, ''
         entry = matched.get(index - 1)
