@@ -55,6 +55,7 @@ class App:
         self.pending_page = None
         self.page_batch_active = False
         self.library=Library(DATA.parent/'references');self.root=root; root.title('AI 书法导师'); root.geometry('1180x840'); root.minsize(960,710)
+        self.bind_reference_keys()
         apply_theme(root)
         self.masthead = add_masthead(root)
         self.cap=None; self.frame_time=None; self.results=Queue(maxsize=1); self.recording_results=Queue(maxsize=8); self.frame=None; self.roi=None; self.writer=None; self.folder=None; self.frames=[]; self.final=None; self.reference=None; self.reference_meta={}; self.busy=False
@@ -125,6 +126,7 @@ class App:
         self.speech_active = False
         self.auto_events = Queue()
         self.live_review_active = False
+        self.manual_live_review = False
         self.live_review_entry = None
         self.page_gate = StablePage()
         self.auto_sample_time = 0
@@ -132,13 +134,15 @@ class App:
         self.windows_photo_request = None
         self.rotate_preview = os.getenv('CALLIGRAPHY_ROTATE_CAMERA') == '1'
         self.rotation = tk.BooleanVar(value=self.rotate_preview)
+        panel_gap = 8
         left.columnconfigure(0,weight=1)
         left.rowconfigure(0, weight=5, minsize=214)
         left.rowconfigure(1, weight=4, minsize=202)
         reference_panel = ttk.LabelFrame(left, text='原帖样字', padding=11, style='Card.TLabelframe')
-        reference_panel.grid(row=0,column=0,sticky='nsew',pady=(0,8))
+        reference_panel.grid(row=0,column=0,sticky='nsew',pady=(0,panel_gap))
         reference_image, self.refview = image_surface(reference_panel, '等待匹配原帖样字')
         reference_image.pack(fill='both', expand=True)
+        self.refview.bind('<Button-1>', lambda _: self.refview.focus_set(), add='+')
         self.reference_caption=tk.StringVar(value='')
         reference_caption = ttk.Label(reference_panel, textvariable=self.reference_caption, justify='center',
                                       anchor='center', style='Muted.TLabel')
@@ -148,6 +152,7 @@ class App:
         self.numbered_entry = None
         self.reference_timer = ReferenceTimer()
         self.reference_timer_paused = False
+        self.manual_recapture_at = None
         self.reference_auto_enabled = tk.BooleanVar(value=False)
         self.reference_interval = tk.StringVar(value=f'{DEFAULT_REFERENCE_INTERVAL} 秒')
         self.reference_countdown = tk.StringVar()
@@ -187,10 +192,12 @@ class App:
         camera_image.pack(fill='both', expand=True, pady=(5, 0))
 
         right.columnconfigure(0, weight=1)
-        right.rowconfigure(0, weight=5, minsize=216)
-        right.rowconfigure(1, weight=4, minsize=216)
+        right.rowconfigure(1, weight=1)
+        # Match the actual reference panel height, not its grid weight.
+        reference_panel.bind('<Configure>',
+                             lambda event: right.rowconfigure(0, minsize=event.height + panel_gap))
         pictures = ttk.Frame(right, style='Desk.TFrame')
-        pictures.grid(row=0, column=0, sticky='nsew', pady=(0, 8))
+        pictures.grid(row=0, column=0, sticky='nsew', pady=(0, panel_gap))
         pictures.columnconfigure((0, 1), uniform='comparison', weight=1)
         pictures.rowconfigure(0, weight=1)
 
@@ -217,7 +224,7 @@ class App:
         overlay_image, self.overlayview = image_surface(overlay_panel, '等待同字对照')
         overlay_image.pack(fill='both', expand=True)
 
-        review_panel = ttk.LabelFrame(right, text='点评与复练建议', padding=11, style='Card.TLabelframe')
+        review_panel = ttk.LabelFrame(right, text='点评与复练建议', padding=(11, 8), style='Card.TLabelframe')
         review_panel.grid(row=1, column=0, sticky='nsew')
         review_panel.columnconfigure(1,weight=1)
         review_panel.rowconfigure(0,weight=1)
@@ -237,7 +244,7 @@ class App:
                                     highlightcolor=JADE, activestyle='none', font=(UI_FONT, 10))
         self.result_detail_button = ttk.Button(results_panel,text='打开完整对照',command=self.open_auto_result)
         self.result_detail_button.pack(side='bottom',fill='x')
-        self.auto_list.pack(fill='both',expand=True,pady=(4,4))
+        self.auto_list.pack(fill='both',expand=True,pady=2)
         self.history_review = None
         self.live_history = recent_live_practice(DATA)
         self.live_history_panel = ttk.Frame(results_panel)
@@ -292,6 +299,8 @@ class App:
             self.root.after(50,self.open_windows_camera)
         elif os.getenv('CALLIGRAPHY_CAMERA_PREVIEW') == '1':
             self.root.after(50,self.open_cam)
+        self.root.focus_set()
+
     def restore_practice_position(self):
         state = read_json_object(DATA.parent / 'practice-position.json')
         work = state.get('work')
@@ -376,6 +385,7 @@ class App:
             self.speech_results = Queue(maxsize=1)
             self.speech_active = False
         self.live_review_active = False
+        self.manual_live_review = False
         self.live_review_entry = None
         self.busy = False
 
@@ -433,7 +443,7 @@ class App:
         self.live_button.configure(text='停止实时临写')
         if restart_timer:
             self.reset_reference_timer()
-        self.status.set('实时临写已开启。先露出纸面，看到可以书写后再落笔。')
+        self.status.set('实时临写已开启。先露出纸面再落笔，停笔移开手和笔后自动识字；未识别时可框取本字。')
 
     def reset_writing_area(self):
         if self.writer is not None or self.busy:
@@ -466,7 +476,8 @@ class App:
             entry = self.active_numbered_entry()
             result = self.live_tracker.update(self.frame,stamp,self.roi,
                 expected_aspect=getattr(self,'numbered_aspect',None) if entry else None,
-                expected_base=getattr(self,'numbered_base',0) if entry else 0)
+                expected_base=getattr(self,'numbered_base',0) if entry else 0,
+                expected_marks=self.numbered_marks if entry else ())
             review_visible = ((self.busy and not self.review_is_for_previous_reference())
                               or time.monotonic() < self.overlay_hold_until
                               or (entry and getattr(self, 'live_capture_visible', False)))
@@ -507,7 +518,7 @@ class App:
                                           'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}))
             # A stable new attempt (including added strokes on the same glyph)
             # supersedes the older numbered capture, even during slow feedback.
-            if self.live_pending and entry and self.live_review_active:
+            if self.live_pending and entry and self.live_review_active and not self.manual_live_review:
                 self.cancel_live_review()
             if self.live_pending and not self.busy and (entry or not review_visible) and self.writer is None:
                 finished,original,event = self.live_pending.popleft()
@@ -595,6 +606,7 @@ class App:
         selected_model = self.model.get()
         self.busy = True
         self.live_review_active = tracking is not None
+        self.manual_live_review = tracking is not None and tracking.get('finish_event') == 'manual_glyph'
         self.live_review_entry = entry if self.live_review_active else None
         self.page_batch_active = whole_page
         self.overlay_hold_until = 0.0
@@ -633,6 +645,8 @@ class App:
                 self.show_study_image(self.overlayview, preview, 300)
         self.output.delete('1.0','end')
         message = f"正在定位手写「{selection['character']}」…" if selection else '已截取画面，正在本机识别完整的汉字…'
+        if self.manual_live_review:
+            message = '已手动框取本字，正在本机复核…'
         self.output.insert('end',message)
         status = '已截取整页，正在本机识字。' if whole_page else '已截取习作，正在本机识字。'
         if selected_model == 'qwen4:35b-a3b' and os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE) == 'ollama':
@@ -759,7 +773,8 @@ class App:
                 self.show_auto_result()
                 if value['report'].get('status') == 'LIVE_GLYPH_UNCONFIRMED':
                     gap = value['report'].get('capture_gap')
-                    self.practice_status.set(f'请核对{gap}' if gap else '未确认，可补笔或框取本字')
+                    self.practice_status.set(f'请核对{gap}' if gap else
+                        '已框取 · 字形仍待确认' if self.manual_live_review else '未确认，可补笔或框取本字')
                 if self.speech_requested.get():
                     self.speak_selected()
                 if self.page_batch_active:
@@ -776,6 +791,8 @@ class App:
             else:
                 self.busy = False
                 self.live_review_active = False
+                manual_review = self.manual_live_review
+                self.manual_live_review = False
                 self.live_review_entry = None
                 self.next_button.configure(state='disabled')
                 if previous_reference:
@@ -808,7 +825,13 @@ class App:
                     self.auto_enabled = False
                 elif self.live_enabled and not self.auto_items and not self.auto_cancel.is_set():
                     if self.practice_status.get() == '已截取单字，正在识别…':
-                        self.practice_status.set('未识别到完整单字，请移开手后重试')
+                        if manual_review:
+                            message = '已保留手动框取的习作，但未认出单字。请核对画面后再框取。'
+                            self.practice_status.set('已框取 · 未认出单字')
+                            self.output.delete('1.0','end')
+                            self.output.insert('end',message)
+                        else:
+                            self.practice_status.set('未识别到完整单字，请移开手后重试')
 
     def next_character(self):
         self.next_button.configure(state='disabled')
@@ -940,11 +963,11 @@ class App:
         if visible:
             self.next_button.pack_forget()
             self.auto_list.pack_forget()
-            self.live_history_panel.pack(fill='both', expand=True, pady=4)
+            self.live_history_panel.pack(fill='both', expand=True, pady=2)
         else:
             self.next_button.pack(fill='x', pady=(3,0), before=self.auto_speech_control)
             self.live_history_panel.pack_forget()
-            self.auto_list.pack(fill='both', expand=True, pady=4)
+            self.auto_list.pack(fill='both', expand=True, pady=2)
         if not visible:
             self.leave_history_review()
         self.history_switch.configure(text='返回本轮识字' if visible else '最近临写')
@@ -1165,8 +1188,10 @@ class App:
             self.submit_auto(crop, tracking={'source':'manual_crop', 'finish_event':'manual_glyph',
                              'glyph_bbox_xywh':(x,y,w,h)}, capture_source=crop)
 
-        self.choose_roi(snapshot, '框取本字 · 只选一个字，四周留白，倒计时继续', selected)
+        self.choose_roi(snapshot, '框取本字 · 只选一个字，四周留白后确认', selected)
         self.recapture_window = self.roi_window
+        if self.recapture_window is not None:
+            self.update_reference_timer()
 
     def select_roi(self):
         if self.frame is None or self.writer is not None or self.busy:return
@@ -1617,10 +1642,12 @@ class App:
         self.reference = reference
         self.numbered_aspect = None
         self.numbered_base = 0
+        self.numbered_marks = ()
         if isinstance(reference,np.ndarray):
             from .comparison import ink_mask
             try:
-                mask = ink_mask(reference, character=entry.get("character"))
+                mask = ink_mask(reference, character=entry.get("character"), reference=True)
+                self.numbered_marks = SettledGlyphDetector.side_marks(mask)
                 self.numbered_base = SettledGlyphDetector.base_span(mask)
                 h,w = mask.shape
                 self.numbered_aspect = w/h
@@ -1682,9 +1709,44 @@ class App:
         nearest = min(numbers, key=lambda number: abs(number - current), default=None)
         return self.numbered_entries.get(nearest)
 
+    def bind_reference_keys(self):
+        # Give unmodified page keys priority over Text/Listbox scrolling.
+        tag = 'ReferenceNavigation'
+
+        def bind_mapped(event):
+            widget = event.widget
+            tags = widget.bindtags()
+            if tag not in tags and widget.winfo_toplevel() is self.root:
+                widget.bindtags((tag, *tags))
+
+        self.root.bind('<Map>', bind_mapped, add='+')
+        for key in ('Prior', 'Next', 'KP_Prior', 'KP_Next', 'Up', 'Down', 'KP_Up', 'KP_Down'):
+            self.root.bind_class(tag, f'<KeyPress-{key}>', self.step_reference_from_key)
+            # Let Tk resolve modifier keys and lock states on each platform.
+            for modifier in ('Shift', 'Control', 'Alt'):
+                self.root.bind_class(tag, f'<{modifier}-KeyPress-{key}>', lambda _: None)
+
+    def step_reference_from_key(self, event):
+        if self.root.tk.call('grab', 'current', self.root) or self.reference_duration.instate(['pressed']):
+            return
+        if (event.keysym in ('Up', 'Down', 'KP_Up', 'KP_Down')
+                and isinstance(event.widget, (tk.Entry, ttk.Entry, tk.Listbox))):
+            return
+        if self.numbered_entry is None:
+            self.status.set('请先点击「选原帖字」，再用 PgUp / PgDn 或 ↑ / ↓ 换字。')
+            return
+        previous = event.keysym in ('Prior', 'KP_Prior', 'Up', 'KP_Up')
+        button = self.previous_reference_button if previous else self.next_reference_button
+        if button.instate(['disabled']):
+            self.status.set('已到拓本首字。' if previous else '已到拓本末字。')
+        else:
+            button.invoke()
+        return 'break'
+
     def step_reference(self, direction, *, timed=False):
         force_live = timed and self.live_enabled
-        if self.writer is not None or (not force_live and (self.busy or self.root.grab_current() is not None)):
+        blocking_job = self.busy and not (self.live_enabled and self.live_review_active)
+        if self.writer is not None or (not force_live and (blocking_job or self.root.grab_current() is not None)):
             self.status.set('请在当前录像、点评或弹窗结束后换字。')
             return
         if self.numbered_entry is None:
@@ -1707,6 +1769,7 @@ class App:
 
     def reset_reference_timer(self):
         self.reference_timer_paused = False
+        self.manual_recapture_at = None
         seconds = int(self.reference_interval.get().split()[0]) if self.reference_auto_enabled.get() else 0
         self.reference_timer.reset(seconds,time.monotonic())
         self.update_reference_timer()
@@ -1720,7 +1783,18 @@ class App:
             if self.reference_countdown.get():
                 self.reference_countdown.set('')
             return
-        remaining = self.reference_timer.update(time.monotonic())
+        now = time.monotonic()
+        if self.recapture_window is not None or self.manual_live_review:
+            if self.manual_recapture_at is None:
+                self.manual_recapture_at = now
+            self.reference_countdown.set('框取复核中 · 已暂停')
+            return
+        if self.manual_recapture_at is not None:
+            # Keep even a last-second retry visible before advancing.
+            remaining = max(5, self.reference_timer.update(self.manual_recapture_at))
+            self.reference_timer.reset(remaining, now)
+            self.manual_recapture_at = None
+        remaining = self.reference_timer.update(now)
         if remaining <= 0:
             # A live deadline takes priority over tracking, pending crops,
             # the overlay hold, modal controls and all live model work.

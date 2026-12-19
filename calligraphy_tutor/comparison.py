@@ -10,7 +10,25 @@ def horizontal_stroke(mask):
     return cv2.connectedComponents(binary)[0] == 2 and np.mean(binary) >= .22
 
 
-def ink_mask(img, *, include_bbox=False, character=None):
+def _exclude_page_rule(mask, labels, stats, bounds):
+    # A thin rule beside a short glyph can extend through the full page
+    # crop. Require clear space between the line and the remaining strokes.
+    x,y,w,h = bounds
+    if len(stats) < 4:
+        return
+    for i,(left,_,width,height,_) in enumerate(stats[1:],1):
+        if height < .95*h or width > .045*w or left not in (x, x+w-width):
+            continue
+        rest = mask.copy()
+        rest[labels == i] = 0
+        rx,_,rw,rh = cv2.boundingRect(rest)
+        gap = rx-left-width if left == x else left-rx-rw
+        if gap >= .08*w and rw >= .55*w and .35*h <= rh < .8*h:
+            mask[labels == i] = 0
+            return
+
+
+def ink_mask(img, *, include_bbox=False, character=None, reference=False):
     gray=cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
     _,m=cv2.threshold(gray,0,255,cv2.THRESH_BINARY_INV|cv2.THRESH_OTSU)
     border=np.concatenate([m[0],m[-1],m[:,0],m[:,-1]])
@@ -22,6 +40,9 @@ def ink_mask(img, *, include_bbox=False, character=None):
     pts=cv2.findNonZero(out)
     if pts is None:raise ValueError('无有效墨迹')
     x,y,w,h=cv2.boundingRect(pts)
+    if reference:
+        _exclude_page_rule(out,l,s,(x,y,w,h))
+        x,y,w,h=cv2.boundingRect(out)
     cropped = out[y:y+h,x:x+w]
     single_stroke = character == '一' and horizontal_stroke(cropped)
     if not .003 <= np.mean(out>0)<=.65 or (min(w,h)<20 and not single_stroke):
@@ -44,7 +65,7 @@ def normalized(m,size=320, *, include_layout=False):
 
 def compare(a,b, *, transforms=None, character=None):
     ink_a, bbox_a = ink_mask(a, include_bbox=True, character=character)
-    ink_b, bbox_b = ink_mask(b, include_bbox=True, character=character)
+    ink_b, bbox_b = ink_mask(b, include_bbox=True, character=character, reference=True)
     a, layout_a = normalized(ink_a, include_layout=True)
     b, layout_b = normalized(ink_b, include_layout=True)
     if transforms is not None:

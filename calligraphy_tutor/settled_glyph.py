@@ -231,6 +231,46 @@ class SettledGlyphDetector:
         return changed
 
     @staticmethod
+    def side_marks(mask):
+        h,w = mask.shape
+        _,_,parts,centers = cv2.connectedComponentsWithStats(mask)
+        total = np.count_nonzero(mask)
+        return tuple((cx/w,cy/h) for (_,_,width,height,area),(cx,cy) in zip(parts[1:],centers[1:])
+                     if abs(cx/w-.5) > .18 and .03*total <= area <= .27*total
+                     and .06*w <= width <= .36*w and .06*h <= height <= .55*h)
+
+    def _group_side_marks(self, labels, stats, novel, aspect, marks):
+        # The main ink box can end before a detached dot. Expand the box only
+        # for persistent new ink near a location supported by the reference.
+        for index,(x,y,w,h,_) in enumerate(stats[1:],1):
+            if h < 24 or h > novel.shape[0]*.47 or w < 10:
+                continue
+            for other,(xx,yy,ww,hh,_) in enumerate(stats[1:],1):
+                if (other == index or not 8 <= ww <= .45*h+6 or not 8 <= hh <= .55*h+6
+                        or yy < y-3 or yy+hh > y+h+3):
+                    continue
+                left,right = min(x,xx),max(x+w,xx+ww)
+                if right-left > min(1.45*aspect,1.65)*h or right-left-w > .55*h:
+                    continue
+                dx = (xx+ww/2-left-3)/(right-left-6)
+                dy = (yy+hh/2-y-3)/(h-6)
+                if not any(abs(dx-a) < .16 and abs(dy-b) < .18 for a,b in marks):
+                    continue
+                region = np.s_[yy:yy+hh,xx:xx+ww]
+                group = labels[region] == other
+                part = group & (novel[region] != 0)
+                seen = self.ink_seen[region][part]
+                if (seen.size < 8 or np.count_nonzero(self.activity[region][part]) < .5*seen.size
+                        or np.count_nonzero((seen > 0) & (seen <= self.frame_number-2)) < .8*seen.size):
+                    continue
+                # Merge labels only. No pixels are painted into the blank gap.
+                labels[region][group] = index
+                stats[other] = 0
+                x,w = left,right-left
+                stats[index,0] = x
+                stats[index,2] = w
+
+    @staticmethod
     def base_span(mark):
         x,y,w,h = cv2.boundingRect(mark.astype(np.uint8))
         if w == 0:
@@ -239,7 +279,7 @@ class SettledGlyphDetector:
         widths = cv2.connectedComponentsWithStats(bottom)[2][1:,cv2.CC_STAT_WIDTH]
         return max(widths,default=0)/w
 
-    def update(self, view, skin, expected_aspect=None, expected_base=0, *, now=None):
+    def update(self, view, skin, expected_aspect=None, expected_base=0, *, now=None, expected_marks=()):
         # Three observations at a slower camera rate can cover the same
         # clear interval as four at 10 Hz. A stalled camera is never evidence.
         if now is not None:
@@ -344,6 +384,8 @@ class SettledGlyphDetector:
                             break
         if bridged:
             _, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
+        if expected_marks and expected_aspect:
+            self._group_side_marks(labels, stats, novel, expected_aspect, expected_marks)
         typical_size = np.median(self.cell_sizes) if self.cell_sizes else 0
         if self.tip:
             tx,ty = self.tip
@@ -377,6 +419,9 @@ class SettledGlyphDetector:
             if min(w,h)<15 or max(w,h)>min(gray.shape)*.47:
                 continue
             if x == 0 or y == 0 or x+w == gray.shape[1] or y+h == gray.shape[0]:
+                continue
+            # A wider camera view should not raise the cutoff for isolated dots.
+            if expected_marks and max(w,h) < 22:
                 continue
             if max(w,h) < .47*typical_size:
                 continue

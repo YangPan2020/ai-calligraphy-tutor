@@ -17,6 +17,18 @@ from calligraphy_tutor.writing_tracker import WritingUpdate
 
 
 class LiveWorkerTests(unittest.TestCase):
+    def test_manual_retry_reads_a_tighter_crop_without_relabeling_it(self):
+        frame = np.full((100,140,3), 235, np.uint8)
+        cv2.rectangle(frame, (50,31), (88,66), (15,15,15), 4)
+        for expected in ('略', '田', None):
+            tracking = {'finish_event': 'manual_glyph'}
+            with patch('calligraphy_tutor.automatic_tutor.verify_character',
+                       side_effect=[None, expected]) as read:
+                reading = read_live_character(frame, frame, tracking, {'character':'略'}, 'local', Event())
+            self.assertEqual(reading, expected)
+            self.assertEqual(read.call_count, 2)
+            self.assertLess(read.call_args.args[0].shape[0], read.call_args_list[0].args[0].shape[0])
+
     def test_retry_is_blind_and_only_confirms_an_observed_reading(self):
         original = np.full((80,90,3),232,np.uint8)
         clean = np.full_like(original,255)
@@ -126,6 +138,94 @@ class LiveSessionTests(unittest.TestCase):
             return Mock(start=lambda: self.jobs.append(target))
         self.enterContext(patch('calligraphy_tutor.app.threading.Thread', side_effect=delayed))
 
+    def test_page_keys_change_the_reference_and_preserve_live_mode(self):
+        ui = self.ui
+        ui.root.deiconify()
+        ui.root.update()
+
+        def press(widget, key):
+            widget.focus_force()
+            ui.root.update()
+            widget.event_generate(f'<KeyPress-{key}>')
+
+        with patch('calligraphy_tutor.app.load_glyph',
+                   return_value=(self.frame, self.frame, '测试')) as load:
+            press(ui.root, 'Prior')
+            load.assert_not_called()
+            self.assertIn('首字', ui.status.get())
+
+            press(ui.root, 'Next')
+            self.assertEqual(ui.char.get(), '書')
+            press(ui.next_reference_button, 'Next')
+            self.assertIn('末字', ui.status.get())
+            self.assertEqual(load.call_count, 1)
+            self.assertEqual(ui.reference_countdown.get(), '剩余 45 秒')
+            self.assertTrue(ui.live_enabled)
+
+            press(ui.output, 'Prior')
+            self.assertEqual(ui.char.get(), '略')
+            press(ui.live_history_list, 'Next')
+            self.assertEqual(ui.char.get(), '書')
+            press(ui.reference_duration, 'Prior')
+            self.assertEqual(ui.char.get(), '略')
+            self.assertTrue(ui.live_enabled)
+            self.assertEqual(load.call_count, 4)
+
+    def test_page_key_during_feedback_replaces_only_live_work(self):
+        ui = self.ui
+        ui.root.deiconify()
+        ui.root.update()
+        ui.output.focus_force()
+        ui.root.update()
+        token = self.submit()
+        with patch('calligraphy_tutor.app.load_glyph', return_value=(self.frame,self.frame,'测试')):
+            ui.output.event_generate('<KeyPress-Next>')
+            self.assertTrue(token.is_set())
+            self.assertEqual(ui.char.get(),'書')
+            self.assertTrue(ui.live_enabled)
+            for modifier in ('Control', 'Shift', 'Alt'):
+                ui.output.event_generate(f'<{modifier}-KeyPress-Prior>')
+                self.assertEqual(ui.char.get(),'書')
+            ui.live_button.grab_set()
+            ui.output.event_generate('<KeyPress-Prior>')
+            self.assertEqual(ui.char.get(),'書')
+            ui.live_button.grab_release()
+            ui.busy = True
+            ui.output.event_generate('<KeyPress-Prior>')
+            self.assertEqual(ui.char.get(),'書')
+            ui.busy = False
+            ui.output.event_generate('<KeyPress-Prior>')
+            self.assertEqual(ui.char.get(),'略')
+
+    def test_arrow_keys_navigate_without_stealing_input_or_list_navigation(self):
+        ui = self.ui
+        ui.root.deiconify()
+        entry = tk.Entry(ui.root)
+        entry.place(x=20, y=20)
+        ui.root.update()
+
+        def press(widget, key):
+            widget.focus_force()
+            ui.root.update()
+            widget.event_generate(f'<KeyPress-{key}>', state=0x40000)
+
+        with patch('calligraphy_tutor.app.load_glyph',
+                   return_value=(self.frame, self.frame, '测试')):
+            for widget in (entry, ui.live_history_list, ui.reference_duration):
+                press(widget, 'Down')
+                self.assertEqual(ui.char.get(), '略')
+            ui.root.update()
+            ui.root.tk.call('ttk::combobox::Unpost', str(ui.reference_duration))
+            ui.refview.event_generate('<Button-1>', x=12, y=12)
+            ui.refview.event_generate('<ButtonRelease-1>', x=12, y=12)
+            ui.root.update()
+            self.assertIs(ui.root.focus_get(), ui.refview)
+            ui.refview.event_generate('<KeyPress-Down>', state=0x40000)
+            self.assertEqual(ui.char.get(), '書')
+            press(ui.output, 'Up')
+            self.assertEqual(ui.char.get(), '略')
+            self.assertTrue(ui.live_enabled)
+
     def submit(self):
         ui = self.ui
         ui.auto_cancel = Event()
@@ -138,6 +238,32 @@ class LiveSessionTests(unittest.TestCase):
         return (ui.char.get(), ui.practice_status.get(), ui.overlay_heading.cget('text'),
                 ui.finalview._source.tobytes(),ui.overlayview._source.tobytes(),
                 ui.output.get('1.0','end'),ui.auto_list.get(0,'end'))
+
+    def test_compact_numbered_glyphs_queue_ocr_without_manual_recapture(self):
+        ui = self.ui
+        reference = np.full_like(self.frame, 245)
+        cv2.rectangle(reference, (34,15), (70,70), (10,10,10), 4)
+        cv2.circle(reference, (17,38), 6, (10,10,10), -1)
+        ui.use_numbered_glyph(ui.numbered_entries[1], reference, reference, '测试', keep_live=True)
+        self.assertTrue(ui.numbered_marks)
+
+        blank = np.full((352,352,3), 245, np.uint8)
+        first = blank.copy()
+        cv2.rectangle(first, (110,90), (127,108), (10,10,10), 2)
+        second = first.copy()
+        cv2.rectangle(second, (110,140), (127,158), (10,10,10), 2)
+
+        for i, frame in enumerate([blank]*7 + [first]*14 + [second]*14, 1):
+            ui.frame = frame
+            ui.update_writing(i/10)
+
+        self.assertEqual(len(self.jobs), 2)
+        self.assertEqual(len(ui.live_history), 2)
+        self.assertGreater(ui.last_capture_box[1][1], 130)
+        with patch('calligraphy_tutor.app.read_live_character', return_value='略') as read:
+            with patch('calligraphy_tutor.app.assess_page', return_value=()):
+                self.jobs[-1]()
+        self.assertEqual(read.call_args.args[2]['finish_event'], 'settled_glyph')
 
     def pick_current(self):
         ui = self.ui
@@ -174,19 +300,47 @@ class LiveSessionTests(unittest.TestCase):
         select(3,3,84,84)
         self.assertFalse(self.jobs)
 
-    def test_timer_closes_manual_recapture_picker_and_resumes_tracking(self):
+    def test_manual_recapture_survives_deadline_and_shows_its_own_result(self):
         ui = self.ui
+        self.submit()
+        with patch('calligraphy_tutor.app.read_live_character', return_value=None):
+            self.jobs.pop()()
+        ui.update_auto()
+        self.assertEqual(ui.current_report['status'], 'LIVE_GLYPH_UNCONFIRMED')
+        deadline = ui.reference_timer.deadline
         ui.frame,ui.frame_time = self.frame.copy(),time.monotonic()
         picker = Mock()
-        with patch('calligraphy_tutor.app.pick_roi',return_value=picker):
+        with patch('calligraphy_tutor.app.time.monotonic', return_value=deadline - 1), \
+                patch('calligraphy_tutor.app.pick_roi',return_value=picker) as pick:
+            ui.frame_time = deadline - 1
             ui.recapture_button.invoke()
-        self.assertIs(ui.roi_window,picker)
-        with patch('calligraphy_tutor.app.load_glyph',return_value=(self.frame,self.frame,'测试')):
-            ui.step_reference(1,timed=True)
-        picker.destroy.assert_called_once()
-        self.assertIsNone(ui.roi_window)
+        finished = pick.call_args.args[-1]
+        with patch('calligraphy_tutor.app.time.monotonic', return_value=deadline + 1), \
+                patch('calligraphy_tutor.app.load_glyph', return_value=(self.frame,self.frame,'测试')):
+            ui.update_reference_timer()
+            self.assertIs(ui.roi_window,picker)
+            self.assertEqual(ui.char.get(),'略')
+            finished((3,3,84,84))
+        token = ui.auto_cancel
+        with patch('calligraphy_tutor.app.time.monotonic', return_value=deadline + 10):
+            ui.update_reference_timer()
+            with patch.object(ui.live_tracker, 'update', return_value=WritingUpdate(
+                    glyph=(0,0,90,90), ink_mask=np.ones((90,90), np.uint8), completed=True)):
+                ui.update_writing(deadline + 10)
+            self.assertFalse(token.is_set())
+            self.assertEqual(len(self.jobs), 1)
+            with patch('calligraphy_tutor.app.read_live_character', return_value='田'):
+                self.jobs.pop()()
+            ui.update_auto()
+            ui.update_reference_timer()
+            self.assertGreater(ui.reference_timer.deadline, deadline + 10)
+        self.assertIn('手动框取', ui.output.get('1.0','end'))
+        self.assertEqual(ui.current_report['detected'], '田')
         self.assertTrue(ui.live_enabled)
-        self.assertEqual(ui.char.get(),'書')
+        with patch('calligraphy_tutor.app.time.monotonic', return_value=ui.reference_timer.deadline), \
+                patch('calligraphy_tutor.app.load_glyph', return_value=(self.frame,self.frame,'测试')):
+            ui.update_reference_timer()
+        self.assertEqual(ui.char.get(), '書')
 
     def test_incomplete_capture_keeps_preview_even_when_reading_matches(self):
         ui = self.ui
@@ -202,6 +356,23 @@ class LiveSessionTests(unittest.TestCase):
         self.assertIn('下方长笔画',ui.practice_status.get())
         self.assertIsNotNone(ui.overlayview._source)
         self.assertIn('不计分',ui.overlay_heading.cget('text'))
+
+    def test_comparison_and_review_divider_follows_left_pane_when_resized(self):
+        ui = self.ui
+        ui.root.deiconify()
+        camera = ui.preview.master.master
+        practice = ui.finalview.master.master
+        overlay = ui.overlayview.master.master
+        review = ui.output.master.master
+        for size in ('960x710', '1180x840', '1500x900', '960x710'):
+            with self.subTest(size=size):
+                ui.root.geometry(size)
+                ui.root.update()
+                self.assertEqual(review.winfo_rooty(), camera.winfo_rooty())
+                self.assertEqual(practice.winfo_rooty()+practice.winfo_height(),
+                                 overlay.winfo_rooty()+overlay.winfo_height())
+                self.assertEqual(review.winfo_height(), camera.winfo_height())
+                self.assertGreater(ui.output.winfo_height(), 100)
 
     def test_recent_history_is_visible_at_minimum_window_size(self):
         ui = self.ui

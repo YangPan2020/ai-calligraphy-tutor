@@ -45,11 +45,11 @@ def resize(img, limit=1024):
     h,w = img.shape[:2]; scale = min(1,limit/max(h,w))
     return cv2.resize(img,(max(1,round(w*scale)),max(1,round(h*scale))),interpolation=cv2.INTER_AREA) if scale<1 else img
 
-def geometry(img, *, character=None):
+def geometry(img, *, character=None, reference=False):
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     audit_gray = resize(gray, 640)
     blur = round(float(cv2.Laplacian(audit_gray, cv2.CV_64F).var()), 1)
-    crop = ink_mask(img, character=character)
+    crop = ink_mask(img, character=character, reference=reference)
     h, w = crop.shape
     moments = cv2.moments(crop, binaryImage=True)
     ink = float(moments['m00'])
@@ -101,7 +101,7 @@ def evaluate(final, reference, frames, work, char, source, folder, model=DEFAULT
     metrics={}
     for name,img in [('习作',final),('参考',reference)]:
         if img is None: continue
-        try: metrics[name]=geometry(img, character=char)
+        try: metrics[name]=geometry(img, character=char, reference=name=='参考')
         except ValueError as e: metrics[name]={'警告':[str(e)]}
     rejected = [name for name, values in metrics.items() if values.get('警告')]
     if rejected:

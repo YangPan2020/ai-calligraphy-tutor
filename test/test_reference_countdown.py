@@ -118,6 +118,9 @@ class ReferenceCountdownTests(unittest.TestCase):
         ui.reference_interval.get.return_value = '30 秒'
         ui.reference_timer = ReferenceTimer()
         ui.reference_timer.reset(30, 0)
+        ui.recapture_window = None
+        ui.manual_live_review = False
+        ui.manual_recapture_at = None
         ui.live_enabled = True
         ui.live_pending = deque()
         ui.live_tracker.writing = False

@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 
 from calligraphy_tutor.automatic_tutor import live_ocr_crop
+from calligraphy_tutor.comparison import ink_mask
 from calligraphy_tutor.writing_tracker import WritingTracker, isolate_new_ink
 
 
@@ -220,6 +221,47 @@ class DetachedInkTests(unittest.TestCase):
                 restored[y:y+h,x:x+w] = image
                 captures.append(restored[:,:,0] < 100)
         return captures
+
+    def test_two_distant_dots_join_the_stem_but_never_submit_on_their_own(self):
+        tracker = WritingTracker()
+        right = self.blank.copy()
+        cv2.ellipse(right,(156,116),(5,6),0,0,360,(12,12,12),-1)
+        full = right.copy()
+        cv2.ellipse(full,(120,116),(4,5),0,0,360,(12,12,12),-1)
+        cv2.line(full,(138,98),(138,132),(12,12,12),7)
+        ref = full[70:145,90:170].copy()
+        ref[3:72,3:5] = 10
+        mask = ink_mask(ref,reference=True)
+        self.assertEqual(mask.shape, (43,46))
+        marks = tracker.settled.side_marks(mask)
+        self.assertEqual(len(marks),2)
+        frames = [self.blank]*6+[right]*15+[full]*22
+        hits = [u for i,f in enumerate(frames)
+                if (u:=tracker.update(f,i/10,expected_aspect=46/43,expected_marks=marks)).completed]
+        self.assertEqual(len(hits),1)
+        x,y,w,h = hits[0].glyph
+        self.assertLess(x,116)
+        self.assertGreater(x+w,161)
+        self.assertTrue(hits[0].ink_mask[116-y,120-x])
+        self.assertTrue(hits[0].ink_mask[116-y,156-x])
+        self.assertFalse(hits[0].ink_mask[116-y,147-x])
+
+    def test_late_dot_beyond_original_crop_replaces_the_partial_glyph(self):
+        tracker = WritingTracker()
+        body = self.blank.copy()
+        cv2.rectangle(body,(122,90),(156,132),(10,10,10),4)
+        full = body.copy()
+        cv2.circle(full,(106,108),5,(10,10,10),-1)
+        mask = ink_mask(full)
+        marks = tracker.settled.side_marks(mask)
+        frames = [self.blank]*7+[body]*15+[full]*20
+        hits = [u for i,f in enumerate(frames)
+                if (u:=tracker.update(f,i/10,expected_aspect=1.2,expected_marks=marks)).completed]
+        self.assertEqual(len(hits),2)
+        self.assertGreater(hits[0].glyph[0],106)
+        x,y,w,h = hits[1].glyph
+        self.assertLess(x,101)
+        self.assertTrue(hits[1].ink_mask[108-y,106-x])
 
     def test_detached_first_dot_is_preserved_without_filling_gaps(self):
         captures = self.capture([self.blank]*6+[self.dot]*10+[self.complete]*20)

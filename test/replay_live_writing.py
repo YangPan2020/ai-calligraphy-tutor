@@ -59,6 +59,7 @@ def main():
     current = None
     entry = reference = aspect = None
     base = 0
+    marks = ()
     tip_frames = preview_frames = 0
     try:
         while cap.grab():
@@ -79,17 +80,19 @@ def main():
                     entry = entries[current]
                     reference = aspect = None
                     base = 0
+                    marks = ()
                     if entry['ref_id']:
                         reference,_ = lib.load(entry['ref_id'])
                         try:
-                            mask = ink_mask(reference,character=entry['character'])
+                            mask = ink_mask(reference,character=entry['character'],reference=True)
                         except ValueError:
                             pass
                         else:
+                            marks = tracker.settled.side_marks(mask)
                             aspect = mask.shape[1]/mask.shape[0]
                             base = tracker.settled.base_span(mask)
             start = time.perf_counter()
-            result = tracker.update(frame,index/fps,expected_aspect=aspect,expected_base=base)
+            result = tracker.update(frame,index/fps,expected_aspect=aspect,expected_base=base,expected_marks=marks)
             latencies.append((time.perf_counter()-start)*1000)
             tip_frames += result.brush_tip is not None
             preview_frames += tracker.settled.preview is not None

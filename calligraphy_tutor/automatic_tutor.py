@@ -9,7 +9,7 @@ import numpy as np
 import requests
 
 from .passage_match import align_passage, expected_passage_entries, load_passage_entries, nearby_reference_hints
-from .comparison import compare, ink_mask
+from .comparison import compare, ink_mask, normalized
 from .settled_glyph import SettledGlyphDetector
 from .vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from .engine import evaluate, geometry, image_part, read_image, save_image
@@ -244,21 +244,32 @@ def same_character(target, reading):
 
 def read_live_character(frame, original, tracking, selection, model, cancel):
     # Never include the selected character or an earlier reading in the prompt.
+    manual = tracking.get('finish_event') == 'manual_glyph'
     use_camera = tracking.get('finish_event') in ('settled_glyph', 'manual_glyph') and original is not None
     source = original if use_camera else frame
     first = verify_character(live_ocr_crop(source), model, cancel=cancel)
-    if not use_camera or not selection or same_character(selection['character'], first) or cancel.is_set():
+    if (cancel.is_set() or not use_camera or (not selection and (first or not manual))
+            or (selection and same_character(selection['character'], first))):
         return first
-    target = selection['character']
+    target = selection['character'] if selection else None
     tracking['camera_reading'] = first
     second = None
+    if manual:
+        # A generous manual box can make the glyph tiny after model resizing.
+        # Reframe only the OCR input; the saved camera crop is unchanged.
+        try:
+            _, (x,y,w,h) = ink_mask(frame, include_bbox=True, character=target)
+        except ValueError as error:
+            tracking['manual_crop_retry_warning'] = str(error)
+        else:
+            frame = frame[y:y+h,x:x+w]
     try:
         if not np.array_equal(source, frame):
             second = verify_character(live_ocr_crop(frame), model, cancel=cancel)
             tracking['isolated_reading'] = second
-            if same_character(target, second):
+            if second and (target is None or same_character(target, second)):
                 return second
-        if selection.get('ref_id') and not cancel.is_set():
+        if selection and selection.get('ref_id') and not cancel.is_set():
             # The same isolated strokes can read differently at the model's
             # input resolution. Pad before scaling, never stretch the glyph.
             square = cv2.resize(live_ocr_crop(frame), (384,384), interpolation=cv2.INTER_CUBIC)
@@ -288,7 +299,7 @@ def read_live_character(frame, original, tracking, selection, model, cancel):
 def capture_gap(crop, reference, character):
     """Flag possible lost ink, not stylistic differences or stroke quality."""
     try:
-        original = ink_mask(reference, character=character)
+        original = ink_mask(reference, character=character, reference=True)
         written = ink_mask(crop, character=character)
     except ValueError:
         # Leave unusable images to the existing quality checks.
@@ -301,7 +312,8 @@ def capture_gap(crop, reference, character):
         # Look for a dominant detached lower stroke. A mere pair of
         # upper marks can have nearly the aspect ratio of the whole glyph.
         if (top >= .33*h and width >= .85*w and area >= .45*total
-                and SettledGlyphDetector.base_span(written) < .78
+                and SettledGlyphDetector.base_span(original) >= .78
+                and cv2.boundingRect(written[int(.65*rows):])[2] < .85*cols
                 and written[int(.65*rows):].sum() < .42*written.sum()):
             return '下方长笔画'
     for (_,_,width,height,area),(cx,cy) in zip(parts[1:],centers[1:]):
@@ -326,14 +338,29 @@ def recognition_model(selected):
     return selected
 
 
-def verify_against_reference(crop, reference, model, *, cancel, character=None, min_overlap=.38):
+def close_ink_shapes(crop, reference, character):
+    # At this scale the longest dimension spans 104 pixels. Allow small
+    # registration differences but require coverage in both directions.
+    practice = normalized(ink_mask(crop, character=character),size=128)
+    sample = normalized(ink_mask(reference, character=character, reference=True),size=128)
+    for source,other in ((practice,sample),(sample,practice)):
+        distances = cv2.distanceTransform((~other).astype(np.uint8),cv2.DIST_L2,5)[source]
+        if distances.mean() > 1.8 or np.mean(distances <= 5) < .90:
+            return False
+    return True
+
+
+def verify_against_reference(crop, reference, model, *, cancel, character=None, min_overlap=.38,
+                             check_proximity=False):
     # Similar geometry alone is insufficient. A low overlap also makes a
     # positive model answer unreliable, especially for partial or mixed crops.
     try:
         metrics, _ = compare(crop,reference,character=character)
+        overlap = metrics['归一化轮廓交并比']
+        if overlap < min_overlap:
+            if not check_proximity or overlap < .33 or not close_ink_shapes(crop,reference,character):
+                return False
     except ValueError:
-        return False
-    if metrics['归一化轮廓交并比'] < min_overlap:
         return False
     practice, sample = [cv2.resize(live_ocr_crop(image),(224,224))
                         for image in (crop,reference)]
@@ -473,7 +500,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                     gap = capture_gap(crop, candidate, char)
                 verified = (not gap and not same_character(char, confirmed)
                             and verify_against_reference(crop, candidate, detector, cancel=cancel,
-                                                         character=char, min_overlap=.45))
+                                                         character=char, min_overlap=.45, check_proximity=True))
             except (OSError, ValueError, cv2.error, requests.RequestException):
                 verified = False
             if cancel.is_set():
@@ -559,6 +586,8 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                       'detected':confirmed,'reference_source':'',
                       'reference_number':selection.get('number'), 'reference_id':selection.get('ref_id'),
                       'error':'没有从当前笔迹确认目标字。保留习作，继续跟踪新笔迹。'}
+            if tracking.get('finish_event') == 'manual_glyph':
+                report['error'] = '已保留手动框取的习作，但复核仍未确认目标字。请核对原帖字位和习作，不计同字分。'
             if gap:
                 report['capture_gap'] = gap
                 report['error'] = (f'截取的字与原帖在{gap}处不符，暂不评分。请先核对当前字位。'

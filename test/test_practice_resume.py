@@ -57,6 +57,41 @@ class PracticeResumeTests(unittest.TestCase):
         self.assertEqual(ui.work.get(),self.entry['work'])
         self.assertIsNone(ui.active_numbered_entry())
 
+    def test_page_keys_after_restart_follow_focus_in_main_window_only(self):
+        first = self.start_app()
+        first.use_numbered_glyph(self.entry,self.image,self.image,'测试')
+        first.root.update_idletasks()
+        first.close()
+        next_entry = dict(self.entry, number=43, character='書')
+        with patch('calligraphy_tutor.app.read_numbered_entries', return_value=[self.entry,next_entry]), \
+                patch('calligraphy_tutor.app.load_position', return_value=(self.image,self.image,'测试')):
+            ui = self.start_app()
+        ui.root.deiconify()
+        ui.root.update()
+
+        # A main-window widget mapped after startup can take keyboard focus.
+        text = tk.Text(ui.root, height=1)
+        text.place(x=20, y=20)
+        ui.root.update()
+        text.focus_force()
+        ui.root.update()
+        with patch('calligraphy_tutor.app.load_glyph', return_value=(self.image,self.image,'测试')):
+            text.event_generate('<KeyPress-Next>')
+            self.assertEqual(ui.active_numbered_entry()['number'],43)
+            dialog = tk.Toplevel(ui.root)
+            field = tk.Entry(dialog)
+            field.pack()
+            ui.root.update()
+            field.focus_force()
+            ui.root.update()
+            field.event_generate('<KeyPress-Prior>')
+            self.assertEqual(ui.active_numbered_entry()['number'],43)
+            dialog.destroy()
+            text.focus_force()
+            ui.root.update()
+            text.event_generate('<KeyPress-Prior>')
+            self.assertEqual(ui.active_numbered_entry()['number'],42)
+
     def test_capture_survives_close_before_ocr_and_final_report_takes_its_place(self):
         ui = self.start_app()
         ui.use_numbered_glyph(self.entry,self.image,self.image,'测试')
