@@ -25,7 +25,7 @@ class ReferenceLiveModeTests(unittest.TestCase):
 
     def test_select_defaults_off_and_steps_preserve_live_mode(self):
         ui = App.__new__(App)
-        for name in ('root', 'library', 'live_tracker', 'live_button', 'work', 'char', 'source',
+        for name in ('root', 'library', 'live_tracker', 'live_button', 'recapture_button', 'work', 'char', 'source',
                      'show_study_image', 'refview', 'reference_caption', 'auto_list', 'finalview',
                      'overlayview', 'output', 'status', 'previous_reference_button',
                      'next_reference_button', 'next_button', 'reset_reference_timer', 'overlay_heading', 'practice_status'):

@@ -14,6 +14,7 @@ from .engine import read_image
 from .profiles import get_profile
 
 
+DEFAULT_REFERENCE_INTERVAL = 45
 REFERENCE_INTERVALS = (30, 45, 60, 80, 100, 120)
 
 

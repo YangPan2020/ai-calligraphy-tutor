@@ -61,6 +61,8 @@ class ReferenceControlsTests(unittest.TestCase):
         self.assertIsNotNone(toggle, 'Automatic advance needs an independent on/off control')
         with patch('calligraphy_tutor.app.time.monotonic') as clock:
             clock.return_value = 100
+            self.assertEqual(duration.get(), '45 秒')
+            duration.set('30 秒')
             toggle.invoke()
             self.assertEqual(ui.reference_countdown.get(), '剩余 30 秒')
             clock.return_value = 128

@@ -1,5 +1,6 @@
 """Desktop live-session boundaries, using synthetic images and delayed workers."""
 import tempfile
+import time
 import tkinter as tk
 import unittest
 from pathlib import Path
@@ -10,7 +11,7 @@ import cv2
 import numpy as np
 
 from calligraphy_tutor.app import App
-from calligraphy_tutor.automatic_tutor import read_live_character
+from calligraphy_tutor.automatic_tutor import capture_gap, read_live_character, same_character
 from calligraphy_tutor.speech_output import speak
 from calligraphy_tutor.writing_tracker import WritingUpdate
 
@@ -30,6 +31,66 @@ class LiveWorkerTests(unittest.TestCase):
             if len(readings)==2:
                 self.assertEqual(tracking['camera_reading'],readings[0])
                 self.assertEqual(tracking['isolated_reading'],readings[1])
+
+    def test_final_transcription_is_blind_and_retains_disagreement(self):
+        original = np.full((65,90,3),232,np.uint8)
+        clean = np.full_like(original,255)
+        target = {'character':'兄', 'ref_id':'sample'}
+        for response,expected in [('兄','兄'),('兊','児'),('兄弟','児'),('？','児')]:
+            tracking = {'finish_event':'settled_glyph'}
+            with patch('calligraphy_tutor.automatic_tutor.verify_character',side_effect=['児','兊']), \
+                    patch('calligraphy_tutor.automatic_tutor.image_query',return_value=response) as query:
+                self.assertEqual(read_live_character(clean,original,tracking,target,'local',Event()),expected)
+                self.assertNotIn('兄',query.call_args.args[1])
+                self.assertEqual(query.call_args.args[0].shape,(384,384,3))
+                self.assertEqual(tracking['camera_reading'],'児')
+
+    def test_three_disagreements_need_camera_support_to_change_the_reading(self):
+        original = np.full((65,90,3),232,np.uint8)
+        clean = np.full_like(original,255)
+        target = {'character':'君','ref_id':'sample'}
+        for fourth,expected in [('兄','兄'),('君','児'),('？','児')]:
+            tracking = {'finish_event':'settled_glyph'}
+            with patch('calligraphy_tutor.automatic_tutor.verify_character',side_effect=['児','兊']), \
+                    patch('calligraphy_tutor.automatic_tutor.image_query',side_effect=['兄',fourth]) as query:
+                self.assertEqual(read_live_character(clean,original,tracking,target,'local',Event()),expected)
+                self.assertNotIn('君',query.call_args.args[1])
+                self.assertEqual(query.call_count,2)
+
+    def test_no_more_transcriptions_after_cancellation(self):
+        cancel = Event()
+        def read(*args, **kwargs):
+            cancel.set()
+            return '入'
+        frame = np.full((50,80,3),231,np.uint8)
+        with patch('calligraphy_tutor.automatic_tutor.verify_character',side_effect=read), \
+                patch('calligraphy_tutor.automatic_tutor.image_query') as query:
+            read_live_character(frame,frame,{'finish_event':'manual_glyph'},
+                                {'character':'人','ref_id':'x'},'local',cancel)
+            query.assert_not_called()
+
+    def test_empty_detached_dot_region_and_broad_base(self):
+        partial = np.full((100,100,3),255,np.uint8)
+        for a,b in [((50,12),(50,57)),((62,45),(16,87)),((77,33),(81,41))]:
+            cv2.line(partial,a,b,(10,10,10),7)
+        complete = partial.copy()
+        cv2.circle(complete,(21,38),6,(10,10,10),-1)
+        self.assertEqual(capture_gap(partial,complete,'少'),'左部独立点画')
+        shifted = partial.copy()
+        cv2.circle(shifted,(27,44),5,(10,10,10),-1)
+        self.assertIsNone(capture_gap(shifted,complete,'少'))
+        top = np.full_like(partial,255)
+        cv2.line(top,(19,10),(35,20),(0,0,0),7)
+        cv2.line(top,(74,20),(54,39),(0,0,0),7)
+        full = top.copy()
+        cv2.line(full,(10,53),(88,72),(0,0,0),11)
+        self.assertEqual(capture_gap(top,full,'之'),'下方长笔画')
+        self.assertIsNone(capture_gap(full,full,'之'))
+
+    def test_variants_do_not_merge_similar_characters(self):
+        self.assertTrue(same_character('絕','絶'))
+        for target,seen in [('兄','児'),('侍','待'),('人','入'),('杲','呆')]:
+            self.assertFalse(same_character(target,seen))
 
     def test_cancel_speech_only_stops_current_reader(self):
         cancel = Event()
@@ -77,6 +138,70 @@ class LiveSessionTests(unittest.TestCase):
         return (ui.char.get(), ui.practice_status.get(), ui.overlay_heading.cget('text'),
                 ui.finalview._source.tobytes(),ui.overlayview._source.tobytes(),
                 ui.output.get('1.0','end'),ui.auto_list.get(0,'end'))
+
+    def pick_current(self):
+        ui = self.ui
+        ui.frame = self.frame.copy()
+        ui.frame_time = time.monotonic()
+        with patch.object(ui, 'choose_roi') as choose:
+            ui.recapture_button.invoke()
+        return choose.call_args.args[-1]
+
+    def test_recapture_uses_frozen_frame_without_changing_writing_area(self):
+        ui = self.ui
+        ui.roi = (2,2,86,86)
+        token = self.submit()
+        select = self.pick_current()
+        ui.frame.fill(245)
+        select(3,3,84,84)
+        self.assertTrue(token.is_set())
+        self.assertEqual(ui.roi,(2,2,86,86))
+        self.assertEqual(len(self.jobs),2)
+        np.testing.assert_array_equal(ui.finalview._source,self.frame[3:87,3:87])
+
+    def test_recapture_rejects_clipped_strokes_and_stale_targets(self):
+        ui = self.ui
+        select = self.pick_current()
+        select(16,10,68,72)
+        self.assertFalse(self.jobs)
+        with patch('calligraphy_tutor.app.load_glyph',return_value=(self.frame,self.frame,'测试')):
+            ui.step_reference(1,timed=True)
+        select(3,3,84,84)
+        self.assertEqual(ui.char.get(),'書')
+        self.assertFalse(self.jobs)
+        select = self.pick_current()
+        ui.toggle_live()
+        select(3,3,84,84)
+        self.assertFalse(self.jobs)
+
+    def test_timer_closes_manual_recapture_picker_and_resumes_tracking(self):
+        ui = self.ui
+        ui.frame,ui.frame_time = self.frame.copy(),time.monotonic()
+        picker = Mock()
+        with patch('calligraphy_tutor.app.pick_roi',return_value=picker):
+            ui.recapture_button.invoke()
+        self.assertIs(ui.roi_window,picker)
+        with patch('calligraphy_tutor.app.load_glyph',return_value=(self.frame,self.frame,'测试')):
+            ui.step_reference(1,timed=True)
+        picker.destroy.assert_called_once()
+        self.assertIsNone(ui.roi_window)
+        self.assertTrue(ui.live_enabled)
+        self.assertEqual(ui.char.get(),'書')
+
+    def test_incomplete_capture_keeps_preview_even_when_reading_matches(self):
+        ui = self.ui
+        self.submit()
+        with patch('calligraphy_tutor.app.read_live_character',return_value='略'), \
+                patch.object(ui.library,'load',return_value=(self.frame,'测试')), \
+                patch('calligraphy_tutor.automatic_tutor.capture_gap',return_value='下方长笔画'), \
+                patch('calligraphy_tutor.automatic_tutor.evaluate') as evaluate:
+            self.jobs.pop()()
+            ui.update_auto()
+            evaluate.assert_not_called()
+        self.assertEqual(ui.current_report['status'],'LIVE_GLYPH_UNCONFIRMED')
+        self.assertIn('下方长笔画',ui.practice_status.get())
+        self.assertIsNotNone(ui.overlayview._source)
+        self.assertIn('不计分',ui.overlay_heading.cget('text'))
 
     def test_recent_history_is_visible_at_minimum_window_size(self):
         ui = self.ui
@@ -159,6 +284,16 @@ class LiveSessionTests(unittest.TestCase):
         ui.update_auto()
         self.assertEqual(ui.live_history_list.size(), 1)
 
+    def test_adjacent_reading_suggests_correction_without_advancing(self):
+        ui = self.ui
+        self.submit()
+        with patch('calligraphy_tutor.app.read_live_character',return_value='書'):
+            self.jobs.pop()()
+        ui.update_auto()
+        self.assertEqual(ui.char.get(),'略')
+        self.assertIn('下一字',ui.output.get('1.0','end'))
+        self.assertIn('框取本字',ui.output.get('1.0','end'))
+
     def test_live_history_updates_one_saved_row_when_report_arrives(self):
         ui = self.ui
         self.submit()
@@ -186,7 +321,7 @@ class LiveSessionTests(unittest.TestCase):
             self.assertEqual(self.snapshot(),before)
             self.assertEqual(ui.reference_countdown.get(),'已暂停')
             ui.toggle_live()
-            self.assertEqual(ui.reference_countdown.get(),'剩余 30 秒')
+            self.assertEqual(ui.reference_countdown.get(),'剩余 45 秒')
             self.assertTrue(ui.live_enabled)
             self.assertEqual(ui.char.get(),'略')
 
@@ -203,7 +338,7 @@ class LiveSessionTests(unittest.TestCase):
             with patch('calligraphy_tutor.app.time.monotonic', return_value=ui.reference_timer.deadline), \
                     patch('calligraphy_tutor.app.load_glyph', return_value=(self.frame,self.frame,'测试')):
                 ui.update_reference_timer()
-                self.assertEqual(ui.reference_countdown.get(),'剩余 30 秒')
+                self.assertEqual(ui.reference_countdown.get(),'剩余 45 秒')
             self.assertTrue(token.is_set())
             self.assertTrue(speech.is_set())
             self.assertEqual(ui.char.get(),'書')

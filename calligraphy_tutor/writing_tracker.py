@@ -180,10 +180,13 @@ class WritingTracker:
     def __init__(self):
         self.reset()
 
-    def reset(self):
-        self.settled = SettledGlyphDetector()
+    def reset(self, *, keep_sheet=False):
+        if keep_sheet:
+            self.settled.next_target()
+        else:
+            self.settled = SettledGlyphDetector()
+            self.manual = None
         self.paper = None
-        self.manual = None
         self.last_scan = None
         self.baseline = self.previous = self.pending = self.ink = self.surface = None
         self.quiet_frames = self.pending_frames = self.finish_frames = 0
@@ -219,7 +222,7 @@ class WritingTracker:
             patch = view
         if min(patch.shape[:2]) < 20:
             return update
-        found = self.settled.update(patch,hand_color(patch),expected_aspect,expected_base)
+        found = self.settled.update(patch,hand_color(patch),expected_aspect,expected_base,now=now)
         if not self.settled.had_hand and expected_aspect is None:
             return update
         tip = self.settled.tip

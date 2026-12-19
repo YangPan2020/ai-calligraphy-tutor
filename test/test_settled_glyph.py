@@ -72,6 +72,51 @@ class LiveCharacterTests(unittest.TestCase):
         x,y,_,_ = done[0].glyph
         self.assertTrue(done[0].ink_mask[101-y,130-x])
 
+    def test_slide_to_next_target_does_not_reclassify_covered_paper(self):
+        blank = np.full((264,352,3),235,np.uint8)
+        first = blank.copy()
+        cv2.putText(first,'H',(110,90),0,1.5,(16,16,16),6)
+        sleeve = first.copy()
+        sleeve[103:225,84:230] = 12
+        second = first.copy()
+        cv2.putText(second,'H',(110,145),0,1.5,(16,16,16),6)
+        tracker = WritingTracker()
+        def collect(frames,offset):
+            return [u.glyph for i,f in enumerate(frames)
+                    if (u:=tracker.update(f,offset+i/10,expected_aspect=1)).completed]
+        self.assertEqual(len(collect([blank]*7+[first]*13,0)),1)
+        tracker.reset(keep_sheet=True)
+        hits = collect([sleeve]*4+[first]*7+[second]*16,2)
+        self.assertEqual(len(hits),1)
+        self.assertGreater(hits[0][1],100)
+
+    def test_two_adjacent_characters_with_touching_halos_stay_separate(self):
+        blank = np.full((264,352,3),235,np.uint8)
+        upper = blank.copy()
+        cv2.rectangle(upper,(124,40),(166,81),(16,16,16),4)
+        both = upper.copy()
+        cv2.rectangle(both,(124,90),(166,131),(16,16,16),4)
+        tracker = WritingTracker()
+        frames = [blank]*7+[upper]*15+[both]*22
+        hits = [u.glyph for i,f in enumerate(frames)
+                if (u:=tracker.update(f,i/10,expected_aspect=1)).completed]
+        self.assertEqual(len(hits),2)
+        self.assertGreater(hits[1][1],81)
+        self.assertLess(hits[1][3],60)
+
+    def test_first_view_of_sleeve_is_released_only_after_paper_is_visible(self):
+        blank = np.full((264,352,3),235,np.uint8)
+        sleeve = blank.copy()
+        sleeve[95:190,78:210] = 12
+        written = blank.copy()
+        cv2.putText(written,'H',(110,150),0,1.5,(16,16,16),6)
+        for duration,count in [(6,0),(20,1)]:
+            tracker = WritingTracker()
+            frames = [sleeve]*4+[blank]*duration+[written]*16
+            done = [u for i,f in enumerate(frames)
+                    if (u:=tracker.update(f,i/10,expected_aspect=1)).completed]
+            self.assertEqual(len(done),count)
+
     def test_clipped_dark_sleeve_does_not_submit(self):
         blank = np.full((264,352,3),230,np.uint8)
         frame = blank.copy()

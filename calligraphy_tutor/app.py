@@ -3,7 +3,8 @@ from collections import deque
 from queue import Empty, Full, Queue
 from .capture import CAMERA_BACKENDS, Camera
 from .roi_picker import pick_roi
-from .numbered_reference import (REFERENCE_INTERVALS, ReferenceTimer, browse_all_positions,
+from .numbered_reference import (DEFAULT_REFERENCE_INTERVAL, REFERENCE_INTERVALS, ReferenceTimer,
+                                browse_all_positions,
                                 center_original, load_glyph, load_position, open_numbered_picker,
                                 numbered_index, read_numbered_entries, reference_page_label)
 from .qinli_crop import QINLI_CROP_METHOD, TEXTURED_RUBBING_METHOD
@@ -36,11 +37,13 @@ class App:
     def __init__(self,root):
         cv2.setNumThreads(1)
         self.roi_window = None
+        self.recapture_window = None
         self.preview_time = 0
         self.paper_area = None
         self.paper_scan_time = 0
         self.live_tracker = WritingTracker()
         self.live_enabled = False
+        self.last_capture_box = None
         self.live_result = None
         self.live_pending = deque()
         self.live_sample_time = 0
@@ -146,7 +149,7 @@ class App:
         self.reference_timer = ReferenceTimer()
         self.reference_timer_paused = False
         self.reference_auto_enabled = tk.BooleanVar(value=False)
-        self.reference_interval = tk.StringVar(value=f'{REFERENCE_INTERVALS[0]} 秒')
+        self.reference_interval = tk.StringVar(value=f'{DEFAULT_REFERENCE_INTERVAL} 秒')
         self.reference_countdown = tk.StringVar()
         navigation = ttk.Frame(reference_panel)
         navigation.pack(fill='x',pady=(5,0))
@@ -194,8 +197,13 @@ class App:
         practice_panel = ttk.LabelFrame(pictures, text='习作', padding=11, style='Card.TLabelframe')
         practice_panel.grid(row=0, column=0, sticky='nsew', padx=(0, 4))
         self.practice_status = tk.StringVar()
-        ttk.Label(practice_panel, textvariable=self.practice_status, style='Muted.TLabel',
-                  anchor='w').pack(side='bottom', fill='x', pady=(5, 0))
+        practice_bar = ttk.Frame(practice_panel)
+        practice_bar.pack(side='bottom', fill='x', pady=(5, 0))
+        self.recapture_button = ttk.Button(practice_bar, text='框取本字', width=9,
+                                           command=self.recapture_glyph, state='disabled')
+        self.recapture_button.pack(side='right')
+        ttk.Label(practice_bar, textvariable=self.practice_status, style='Muted.TLabel',
+                  anchor='w', width=1).pack(side='left', fill='x', expand=True)
         practice_image, self.finalview = image_surface(practice_panel, '放好习作，停笔后自动截取')
         practice_image.pack(fill='both', expand=True)
 
@@ -371,14 +379,20 @@ class App:
         self.live_review_entry = None
         self.busy = False
 
-    def stop_auto(self):
+    def stop_auto(self, *, keep_sheet=False):
         was_live = self.live_enabled
+        self.last_capture_box = None
+        self.live_epoch = object()
+        if getattr(self, 'recapture_window', None) is not None:
+            self.recapture_window.destroy()
+            self.recapture_window = self.roi_window = None
+        self.recapture_button.configure(state='disabled')
         self.auto_enabled = False
         self.pending_page = None
         self.live_enabled = False
         self.live_pending.clear()
         self.live_result = None
-        self.live_tracker.reset()
+        self.live_tracker.reset(keep_sheet=keep_sheet)
         if was_live:
             if getattr(self, 'reference_auto_enabled', None) and self.reference_auto_enabled.get():
                 self.reference_timer_paused = True
@@ -408,8 +422,9 @@ class App:
 
     def arm_live(self, *, restart_timer=True):
         self.leave_history_review()
-        self.stop_auto()
+        self.stop_auto(keep_sheet=self.live_enabled and not restart_timer)
         self.live_enabled = True
+        self.recapture_button.configure(state='normal')
         if hasattr(self, 'live_history_panel'):
             self.show_live_history_panel(True)
         self.live_preview_count = None
@@ -429,6 +444,7 @@ class App:
         self.roi = None
         self.paper_area = None
         self.paper_scan_time = 0
+        self.last_capture_box = None
         self.live_tracker.reset()
         self.live_result = None
         self.live_pending.clear()
@@ -483,6 +499,7 @@ class App:
                 finished = self.frame[y:y+h,x:x+w].copy()
                 if min(finished.shape[:2]) >= 24:
                     # Keep the latest completed crop while a review or display hold is active.
+                    self.last_capture_box = (stamp, result.glyph)
                     self.live_pending.clear()
                     self.live_pending.append((isolate_new_ink(finished,result.ink_mask),finished,
                                          {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
@@ -741,7 +758,8 @@ class App:
                 self.auto_list.see(len(self.auto_items)-1)
                 self.show_auto_result()
                 if value['report'].get('status') == 'LIVE_GLYPH_UNCONFIRMED':
-                    self.practice_status.set('未确认单字，已保留习作')
+                    gap = value['report'].get('capture_gap')
+                    self.practice_status.set(f'请核对{gap}' if gap else '未确认，可补笔或框取本字')
                 if self.speech_requested.get():
                     self.speak_selected()
                 if self.page_batch_active:
@@ -835,6 +853,13 @@ class App:
             detected = item.get('detected')
             readout = f'单字复核读作「{detected}」' if detected else '单字复核未能确认字形'
             self.output.insert('end',f"{readout}。当前目标或候选为「{item['char']}」，暂停同字评分。\n\n")
+            if self.live_enabled and item.get('pinned') and detected and detected != item['char']:
+                for direction,button in ((1,'下一字'),(-1,'上一字')):
+                    adjacent = self.adjacent_reference(direction)
+                    if adjacent and adjacent.get('character') == detected:
+                        self.output.insert('end',f'读到的字与「{button}」相同。若换字节奏与书写不同步，'
+                                           f'可点「{button}」，再用「框取本字」复核纸上的字。\n\n')
+                        break
         elif not item.get('has_reference', True):
             resolution = item.get('reference_resolution')
             if resolution == 'passage_missing':
@@ -945,7 +970,7 @@ class App:
             status = report.get('status')
             score = (report.get('match_score') or {}).get('value')
             if status == 'LIVE_GLYPH_UNCONFIRMED':
-                label = '识字待确认'
+                label = '检查截字' if report.get('capture_gap') else '识字待确认'
             elif score is not None:
                 label = f'{score} 分'
             elif status == 'CAPTURED':
@@ -1094,6 +1119,55 @@ class App:
         self.stop_auto()
         self.preview.configure(image='',text='摄像头已关闭')
 
+    def recapture_glyph(self):
+        # Freeze one camera frame. This is a one-off correction, independent
+        # of the persistent writing area and the automatic reference timer.
+        entry = self.active_numbered_entry()
+        if not self.live_enabled or self.writer is not None or (self.busy and not self.live_review_active):
+            self.status.set('请在实时临写时框取单字。')
+            return
+        if entry and not entry['ref_id']:
+            self.status.set('此字位仅供查看，请先切换到可临摹字位。')
+            return
+        if self.frame is None or time.monotonic()-self.frame_time > 1:
+            self.status.set('等待摄像头更新，请移开手和笔再框取。')
+            return
+        if self.roi_window is not None:
+            self.roi_window.lift()
+            return
+        snapshot = self.frame.copy()
+        epoch = self.live_epoch
+
+        def selected(x, y, w, h):
+            if (epoch is not self.live_epoch or not self.live_enabled
+                    or entry is not self.active_numbered_entry()):
+                self.status.set('临写已停止或已换字，本次框选已取消。')
+                return
+            crop = snapshot[y:y+h,x:x+w].copy()
+            if min(w,h) < 24:
+                self.status.set('选框太小，请框住完整单字并留一点白边。')
+                return
+            gray = cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY)
+            ink = gray < 110
+            if not .015 <= ink.mean() <= .7 or hand_color(crop).mean() > .12:
+                self.status.set('请移开手和笔，只框取一个清晰的字。')
+                return
+            if ink[[0,-1],:].any() or ink[:,[0,-1]].any():
+                self.status.set('墨迹碰到选框，请在完整单字四周留白。')
+                return
+            if self.live_review_active:
+                self.cancel_live_review()
+            self.live_pending.clear()
+            self.live_tracker.reset(keep_sheet=True)
+            self.live_result = None
+            self.last_capture_box = (time.monotonic(), (x,y,w,h))
+            self.auto_cancel = threading.Event()
+            self.submit_auto(crop, tracking={'source':'manual_crop', 'finish_event':'manual_glyph',
+                             'glyph_bbox_xywh':(x,y,w,h)}, capture_source=crop)
+
+        self.choose_roi(snapshot, '框取本字 · 只选一个字，四周留白，倒计时继续', selected)
+        self.recapture_window = self.roi_window
+
     def select_roi(self):
         if self.frame is None or self.writer is not None or self.busy:return
         def selected(x, y, w, h):
@@ -1109,7 +1183,7 @@ class App:
             self.roi_window.lift()
             return
         def finished(bounds):
-            self.roi_window = None
+            self.recapture_window = self.roi_window = None
             if bounds is not None:
                 try:
                     on_selected(*bounds)
@@ -1304,7 +1378,7 @@ class App:
                     'CAPTURED': '已保存习作',
                     'CANCELLED': '点评已取消',
                     'MODEL_REPORT_VALIDATED': '已有点评',
-                    'LIVE_GLYPH_UNCONFIRMED': '识字待确认',
+                    'LIVE_GLYPH_UNCONFIRMED': '检查截字' if report.get('capture_gap') else '识字待确认',
                     'MODEL_FAILED': '点评未完成',
                     'QUALITY_REJECTED': '图像需重拍',
                 }.get(report.get('status'), '查看记录')
@@ -1758,6 +1832,8 @@ class App:
                     if self.live_result is not None:
                         boxes.extend(((self.live_result.motion,(0,155,255)),
                                       (self.live_result.stroke,(245,105,40))))
+                    if self.last_capture_box and stamp-self.last_capture_box[0] < 1.6:
+                        boxes.append((self.last_capture_box[1], (255,210,0)))
                     for bounds,color in boxes:
                         if bounds is not None:
                             x,y,w,h = bounds

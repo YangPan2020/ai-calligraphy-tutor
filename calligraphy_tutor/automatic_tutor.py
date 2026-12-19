@@ -9,7 +9,8 @@ import numpy as np
 import requests
 
 from .passage_match import align_passage, expected_passage_entries, load_passage_entries, nearby_reference_hints
-from .comparison import compare
+from .comparison import compare, ink_mask
+from .settled_glyph import SettledGlyphDetector
 from .vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from .engine import evaluate, geometry, image_part, read_image, save_image
 from .study_scoring import study_overlay
@@ -238,26 +239,85 @@ def verify_character(crop, model=DEFAULT_MODEL, *, cancel=None):
 
 def same_character(target, reading):
     # Preserve the observed spelling for display; compare the actual shapes separately.
-    return target == reading or {target, reading} == {'温', '溫'}
+    return target == reading or {target, reading} in ({'温', '溫'}, {'絕', '絶'})
 
 
 def read_live_character(frame, original, tracking, selection, model, cancel):
-    # Both reads are blind. The selected character is never in the OCR prompt.
-    use_camera = tracking.get('finish_event') == 'settled_glyph' and original is not None
+    # Never include the selected character or an earlier reading in the prompt.
+    use_camera = tracking.get('finish_event') in ('settled_glyph', 'manual_glyph') and original is not None
     source = original if use_camera else frame
     first = verify_character(live_ocr_crop(source), model, cancel=cancel)
-    if (not use_camera or not selection or same_character(selection['character'], first)
-            or cancel.is_set() or np.array_equal(source, frame)):
+    if not use_camera or not selection or same_character(selection['character'], first) or cancel.is_set():
         return first
-    # Ink isolation suppresses paper texture and neighbouring marks. Preserve
-    # the first reading if neither image confirms the intended character.
-    try:
-        second = verify_character(live_ocr_crop(frame), model, cancel=cancel)
-    except (OSError, ValueError, requests.RequestException):
-        return first
+    target = selection['character']
     tracking['camera_reading'] = first
-    tracking['isolated_reading'] = second
-    return second if same_character(selection['character'], second) else first or second
+    second = None
+    try:
+        if not np.array_equal(source, frame):
+            second = verify_character(live_ocr_crop(frame), model, cancel=cancel)
+            tracking['isolated_reading'] = second
+            if same_character(target, second):
+                return second
+        if selection.get('ref_id') and not cancel.is_set():
+            # The same isolated strokes can read differently at the model's
+            # input resolution. Pad before scaling, never stretch the glyph.
+            square = cv2.resize(live_ocr_crop(frame), (384,384), interpolation=cv2.INTER_CUBIC)
+            prompt = '辨认这一个毛笔字，注意碑帖的写法，按汉语正体字转录。只答一个汉字，看不清就答问号。'
+            text = image_query(square, prompt, model, max_tokens=10, cancel=cancel).strip()
+            retry = text if HAN.fullmatch(text) else None
+            tracking['transcription_reading'] = retry
+            if same_character(target, retry):
+                return retry
+            # A timer can advance mid-word. If all three readings disagree
+            # with each other and the target, corroborate the transcription
+            # on the original camera image before changing the displayed
+            # reading. This cannot turn a mismatch into a target match.
+            if (first and second and retry and len({first,second,retry}) == 3
+                    and not cancel.is_set()):
+                raw = cv2.resize(live_ocr_crop(source), (384,384), interpolation=cv2.INTER_CUBIC)
+                prompt = '识别图中的中国书法单字，按现代中文的常用字形，只返回一个汉字。笔画残缺或无法识别只返回问号。'
+                text = image_query(raw,prompt,model,max_tokens=10,cancel=cancel).strip()
+                tracking['camera_check'] = text if HAN.fullmatch(text) else None
+                if tracking['camera_check'] == retry:
+                    return retry
+    except (OSError, ValueError, cv2.error, requests.RequestException):
+        pass
+    return first or second
+
+
+def capture_gap(crop, reference, character):
+    """Flag possible lost ink, not stylistic differences or stroke quality."""
+    try:
+        original = ink_mask(reference, character=character)
+        written = ink_mask(crop, character=character)
+    except ValueError:
+        # Leave unusable images to the existing quality checks.
+        return None
+    h,w = original.shape
+    rows,cols = written.shape
+    _,_,parts,centers = cv2.connectedComponentsWithStats(original)
+    total = np.count_nonzero(original)
+    for _,top,width,_,area in parts[1:]:
+        # Look for a dominant detached lower stroke. A mere pair of
+        # upper marks can have nearly the aspect ratio of the whole glyph.
+        if (top >= .33*h and width >= .85*w and area >= .45*total
+                and SettledGlyphDetector.base_span(written) < .78
+                and written[int(.65*rows):].sum() < .42*written.sum()):
+            return '下方长笔画'
+    for (_,_,width,height,area),(cx,cy) in zip(parts[1:],centers[1:]):
+        # Ignore rubbing speckles and connected radicals. Allow the writer
+        # to shift a detached mark by scanning a broad neighbourhood.
+        if not (.05*total <= area <= .20*total and .08*w <= width <= .32*w
+                and .08*h <= height <= .32*h):
+            continue
+        x,y = cx/w,cy/h
+        nearby = written[max(0,round((y-.15)*rows)):round((y+.15)*rows),
+                         max(0,round((x-.15)*cols)):round((x+.15)*cols)]
+        if not nearby.any():
+            side = '左' if x < .35 else '右' if x > .65 else ''
+            level = '上' if y < .35 else '下' if y > .65 else ''
+            return (side+level or '中')+'部独立点画'
+    return None
 
 
 def recognition_model(selected):
@@ -402,12 +462,18 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         confirmed = confirmed_readings[index - 1] if whole_page else read_character(crop)
         if cancel.is_set():
             break
-        if (tracking and tracking.get('finish_event') == 'settled_glyph'
-                and selection and selection.get('ref_id') and not same_character(char, confirmed)):
+        gap = None
+        selected_reference = None
+        if (tracking and tracking.get('finish_event') in ('settled_glyph', 'manual_glyph')
+                and selection and selection.get('ref_id')):
             try:
-                candidate, _ = library.load(selection['ref_id'])
-                verified = verify_against_reference(crop, candidate, detector, cancel=cancel,
-                                                    character=char, min_overlap=.45)
+                selected_reference = library.load(selection['ref_id'])
+                candidate, _ = selected_reference
+                if tracking['finish_event'] == 'settled_glyph':
+                    gap = capture_gap(crop, candidate, char)
+                verified = (not gap and not same_character(char, confirmed)
+                            and verify_against_reference(crop, candidate, detector, cancel=cancel,
+                                                         character=char, min_overlap=.45))
             except (OSError, ValueError, cv2.error, requests.RequestException):
                 verified = False
             if cancel.is_set():
@@ -422,10 +488,11 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         reference, source = None, ''
         entry = matched.get(index - 1)
         resolution = None
-        if same_character(char, confirmed):
+        confirmed_glyph = not gap and same_character(char, confirmed)
+        if confirmed_glyph:
             if selection is not None:
                 rid = selection['ref_id']
-                reference, source = library.load(rid)
+                reference, source = selected_reference or library.load(rid)
                 source = f"#{selection['number']:04d} · {source}"
             elif passage_entries:
                 if entry is not None:
@@ -450,7 +517,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                     resolution = 'passage_unresolved'
         attempt = folder/"attempts"/f"{index:02d}"
         item = {"char":char,"box":box,"has_reference":reference is not None,
-                "folder":attempt,"confirmed":same_character(char, confirmed),"detected":confirmed,
+                "folder":attempt,"confirmed":confirmed_glyph,"detected":confirmed,
                 "index":index,"total":len(items),"pinned":selection is not None,
                 "reference_resolution":resolution, "detection_count":detection_count,
                 "context_review":context_reviews.get(index - 1),
@@ -485,12 +552,17 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                     save_image(attempt/'nearby-overlay.jpg', overlay)
                 except (OSError, ValueError, cv2.error):
                     pass
-        if tracking is not None and selection is not None and not same_character(char, confirmed):
+        if tracking is not None and selection is not None and not confirmed_glyph:
             attempt.mkdir(parents=True,exist_ok=True)
             save_image(attempt/'final.jpg',crop)
             report = {'status':'LIVE_GLYPH_UNCONFIRMED','work':work,'character':char,
                       'detected':confirmed,'reference_source':'',
+                      'reference_number':selection.get('number'), 'reference_id':selection.get('ref_id'),
                       'error':'没有从当前笔迹确认目标字。保留习作，继续跟踪新笔迹。'}
+            if gap:
+                report['capture_gap'] = gap
+                report['error'] = (f'截取的字与原帖在{gap}处不符，暂不评分。请先核对当前字位。'
+                                   '若纸上已写完整，可移开手和笔，点「框取本字」重新取图。')
             (attempt/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')
             yield {**item,'report':report}
             continue
@@ -507,7 +579,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         report = evaluate(crop,reference,[],work,char,source,attempt,model,cancel=cancel,
                           original_practice=capture_source if tracking is not None else None,
                           original_reference=original_reference, practice_root=folder.parent,
-                          live_review=tracking is not None and same_character(char, confirmed),
+                          live_review=tracking is not None and confirmed_glyph,
                           evidence_ready=publish_evidence if update is not None else None)
         yield {**item, "report":report}
 
