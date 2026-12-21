@@ -306,6 +306,9 @@ def capture_gap(crop, reference, character):
         return None
     h,w = original.shape
     rows,cols = written.shape
+    if w/h >= .78 and SettledGlyphDetector.has_separate_sides(original):
+        if SettledGlyphDetector.possible_half(written,w/h):
+            return "左右部件"
     _,_,parts,centers = cv2.connectedComponentsWithStats(original)
     total = np.count_nonzero(original)
     for _,top,width,_,area in parts[1:]:

@@ -477,7 +477,8 @@ class App:
             result = self.live_tracker.update(self.frame,stamp,self.roi,
                 expected_aspect=getattr(self,'numbered_aspect',None) if entry else None,
                 expected_base=getattr(self,'numbered_base',0) if entry else 0,
-                expected_marks=self.numbered_marks if entry else ())
+                expected_marks=self.numbered_marks if entry else (),
+                expected_sides=self.numbered_sides if entry else False)
             review_visible = ((self.busy and not self.review_is_for_previous_reference())
                               or time.monotonic() < self.overlay_hold_until
                               or (entry and getattr(self, 'live_capture_visible', False)))
@@ -1643,6 +1644,7 @@ class App:
         self.numbered_aspect = None
         self.numbered_base = 0
         self.numbered_marks = ()
+        self.numbered_sides = False
         if isinstance(reference,np.ndarray):
             from .comparison import ink_mask
             try:
@@ -1651,6 +1653,7 @@ class App:
                 self.numbered_base = SettledGlyphDetector.base_span(mask)
                 h,w = mask.shape
                 self.numbered_aspect = w/h
+                self.numbered_sides = w/h >= .78 and SettledGlyphDetector.has_separate_sides(mask)
             except ValueError:
                 pass
         self.reference_meta = {}

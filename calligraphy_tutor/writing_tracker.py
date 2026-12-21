@@ -207,7 +207,7 @@ class WritingTracker:
     def writing(self):
         return self.count > 0 or self.pending is not None
 
-    def update(self, frame, now, manual=None, *, expected_aspect=None, expected_base=0, expected_marks=()):
+    def update(self, frame, now, manual=None, *, expected_aspect=None, expected_base=0, expected_marks=(), expected_sides=False):
         height,width = frame.shape[:2]
         scale = min(1, 352/max(height,width))
         view = cv2.resize(frame,(max(1,round(width*scale)),max(1,round(height*scale))),interpolation=cv2.INTER_AREA)
@@ -223,7 +223,7 @@ class WritingTracker:
         if min(patch.shape[:2]) < 20:
             return update
         found = self.settled.update(patch,hand_color(patch),expected_aspect,expected_base,
-                                    now=now,expected_marks=expected_marks)
+                                    now=now,expected_marks=expected_marks,expected_sides=expected_sides)
         if not self.settled.had_hand and expected_aspect is None:
             return update
         tip = self.settled.tip
@@ -246,8 +246,10 @@ class WritingTracker:
             dark = (gray < 128).astype(np.uint8)
             mask |= dark & cv2.dilate(mask & dark,np.ones((3,3),np.uint8))
         if found is None:
+            status = ('还在等待另一侧笔画…' if self.settled.waiting_for_side
+                      else '正在跟踪笔尖旁露出的墨迹…')
             return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,
-                           completed=False,finish_event=None,status='正在跟踪笔尖旁露出的墨迹…')
+                           completed=False,finish_event=None,status=status)
         def inside(path):
             return tuple((px,py) for px,py in path if x0<=px<x1 and y0<=py<y1)
         tracks = tuple(points for path in update.stroke_tracks if (points := inside(path)))

@@ -3,7 +3,7 @@ import unittest
 import cv2
 import numpy as np
 
-from calligraphy_tutor.automatic_tutor import live_ocr_crop
+from calligraphy_tutor.automatic_tutor import capture_gap, live_ocr_crop
 from calligraphy_tutor.comparison import ink_mask
 from calligraphy_tutor.writing_tracker import WritingTracker, isolate_new_ink
 
@@ -245,6 +245,40 @@ class DetachedInkTests(unittest.TestCase):
         self.assertTrue(hits[0].ink_mask[116-y,120-x])
         self.assertTrue(hits[0].ink_mask[116-y,156-x])
         self.assertFalse(hits[0].ink_mask[116-y,147-x])
+
+    def test_split_glyph_waits_through_a_pause_in_either_writing_order(self):
+        first = self.blank.copy()
+        cv2.rectangle(first,(90,91),(111,123),(12,12,12),5)
+        cv2.line(first,(98,86),(98,130),(12,12,12),4)
+        second = self.blank.copy()
+        cv2.rectangle(second,(127,83),(146,137),(12,12,12),5)
+        cv2.line(second,(130,101),(143,101),(12,12,12),4)
+        cv2.line(second,(130,119),(143,119),(12,12,12),4)
+        full = np.minimum(first, second)
+        reference = full[60:159,66:171]
+        mask = ink_mask(reference)
+        aspect = mask.shape[1]/mask.shape[0]
+        for half in (first, second):
+            with self.subTest(start_left=half is first):
+                tracker = WritingTracker()
+                self.assertTrue(tracker.settled.has_separate_sides(mask))
+                waiting = False
+                hits = []
+                for i,frame in enumerate([self.blank]*8+[half]*30+[full]*20):
+                    update = tracker.update(frame,i/10,expected_aspect=aspect,expected_sides=True)
+                    waiting |= tracker.settled.waiting_for_side
+                    if update.completed:
+                        hits.append((i,update))
+                self.assertTrue(waiting)
+                self.assertEqual(len(hits),1)
+                i,update = hits[0]
+                self.assertGreaterEqual(i,38)
+                x,y,w,h = update.glyph
+                self.assertTrue(update.ink_mask[95-y,90-x])
+                self.assertTrue(update.ink_mask[95-y,146-x])
+                self.assertFalse(update.ink_mask[95-y,119-x])
+                self.assertEqual(capture_gap(half[60:159,66:171], reference, '頔'), '左右部件')
+                self.assertIsNone(capture_gap(full[y:y+h,x:x+w], reference, '頔'))
 
     def test_late_dot_beyond_original_crop_replaces_the_partial_glyph(self):
         tracker = WritingTracker()

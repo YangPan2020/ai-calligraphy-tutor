@@ -55,6 +55,8 @@ class SettledGlyphDetector:
         self.tip = None
         self.clear_tip_path = []
         self.preview = None
+        self.waiting_for_side = False
+        self.partial_capture = None
         self.submitted = {}
         self.had_hand = False
         self.cell_sizes = []
@@ -77,6 +79,7 @@ class SettledGlyphDetector:
         self.last_submitted_ink = 0
         self.pending.clear()
         self.submitted.clear()
+        self.partial_capture = None
         self.cell_sizes.clear()
 
     def next_target(self):
@@ -86,10 +89,15 @@ class SettledGlyphDetector:
         # frame of the next target cannot redefine the whole background.
         for (x,y,w,h), (_,mark) in self.submitted.items():
             self._remember_ink(np.s_[y:y+h,x:x+w], mark)
+        if self.partial_capture is not None:
+            (x,y,w,h), mark = self.partial_capture
+            self._remember_ink(np.s_[y:y+h,x:x+w], mark)
+            self.partial_capture = None
         self.submitted.clear()
         self.pending.clear()
         self.clear_tip_path.clear()
         self.tip = self.preview = None
+        self.waiting_for_side = False
         self.last_submitted_ink = self.frame_number
         self.had_hand = False
 
@@ -231,6 +239,37 @@ class SettledGlyphDetector:
         return changed
 
     @staticmethod
+    def has_separate_sides(mask, *, observed=False):
+        """Look for two substantial side-by-side groups in a tight ink mask."""
+        h,w = mask.shape
+        _,_,parts,centers = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+        total = np.count_nonzero(mask)
+        min_area, min_height, min_width, coverage, vertical_overlap = (
+            (.045,.17,.13,.52,.22) if observed else (.07,.34,.17,.78,.39))
+        left, right = [], []
+        for (x,y,width,height,area),(cx,_) in zip(parts[1:],centers[1:]):
+            if area < min_area*total or height < min_height*h or width < min_width*w:
+                continue
+            if cx <= .39*w and x+width <= .66*w:
+                left.append((y,y+height,area))
+            elif cx >= .61*w and x >= (.23 if observed else .28)*w:
+                right.append((y,y+height,area))
+        left_ink = sum(part[2] for part in left)
+        right_ink = sum(part[2] for part in right)
+        if not left or not right or min(left_ink,right_ink) < .15*total or left_ink+right_ink < coverage*total:
+            return False
+        overlap = (min(max(part[1] for part in left),max(part[1] for part in right))
+                   - max(min(part[0] for part in left),min(part[0] for part in right)))
+        return overlap >= vertical_overlap*h
+
+    @classmethod
+    def possible_half(cls, mask, expected_aspect):
+        x,y,w,h = cv2.boundingRect(mask.astype(np.uint8))
+        if not h or w >= .92*expected_aspect*h:
+            return False
+        return not cls.has_separate_sides(mask[y:y+h,x:x+w],observed=True)
+
+    @staticmethod
     def side_marks(mask):
         h,w = mask.shape
         _,_,parts,centers = cv2.connectedComponentsWithStats(mask)
@@ -279,7 +318,7 @@ class SettledGlyphDetector:
         widths = cv2.connectedComponentsWithStats(bottom)[2][1:,cv2.CC_STAT_WIDTH]
         return max(widths,default=0)/w
 
-    def update(self, view, skin, expected_aspect=None, expected_base=0, *, now=None, expected_marks=()):
+    def update(self, view, skin, expected_aspect=None, expected_base=0, *, now=None, expected_marks=(), expected_sides=False):
         # Three observations at a slower camera rate can cover the same
         # clear interval as four at 10 Hz. A stalled camera is never evidence.
         if now is not None:
@@ -290,6 +329,7 @@ class SettledGlyphDetector:
         else:
             self.sample_times.clear()
         self.preview = None
+        self.waiting_for_side = False
         self.frame_number += 1
         gray = cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)
         # Area downsampling turns fine, dark strokes grey. Use the exposed
@@ -371,8 +411,15 @@ class SettledGlyphDetector:
             for right_id,(xx,yy,ww,hh,_) in pieces:
                 gap = xx-x-w
                 overlap = min(y+h,yy+hh)-max(y,yy)
-                if (xx > x and -min(w,ww)*.35 <= gap <= max(h,hh)*.25 and overlap > max(h,hh)*.52
-                        and xx+ww-x <= max(h,hh)*1.28):
+                height = max(h,hh)
+                width = xx+ww-x
+                standard = gap <= height*.25 and overlap > height*.52 and width <= height*1.28
+                side_pair = (expected_sides and expected_aspect
+                             and min(h,hh) >= .49*height and overlap >= .45*height
+                             and .84*expected_aspect*height <= width <= 1.3*expected_aspect*height
+                             and gap <= .32*height
+                             and w < .80*width and ww < .80*width)
+                if xx > x and gap >= -min(w,ww)*.35 and (standard or side_pair):
                     top,bottom = max(y,yy),min(y+h,yy+hh)
                     mid = (top+bottom)//2
                     for cy in sorted(range(top,bottom),key=lambda row:abs(row-mid)):
@@ -441,7 +488,10 @@ class SettledGlyphDetector:
                 _,_,mw,mh = cv2.boundingRect(mark.astype(np.uint8))
                 normal_size = typical_size and .8*typical_size <= max(w,h) <= 1.35*typical_size
                 lo,hi = (.46,2.1) if normal_size else (.63,1.65)
-                if mh == 0 or not lo*expected_aspect <= mw/mh <= hi*expected_aspect:
+                # A narrow radical can still be shown while waiting. Only
+                # the separate-side check below may promote it to a capture.
+                minimum = min(.32, lo*expected_aspect) if expected_sides else lo*expected_aspect
+                if mh == 0 or not minimum <= mw/mh <= hi*expected_aspect:
                     continue
             # For a reference with a continuous broad base, two isolated
             # marks at opposite ends do not establish a finished lower stroke.
@@ -496,6 +546,12 @@ class SettledGlyphDetector:
             if stable_ink and len(self.sample_times) == 3 and self.sample_times[-1]-self.sample_times[0] >= .25:
                 required = 3
             if repeats >= required:
+                if expected_sides and expected_aspect and self.possible_half(mark,expected_aspect):
+                    if not self.waiting_for_side:
+                        self.partial_capture = key,mark.astype(np.uint8)
+                        self.preview = self.partial_capture
+                    self.waiting_for_side = True
+                    continue
                 seen = self.ink_seen[region][mark]
                 percentile = len(seen)*9//10
                 recent = int(seen.max() if previous else np.partition(seen, percentile)[percentile])
@@ -505,6 +561,12 @@ class SettledGlyphDetector:
         if newest is None:
             return None
         self.last_submitted_ink,key,mark = newest
+        if self.partial_capture is not None:
+            # A submitted glyph replaces any held fragment within its crop.
+            px,py,pw,ph = self.partial_capture[0]
+            nx,ny,nw,nh = key
+            if nx <= px+2 and ny <= py+2 and nx+nw >= px+pw-2 and ny+nh >= py+ph-2:
+                self.partial_capture = None
         x,y,w,h = key
         region = np.s_[y:y+h,x:x+w]
         previous = self._overlapping_capture(key)
