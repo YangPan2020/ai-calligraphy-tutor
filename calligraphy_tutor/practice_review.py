@@ -142,7 +142,7 @@ def record_card(i,row,value):
     html = [f'<article id="r{i}" data-work="{escape(work,quote=True)}" data-char="{char}" data-score="{value}">',
             f'<small>{escape(timestamp(row))} · {work}</small><h3>{char}　{grade} <small>{label}</small></h3>',
             f'<small>{escape(r.get("reference_source") or "")}</small><div class="images">']
-    for options in [(('final.jpg','习作'),),(('reference-original.jpg','原帖'),('reference.jpg','原帖')),
+    for options in [(('practice.png','习作'),('final.jpg','习作')),(('reference-original.jpg','原帖'),('reference.jpg','原帖')),
                     (('comparison.jpg','同字叠图'),('overlay.jpg','轮廓对比'),('target-preview.jpg','目标预览 · 待核'),('nearby-overlay.jpg','候选预览'))]:
         for filename,caption in options:
             path = folder/filename

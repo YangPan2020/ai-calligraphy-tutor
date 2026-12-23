@@ -4,6 +4,8 @@ import sys
 import tkinter as tk
 from tkinter import font, ttk
 
+import cv2
+import numpy as np
 from PIL import Image, ImageOps, ImageTk
 
 DESK = "#eee7da"
@@ -128,6 +130,36 @@ def add_masthead(parent):
     return canvas
 
 
+def resize_practice(image, size):
+    """Enlarge a practice photo without overshoot or sharpening paper grain."""
+    if size == image.size:
+        return image
+    if size[0] <= image.width and size[1] <= image.height:
+        return image.resize(size, Image.Resampling.LANCZOS)
+    rgb = np.asarray(image.convert("RGB"))
+    enlarged = cv2.resize(rgb, size, interpolation=cv2.INTER_CUBIC)
+    gray = cv2.cvtColor(enlarged, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    scale = size[0] / image.width
+    sigma = min(1.65, .55 * scale)
+    detail = gray - cv2.GaussianBlur(gray, (0, 0), sigma)
+    # Lift the contrast of transitions, with a dead zone for noise.
+    # At high magnification the camera pixel grid itself becomes visible.
+    # Taper the boost so that a small native crop doesn't acquire serrations.
+    gain = min(.25, .55 / scale)
+    amount = np.sign(detail) * np.clip((np.abs(detail) - 4) * gain, 0, 8)
+    adjusted = enlarged.astype(np.int16) + np.rint(amount).astype(np.int16)[..., None]
+    # Restrict each channel to the four actual source samples around the
+    # interpolation point. This prevents a dark rim or a pale halo.
+    x = np.floor((np.arange(size[0]) + .5) * image.width / size[0] - .5).astype(int)
+    y = np.floor((np.arange(size[1]) + .5) * image.height / size[1] - .5).astype(int)
+    padded = cv2.copyMakeBorder(rgb, 1, 1, 1, 1, cv2.BORDER_REPLICATE)
+    kernel = np.ones((2, 2), np.uint8)
+    idx = (y[:, None] + 2, x + 2)
+    low = cv2.erode(padded, kernel)[idx]
+    high = cv2.dilate(padded, kernel)[idx]
+    return Image.fromarray(np.clip(adjusted, low, high).astype(np.uint8))
+
+
 class ImageView(ttk.Label):
     """Scale the displayed image to its pane while keeping the original pixels available."""
 
@@ -136,6 +168,7 @@ class ImageView(ttk.Label):
                          wraplength=205, style="Mount.TLabel")
         self._source = None
         self._limit = 0
+        self.detail = False
         self._size = None
         self.image = None
         self.bind("<Configure>", self._draw)
@@ -153,6 +186,11 @@ class ImageView(ttk.Label):
         self._size = None
         self._draw()
 
+    def set_detail(self, enabled):
+        self.detail = enabled
+        self._size = None
+        self._draw()
+
     def _draw(self, _event=None):
         if self._source is None:
             return
@@ -164,8 +202,10 @@ class ImageView(ttk.Label):
                     self._limit / max(self._source.size))
         size = (max(1, round(source_width * scale)), max(1, round(source_height * scale)))
         if size != self._size:
-            self.image = ImageTk.PhotoImage(self._source.resize(size, Image.Resampling.LANCZOS),
-                                            master=self)
+            # Lanczos can add bright/dark halos along enlarged brush edges.
+            method = Image.Resampling.BILINEAR if scale > 1 else Image.Resampling.LANCZOS
+            shown = resize_practice(self._source, size) if self.detail else self._source.resize(size, method)
+            self.image = ImageTk.PhotoImage(shown, master=self)
             self._size = size
             super().configure(image=self.image, text="")
 

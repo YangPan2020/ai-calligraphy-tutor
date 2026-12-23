@@ -2,6 +2,8 @@
 import cv2
 import numpy as np
 
+from .capture_lighting import paper_contrast
+
 
 def held_tip(gray, channels, skin, change):
     """Trace a warm wooden shaft beside the grip to its dark distal end."""
@@ -339,7 +341,17 @@ class SettledGlyphDetector:
         blue, green, red = cv2.split(view.astype(np.int16))
         skin = ((skin != 0) & (red-green > 25) & (red-blue > 35) & (gray > 58)).astype(np.uint8)
         skin = cv2.morphologyEx(skin,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
-        paper = (gray > 148) & (skin == 0)
+        contrast = paper_contrast(view)
+        # Keep the geometry of dark strokes intact: thickening their edges
+        # merges neighbours and changes the tests for a complete character.
+        # Add only separate marks that stand out against the local paper.
+        candidate = ((contrast >= .29) & (skin == 0)).astype(np.uint8)
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(candidate)
+        keep = (stats[:, cv2.CC_STAT_AREA] >= 4) & (stats[:, cv2.CC_STAT_AREA] < gray.size*.04)
+        keep[0] = False
+        keep[labels[cv2.dilate(ink, np.ones((5, 5), np.uint8)) != 0]] = False
+        ink |= keep[labels].astype(np.uint8)
+        paper = (gray > 148) & (skin == 0) & (ink == 0)
         if self.previous is None or self.previous.shape != gray.shape:
             self.previous = gray
             self._start_sheet(gray, ink, skin, paper)

@@ -3,9 +3,10 @@ import cv2
 import numpy as np
 
 from .comparison import ink_mask
+from .capture_lighting import ink_density
 
 
-def glyph_coverage(image, anchor, size, *, character=None, reference=False):
+def glyph_coverage(image, anchor, size, *, character=None, reference=False, camera=False):
     """Use the measured glyph for alignment and the photo for ink detail."""
     mask, (x, y, width, height) = ink_mask(anchor, include_bbox=True, character=character, reference=reference)
     scale = (size-24)/max(width,height)
@@ -16,6 +17,7 @@ def glyph_coverage(image, anchor, size, *, character=None, reference=False):
     inset = cv2.erode(support,np.ones((5,5),np.uint8)) > 200
 
     if image.shape[:2] != anchor.shape[:2]:
+        camera = False
         h,w = image.shape[:2]
         # The edition importers add a border to the scoring image.
         if anchor.shape[:2] == (h+24,w+24):
@@ -27,6 +29,17 @@ def glyph_coverage(image, anchor, size, *, character=None, reference=False):
             image = anchor
 
     transform = np.array([[scale,0,offset_x-x*scale],[0,scale,offset_y-y*scale]])
+    if camera and image.shape[:2] == anchor.shape[:2]:
+        # Use the mask only for registration and to suppress unrelated marks.
+        # Interpolate actual camera density, including pale bristles outside
+        # the scoring contour. Never close or fill holes in the photograph.
+        density = ink_density(image)
+        alpha = cv2.warpAffine(density, transform, (size, size), flags=cv2.INTER_LINEAR)
+        radius = max(3, min(14, round(2.5 * scale)))
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*radius+1, 2*radius+1))
+        band = cv2.dilate(support, kernel).astype(np.float32) / 255
+        band = cv2.GaussianBlur(band, (0, 0), max(1., radius/3))
+        return (band * np.clip((alpha - .02) / .98, 0, 1))[..., None]
     gray = cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
     # Use an inverted intensity range for light characters on dark rubbings.
     tone = cv2.warpAffine(gray,transform,(size,size),flags=cv2.INTER_LINEAR,
@@ -58,7 +71,8 @@ def study_overlay(practice, reference, *, original_practice=None, original_refer
     ref_alpha = glyph_coverage(
         reference if original_reference is None else original_reference,reference,size,character=character,reference=True)
     practice_alpha = .76 * glyph_coverage(
-        practice if original_practice is None else original_practice,practice,size,character=character)
+        practice if original_practice is None else original_practice, practice, size,
+        character=character, camera=original_practice is not None)
     base = 255 - 224*ref_alpha
     blue = np.array([225,145,68],np.float32)
     blend = base*(1-practice_alpha)+blue*practice_alpha

@@ -104,7 +104,7 @@ def main():
                 continue
             x,y,w,h = result.glyph
             event = dict(seconds=round(index/fps,2),box=list(result.glyph),cue=result.finish_event)
-            crop = frame[y:y+h,x:x+w]
+            crop = result.capture if result.capture is not None else frame[y:y+h,x:x+w]
             isolated = isolate_new_ink(crop,result.ink_mask)
             if entry:
                 event.update(target=entry['character'],number=entry['number'])

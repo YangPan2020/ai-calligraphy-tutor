@@ -1,0 +1,132 @@
+"""Contrast measurements for camera images of ink on paper."""
+import cv2
+import numpy as np
+
+
+def paper_balance(patch, manual):
+    """Estimate a fixed tracking LUT when starting a new writing area."""
+    sample = patch[::4, ::4].reshape(-1, 3)
+    if not sample.size:
+        return None
+    paper = np.percentile(sample, 75, axis=0)
+    if paper.min() >= 165 and np.ptp(paper) < 45:
+        return None
+    if not manual and (paper.max() < 110 or paper.min() < 45):
+        return None
+    # For dark stock, an explicitly selected area disambiguates it from a desk.
+    reverse = manual and paper.max() < 115
+    if reverse:
+        paper = 255 - paper
+    values = np.arange(256, dtype=np.float32)[:, None]
+    if reverse:
+        values = 255 - values
+    table = values * (235 / np.maximum(paper, 65))
+    return np.clip(table, 0, 255).astype(np.uint8).reshape(256, 1, 3)
+
+
+def light_on_dark(image):
+    """Use the paper margin of a single crop to determine ink polarity."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    margin = np.concatenate((gray[0], gray[-1], gray[:, 0], gray[:, -1]))
+    paper = np.median(margin)
+    return paper < 125 and np.percentile(gray, 98) - paper > max(42, paper - np.percentile(gray, 2))
+
+
+def paper_contrast(image):
+    """Estimate the paper per channel, without smoothing the measured strokes."""
+    size = max(17, min(41, (min(image.shape[:2]) // 4) | 1))
+    background = cv2.morphologyEx(image, cv2.MORPH_CLOSE, np.ones((size, size), np.uint8))
+    paper = cv2.blur(background, (7, 7)).astype(np.float32)
+    # Downweight noisy channels with very little signal on tinted paper.
+    contrast = np.max((paper - image) / np.maximum(paper, 90), axis=2)
+    return np.clip(contrast, 0, 1)
+
+
+def ink_density(crop):
+    """Continuous optical contrast, including light washes and dry brush gaps."""
+    source = 255 - crop if light_on_dark(crop) else crop
+    contrast = paper_contrast(source)
+    # A broad ink pool can be wider than the local window. A conservative
+    # floor from the paper margin keeps the centre of such strokes intact.
+    gray = cv2.cvtColor(source, cv2.COLOR_BGR2GRAY)
+    border = np.concatenate((gray[0], gray[-1], gray[:, 0], gray[:, -1]))
+    low, middle = np.percentile(border, (10, 50))
+    floor = max(1., float(low - (middle - low) * .5))
+    return np.maximum(contrast, 1 - gray.astype(np.float32) / floor)
+
+
+def recognition_tones(crop, support, *, density=None):
+    """Prepare an independent OCR copy. Never use it to display the artwork."""
+    if density is None:
+        density = ink_density(crop)
+    visible = density[support & (density > .12)]
+    # Lift only weak-contrast writing. Preserve tone differences in dense ink.
+    peak = float(np.percentile(visible, 90)) if visible.size else 1.
+    gain = np.clip(.79 / max(.1, peak), 1., 2.5)
+    tones = np.rint(255 * (1 - np.clip((density - .035) * gain, 0, 1))).astype(np.uint8)
+    if gain == 1 and not light_on_dark(crop):
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+        dense = (gray < 145) & (density > .43)
+        tones[dense] = np.minimum(tones[dense], gray[dense])
+    return cv2.cvtColor(np.where(support, tones, np.uint8(255)), cv2.COLOR_GRAY2BGR)
+
+
+def glare_in_ink(image, support):
+    """A hint only. Bright gaps can also be genuine dry brush texture."""
+    if image is None or support is None or image.shape[:2] != support.shape or light_on_dark(image):
+        return False
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    ink = ((support != 0) & (gray < 125)).astype(np.uint8)
+    size = max(5, min(11, (min(gray.shape) // 11) | 1))
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+    enclosed = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, kernel) != 0
+    count = np.count_nonzero((gray >= 218) & enclosed)
+    return count >= max(15, .03 * np.count_nonzero(ink))
+
+
+def _edge_strength(gray, local):
+    # Stroke gradients within the measured character, excluding desk edges.
+    dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0)
+    dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1)
+    return float(np.percentile(cv2.magnitude(dx, dy)[local], 90))
+
+
+def choose_clear_capture(current, earlier, support):
+    """Select one intact frame. Never synthesize ink or average brush texture."""
+    if len(earlier) != 2 or support is None or support.shape != current.shape[:2]:
+        return current
+    if any(frame.shape != current.shape for frame in earlier):
+        return current
+    gray = cv2.cvtColor(current, cv2.COLOR_BGR2GRAY)
+    local = cv2.dilate((support > 0).astype(np.uint8), np.ones((3, 3), np.uint8)) != 0
+    if not local.any():
+        return current
+    old, recent = (cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) for frame in earlier)
+    if np.mean(cv2.absdiff(old, recent) > 28) > .01:
+        return current
+    delta = cv2.absdiff(recent, gray)
+    # Mild defocus affects transitions without moving the stroke. Prefer
+    # an earlier, sharper exposure only when the footprint is unchanged.
+    if (delta.max() < 75 and delta.mean() < 6 and
+            np.count_nonzero((gray < 135) != (recent < 135)) <= max(2, .005*local.sum())):
+        strength = _edge_strength(gray, local)
+        if strength > 50 and _edge_strength(recent, local) > strength * 1.10:
+            return earlier[-1]
+        return current
+    # A departing tip or a new detached mark must not change the frame.
+    size = max(7, min(21, (min(gray.shape) // 8) | 1))
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+    ink = ((gray < 145) & local).astype(np.uint8)
+    enclosed = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, kernel) != 0
+    bright = (gray >= 225) & enclosed
+    if not bright.any() or light_on_dark(current):
+        return current
+    changed = delta > 28
+    if changed.mean() > .025 or np.count_nonzero((recent.astype(np.int16) - gray) > 45) > 2:
+        return current
+    recovered = bright & (recent < 140) & (old < 140)
+    if recovered.sum() < max(6, changed.sum() * .40):
+        return current
+    if np.count_nonzero(changed & ~local) > 3:
+        return current
+    return earlier[-1]

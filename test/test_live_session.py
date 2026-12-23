@@ -239,6 +239,26 @@ class LiveSessionTests(unittest.TestCase):
                 ui.finalview._source.tobytes(),ui.overlayview._source.tobytes(),
                 ui.output.get('1.0','end'),ui.auto_list.get(0,'end'))
 
+    def test_preview_and_review_keep_original_colour_and_fine_ink(self):
+        from calligraphy_tutor.engine import read_image
+
+        ui = self.ui
+        original = self.frame.copy()
+        original[14,20:65] = (198,206,228)
+        original[18,20:65] = (124,133,141)
+        original[19,20:65] = (232,235,241)
+        ui.auto_cancel = Event()
+        ui.submit_auto(self.frame, tracking={'finish_event':'settled_glyph'}, capture_source=original)
+        rgb = cv2.cvtColor(original, cv2.COLOR_BGR2RGB)
+        np.testing.assert_array_equal(ui.finalview._source, rgb)
+        with patch('calligraphy_tutor.app.read_live_character', return_value=None):
+            self.jobs.pop()()
+        ui.update_auto()
+        np.testing.assert_array_equal(ui.finalview._source, rgb)
+        _, path, _, _ = ui.practice_review_assets(ui.auto_items[0]['folder'])
+        self.assertEqual(path.name, 'practice.png')
+        np.testing.assert_array_equal(read_image(path), original)
+
     def test_compact_numbered_glyphs_queue_ocr_without_manual_recapture(self):
         ui = self.ui
         reference = np.full_like(self.frame, 245)

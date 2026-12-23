@@ -37,7 +37,10 @@ def read_image(path):
     return img
 
 def save_image(path, img):
-    ok, buf = cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    if Path(path).suffix.lower() == '.png':
+        ok, buf = cv2.imencode('.png', img)
+    else:
+        ok, buf = cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 95])
     if not ok: raise ValueError('图像编码失败')
     buf.tofile(str(path))
 

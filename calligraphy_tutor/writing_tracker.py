@@ -1,5 +1,6 @@
 """Lightweight temporal paper and persistent-ink tracking in camera coordinates."""
 from dataclasses import dataclass, replace
+from .capture_lighting import choose_clear_capture, ink_density, paper_balance, recognition_tones
 from .settled_glyph import SettledGlyphDetector
 
 import cv2
@@ -21,6 +22,7 @@ class WritingUpdate:
     completed: bool = False
     status: str = '寻找光照均匀的纸面…'
     ink_mask: np.ndarray | None = None
+    capture: np.ndarray | None = None
 
 
 def find_paper(image):
@@ -44,7 +46,9 @@ def hand_color(image):
     """Reject warm foreground colors conservatively, including their antialiased edges."""
     blue,green,red = cv2.split(image.astype(np.int16))
     # A pink cast on white paper can raise red slightly without looking like a hand.
-    warm = ((red-blue >= 23) & (red-green >= 20) & (red >= 78)).astype('uint8')
+    # Saturated red/brown pigments can meet all three warm skin thresholds.
+    pigment = (red * 5 > green * 9) & (red * 2 > blue * 5)
+    warm = ((red-blue >= 23) & (red-green >= 20) & (red >= 78) & ~pigment).astype('uint8')
     # Ink edges may have a warm outline from the camera. A hand has a broader colored surface.
     interior = cv2.morphologyEx(warm,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
     return cv2.dilate(interior,np.ones((5,5),np.uint8))
@@ -53,20 +57,9 @@ def hand_color(image):
 def isolate_new_ink(crop, support):
     if support is None or crop.shape[:2] != support.shape:
         return crop.copy()
-    gray = cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY)
-    ink_area = support > 0
-    accept = ink_area & (hand_color(crop)==0)
-    # The tracker locates new ink with a dark core. Keep lighter pixels within
-    # its footprint, fading them to white near the measured paper tone.
-    paper = gray[~ink_area]
-    if paper.size:
-        paper_level = max(190,float(np.percentile(paper,90))-4)
-        light = np.clip((gray.astype(np.float32)-176)/(paper_level-176),0,1)
-        tones = np.where(gray <= 176,gray,np.rint(176+79*light)).astype(np.uint8)
-    else:
-        tones = gray
-    isolated = np.where(accept,tones,np.uint8(255))
-    return cv2.cvtColor(isolated,cv2.COLOR_GRAY2BGR)
+    density = ink_density(crop)
+    accept = (support != 0) & ((hand_color(crop) == 0) | (density >= .33))
+    return recognition_tones(crop, accept, density=density)
 
 
 def estimate_paper_motion(previous, current, background_ink, foreground):
@@ -186,6 +179,9 @@ class WritingTracker:
         else:
             self.settled = SettledGlyphDetector()
             self.manual = None
+            self.balance = None
+            self.calibrated = False
+        self.recent_frames = []
         self.paper = None
         self.last_scan = None
         self.baseline = self.previous = self.pending = self.ink = self.surface = None
@@ -208,35 +204,68 @@ class WritingTracker:
         return self.count > 0 or self.pending is not None
 
     def update(self, frame, now, manual=None, *, expected_aspect=None, expected_base=0, expected_marks=(), expected_sides=False):
+        if manual != self.manual:
+            self.reset()
+            self.manual = manual
+        if manual:
+            # Wide-angle cameras often see much more desk than paper. Give
+            # the selected paper the entire tracking grid before reducing it.
+            x, y, w, h = manual
+            if x < 0 or y < 0 or min(w,h) < 20 or y+h > frame.shape[0] or x+w > frame.shape[1]:
+                return WritingUpdate(status='请重新框选纸面。')
+            frame = frame[y:y+h, x:x+w]
+        result = self._update_area(frame, now, expected_aspect, expected_base, expected_marks, expected_sides)
+        if not manual:
+            return result
+
+        def shift(box):
+            return (box[0]+x, box[1]+y, *box[2:]) if box is not None else None
+
+        def shift_path(points):
+            return tuple((px+x, py+y) for px, py in points)
+
+        return replace(result, paper=manual, motion=shift(result.motion), stroke=shift(result.stroke),
+                       tip=shift(result.tip), brush_tip=shift(result.brush_tip), glyph=shift(result.glyph),
+                       trajectory=shift_path(result.trajectory),
+                       stroke_tracks=tuple(shift_path(path) for path in result.stroke_tracks))
+
+    def _update_area(self, frame, now, expected_aspect, expected_base, expected_marks, expected_sides):
         height,width = frame.shape[:2]
         scale = min(1, 352/max(height,width))
-        view = cv2.resize(frame,(max(1,round(width*scale)),max(1,round(height*scale))),interpolation=cv2.INTER_AREA)
-        update = self._track_ink(frame, now, manual, view)
+        # An integer first pass keeps HD downsampling fast. All boxes are
+        # mapped directly to the original dimensions, never to this buffer.
+        sample = frame
+        if width >= 1280 and not (height % 2 or width % 2):
+            sample = cv2.resize(frame, (width//2, height//2), interpolation=cv2.INTER_AREA)
+        view = cv2.resize(sample,(max(1,round(width*scale)),max(1,round(height*scale))),interpolation=cv2.INTER_AREA)
         sx,sy = view.shape[1]/width,view.shape[0]/height
-        if manual:
-            x,y,w,h = manual
-            ox,oy = max(0,round(x*sx)),max(0,round(y*sy))
-            patch = view[oy:round((y+h)*sy),ox:round((x+w)*sx)]
-        else:
-            ox = oy = 0
-            patch = view
-        if min(patch.shape[:2]) < 20:
+        if not self.calibrated:
+            self.balance = paper_balance(view, self.manual is not None)
+            self.calibrated = True
+        if self.balance is not None:
+            view = cv2.LUT(view, self.balance)
+        bounds = (0, 0, width, height) if self.manual else None
+        update = self._track_ink(frame, now, bounds, view)
+        if min(view.shape[:2]) < 20:
             return update
-        found = self.settled.update(patch,hand_color(patch),expected_aspect,expected_base,
+        found = self.settled.update(view,hand_color(view),expected_aspect,expected_base,
                                     now=now,expected_marks=expected_marks,expected_sides=expected_sides)
+        # Retain two native frames only while a stable candidate is pending.
+        earlier = self.recent_frames
+        self.recent_frames = (earlier[-1:] + [(now, frame)]) if self.settled.pending else []
         if not self.settled.had_hand and expected_aspect is None:
             return update
         tip = self.settled.tip
         if tip is not None:
-            update = replace(update,brush_tip=(round((ox+tip[0])/sx),round((oy+tip[1])/sy),2,2))
+            update = replace(update,brush_tip=(round(tip[0]/sx),round(tip[1]/sy),2,2))
         preview = self.settled.preview if found is None else None
         if found is None and preview is None:
             if update.completed:
                 return replace(update,completed=False,finish_event=None,status='正在核对纸面留下的单字…')
             return update
         (x,y,w,h),mark = found or preview
-        x0,y0 = round((ox+x)/sx),round((oy+y)/sy)
-        x1,y1 = round((ox+x+w)/sx),round((oy+y+h)/sy)
+        x0,y0 = round(x/sx),round(y/sy)
+        x1,y1 = round((x+w)/sx),round((y+h)/sy)
         mask = cv2.dilate(mark,np.ones((3,3),np.uint8))
         mask = cv2.resize(mask,(x1-x0,y1-y0),interpolation=cv2.INTER_NEAREST)
         if found is not None and scale < 1:
@@ -253,19 +282,27 @@ class WritingTracker:
         def inside(path):
             return tuple((px,py) for px,py in path if x0<=px<x1 and y0<=py<y1)
         tracks = tuple(points for path in update.stroke_tracks if (points := inside(path)))
-        path = inside(tuple((round((ox+px)/sx),round((oy+py)/sy))
+        path = inside(tuple((round(px/sx),round(py/sy))
                             for px,py in self.settled.clear_tip_path))
         self.settled.clear_tip_path.clear()
+        recent = [f[y0:y1, x0:x1] for t, f in earlier if 0 < now-t <= .45 and f.shape == frame.shape]
+        current = frame[y0:y1, x0:x1]
+        capture = choose_clear_capture(current, recent, mask)
+        if capture is not current:
+            # A temporary highlight can leave a hole in the tracking mask.
+            # Only bring back actual pixels inside the existing strokes.
+            dark = cv2.cvtColor(capture, cv2.COLOR_BGR2GRAY) < 140
+            bright = cv2.cvtColor(current, cv2.COLOR_BGR2GRAY) >= 225
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+            mask |= cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel) & dark & bright
         return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,completed=True,
+                       capture=capture.copy(),
                        finish_event='settled_glyph',status='纸面已露出，已截取单字。',
                        trajectory=path or inside(update.trajectory),stroke_tracks=tracks)
 
     def _track_ink(self,frame,now,manual,view):
         height,width = frame.shape[:2]
         sx,sy = view.shape[1]/width,view.shape[0]/height
-        if manual != self.manual:
-            self.reset()
-            self.manual = manual
         if manual is not None and self.paper is None:
             x,y,w,h = manual
             left,top = round(x*sx),round(y*sy)
@@ -471,9 +508,12 @@ class WritingTracker:
         if glyph_bounds is not None:
             footprint = np.zeros(view.shape[:2],np.uint8)
             footprint[y:y+h,x:x+w] = cv2.dilate(visible,np.ones((5,5),np.uint8))
-            full = cv2.resize(footprint,(width,height),interpolation=cv2.INTER_NEAREST)
+            # Project only the glyph region onto the native frame. A full 4K
+            # mask is unnecessary for tracking or for the saved photograph.
             gx,gy,gw,gh = glyph_bounds
-            support = full[gy:gy+gh,gx:gx+gw].copy()
+            cols = np.arange(gx, gx+gw) * view.shape[1] // width
+            rows = np.arange(gy, gy+gh) * view.shape[0] // height
+            support = footprint[np.ix_(rows, cols)]
         result = WritingUpdate(paper=paper,motion=self._frame_box(motion,sx,sy),
                                stroke=self._frame_box(self.stroke,sx,sy),tip=tip,
                                finish_event=finish_event if completed else None,

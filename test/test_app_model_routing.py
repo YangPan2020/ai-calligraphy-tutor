@@ -1,9 +1,15 @@
 import unittest
+from pathlib import Path
 from queue import Queue
+from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import Mock, patch
 
+import numpy as np
+
 from calligraphy_tutor.app import App
+from calligraphy_tutor.capture import CAMERA_BACKENDS
+from calligraphy_tutor.history import read_json_object, write_json_atomic
 from calligraphy_tutor.vision_adapter import DEFAULT_MODEL
 
 
@@ -47,6 +53,7 @@ class AutomaticModelRoutingTests(unittest.TestCase):
         app.backend = Mock()
         app.backend.get.return_value = '自动'
         app.preview = Mock()
+        app.camera_panel = Mock()
         with patch('calligraphy_tutor.app.Camera') as camera:
             app.open_cam()
         camera.assert_called_once()
@@ -57,6 +64,48 @@ class AutomaticModelRoutingTests(unittest.TestCase):
         app.live_tracker.reset.assert_called_once()
         self.assertFalse(app.auto_cancel.is_set())
         self.assertTrue(app.busy)
+
+    def test_initial_camera_preview_does_not_feed_writing_or_recording(self):
+        app = self.app
+        app.cap.latest.return_value = (None, None, None)
+        app.cap.startup_preview = np.zeros((480, 640, 3), np.uint8)
+        app.frame = app.frame_time = None
+        app.rotate_preview = True
+        app.speech_results = app.results = app.recording_results = Queue()
+        for name in ('update_reference_timer', 'update_auto', 'start_pending_page',
+                     'camera_panel', 'root', 'preview', 'show', 'update_writing'):
+            setattr(app, name, Mock())
+        app.preview.winfo_width.return_value = 576
+        app.preview.winfo_height.return_value = 376
+        app.tick()
+        app.show.assert_called_once()
+        self.assertEqual(app.show.call_args.args[1].shape[:2], (360, 480))
+        app.update_writing.assert_not_called()
+        self.assertIsNone(app.frame)
+        self.assertIsNone(app.frame_time)
+        app.root.after.assert_called_once_with(40, app.tick)
+
+    def test_saving_defaults_preserves_resolution_and_isolates_devices_and_backends(self):
+        app = self.app
+        app.frame = np.zeros((480, 640, 3), np.uint8)
+        app.cap.index = 0
+        app.cap.active_backend = CAMERA_BACKENDS['DSHOW']
+        app.cap.overrides = {'brightness': 24, 'contrast': 52}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'camera-settings.json'
+            write_json_atomic(path, {
+                'resolution': 'saved choice',
+                'controls': {'0': {'MSMF': {'gain': 10, 'contrast': 45}},
+                             '1': {'DSHOW': {'brightness': 30}}},
+            })
+            with patch('calligraphy_tutor.app.DATA', path.parent / 'sessions'):
+                app.save_camera_defaults()
+                self.assertEqual(app.camera_defaults(0), {
+                    CAMERA_BACKENDS['DSHOW']: {'brightness': 24, 'contrast': 52},
+                    CAMERA_BACKENDS['MSMF']: {'contrast': 45},
+                })
+                self.assertEqual(app.camera_defaults(1), {CAMERA_BACKENDS['DSHOW']: {'brightness': 30}})
+            self.assertEqual(read_json_object(path)['resolution'], 'saved choice')
 
     def test_qwen4_selection_still_allows_live_tracking(self):
         self.app.arm_live = Mock()

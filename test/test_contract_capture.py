@@ -39,7 +39,7 @@ class CaptureTests(unittest.TestCase):
     def test_falls_back_after_failed_first_frame(self):
         first_released = threading.Event()
         second_read = threading.Event()
-        frame = object()
+        frame = np.zeros((2160, 3840, 3), np.uint8)
         calls = []
 
         class Device:

@@ -11,6 +11,7 @@ import requests
 from .passage_match import align_passage, expected_passage_entries, load_passage_entries, nearby_reference_hints
 from .comparison import compare, ink_mask, normalized
 from .settled_glyph import SettledGlyphDetector
+from .capture_lighting import glare_in_ink
 from .vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from .engine import evaluate, geometry, image_part, read_image, save_image
 from .study_scoring import study_overlay
@@ -595,6 +596,9 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                 report['capture_gap'] = gap
                 report['error'] = (f'截取的字与原帖在{gap}处不符，暂不评分。请先核对当前字位。'
                                    '若纸上已写完整，可移开手和笔，点「框取本字」重新取图。')
+            if glare_in_ink(capture_source, cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) < 205):
+                report['possible_glare'] = True
+                report['error'] += ' 笔画中有亮斑，可能是飞白或反光。若有反光，请改用侧面柔光，待墨面反光减弱后点「框取本字」。'
             (attempt/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')
             yield {**item,'report':report}
             continue

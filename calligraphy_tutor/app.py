@@ -1,7 +1,10 @@
 import hashlib, json, math, os, sqlite3, subprocess, time, threading, uuid, tkinter as tk
 from collections import deque
 from queue import Empty, Full, Queue
-from .capture import CAMERA_BACKENDS, Camera
+from .capture import AUTO, CAMERA_BACKENDS, NATIVE, RESOLUTIONS, Camera
+from .camera_controls import CONTROLS
+from .camera_settings import CameraSettings
+from .capture_lighting import ink_density, recognition_tones
 from .roi_picker import pick_roi
 from .numbered_reference import (DEFAULT_REFERENCE_INTERVAL, REFERENCE_INTERVALS, ReferenceTimer,
                                 browse_all_positions,
@@ -34,8 +37,14 @@ from .paths import PROJECT_ROOT
 
 DATA=PROJECT_ROOT/'data'/'sessions'
 class App:
+    camera_resolution = AUTO
+    settings_window = None
+    last_control_result = None
+    camera_startup_shown = False
+
     def __init__(self,root):
         cv2.setNumThreads(1)
+        self.camera_resolution = self.preferred_resolution(0)
         self.roi_window = None
         self.recapture_window = None
         self.preview_time = 0
@@ -182,12 +191,16 @@ class App:
         navigation.bind('<Configure>', fit_reference_toolbar)
 
         camera_panel = ttk.LabelFrame(left, text='摄像头取景', padding=11, style='Card.TLabelframe')
+        self.camera_panel = camera_panel
         camera_panel.grid(row=1,column=0,sticky='nsew')
         camera_controls=ttk.Frame(camera_panel)
         camera_controls.pack(fill='x')
         ttk.Checkbutton(camera_controls,text='旋转 180°',variable=self.rotation,command=self.change_rotation).pack(side='left')
         ttk.Button(camera_controls,text='关闭',width=5,command=self.close_camera).pack(side='right')
         ttk.Button(camera_controls,text='连接 / 重试',width=9,command=self.open_cam).pack(side='right',padx=(0,5))
+        self.camera_settings_button = ttk.Button(camera_controls, text='设置', width=5,
+                                                 command=self.show_camera_settings)
+        self.camera_settings_button.pack(side='right', padx=(0, 5))
         camera_image, self.preview = image_surface(camera_panel, '连接摄像头后显示取景')
         camera_image.pack(fill='both', expand=True, pady=(5, 0))
 
@@ -209,9 +222,14 @@ class App:
         self.recapture_button = ttk.Button(practice_bar, text='框取本字', width=9,
                                            command=self.recapture_glyph, state='disabled')
         self.recapture_button.pack(side='right')
+        self.practice_detail = tk.BooleanVar(value=False)
+        ttk.Checkbutton(practice_bar, text='清晰显示', variable=self.practice_detail,
+                        command=lambda: self.finalview.set_detail(self.practice_detail.get())
+                        ).pack(side='right', padx=(0, 5))
         ttk.Label(practice_bar, textvariable=self.practice_status, style='Muted.TLabel',
                   anchor='w', width=1).pack(side='left', fill='x', expand=True)
         practice_image, self.finalview = image_surface(practice_panel, '放好习作，停笔后自动截取')
+        self.finalview.set_detail(self.practice_detail.get())
         practice_image.pack(fill='both', expand=True)
 
         overlay_panel = ttk.LabelFrame(pictures, padding=11, style='Card.TLabelframe')
@@ -356,7 +374,7 @@ class App:
         if self.writer is not None or self.busy:
             return
         if self.auto_enabled:
-            if self.frame is None:
+            if self.cap is None:
                 self.open_cam()
             return
         if self.live_enabled:
@@ -366,7 +384,7 @@ class App:
         self.auto_enabled = True
         self.auto_cancel = threading.Event()
         self.advance_character.clear()
-        if self.cap is None or self.frame is None:
+        if self.cap is None:
             self.open_cam()
         self.status.set('已准备自动截取一轮。将书写区域留在画面内，停笔并移开手。')
 
@@ -443,7 +461,7 @@ class App:
         self.live_button.configure(text='停止实时临写')
         if restart_timer:
             self.reset_reference_timer()
-        self.status.set('实时临写已开启。先露出纸面再落笔，停笔移开手和笔后自动识字；未识别时可框取本字。')
+        self.status.set('实时临写已开启。先露出纸面再落笔，停笔移开手和笔后自动识字。深色纸请先框选书写区。')
 
     def reset_writing_area(self):
         if self.writer is not None or self.busy:
@@ -498,7 +516,7 @@ class App:
                     self.held_overlay = None
                     self.overlayview.configure(image='',text='等待当前字完成')
                     self.overlayview.image = None
-                self.show_study_image(self.finalview,isolate_new_ink(current,result.ink_mask),260)
+                self.show_study_image(self.finalview, current, 260)
             elif not visible and not review_visible and self.live_preview_count is not None and not result.completed:
                 self.finalview.configure(image='',text='移开手和笔，等待完整字形')
                 self.finalview.image = None
@@ -508,13 +526,14 @@ class App:
                     self.status.set('此字位仅供查看，实时临写仍开启。')
                     return
                 x,y,w,h = result.glyph
-                finished = self.frame[y:y+h,x:x+w].copy()
+                finished = result.capture if result.capture is not None else self.frame[y:y+h,x:x+w].copy()
                 if min(finished.shape[:2]) >= 24:
                     # Keep the latest completed crop while a review or display hold is active.
                     self.last_capture_box = (stamp, result.glyph)
                     self.live_pending.clear()
                     self.live_pending.append((isolate_new_ink(finished,result.ink_mask),finished,
                                          {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
+                                          'camera_size_wh':self.frame.shape[1::-1],
                                           'ink_events':result.count, 'finish_event':result.finish_event,
                                           'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}))
             # A stable new attempt (including added strokes on the same glyph)
@@ -528,7 +547,8 @@ class App:
 
     def substantial_preview(self, result):
         _, _, w, h = result.glyph
-        minimum = max(16, round(.055 * min(self.frame.shape[:2])))
+        area = self.roi[2:] if self.roi else self.frame.shape[:2]
+        minimum = max(16, round(.055 * min(area)))
         if min(w, h) < minimum:
             return False
         x,y,_,_ = result.glyph
@@ -622,7 +642,9 @@ class App:
         folder = DATA/(time.strftime('%Y%m%d-%H%M%S')+'-auto-'+uuid.uuid4().hex[:6])
         args = (frame.copy(),self.work.get(),folder,self.library,selected_model,self.auto_cancel)
         selection = None if whole_page else self.selected_numbered_entry()
-        self.show_study_image(self.finalview, frame, 260)
+        # The recognition mask is deliberately coarser than the brush edge.
+        study = capture_source if capture_source is not None else frame
+        self.show_study_image(self.finalview, study, 260)
         if selection is None:
             self.reference_caption.set('')
         for widget, placeholder in ((self.refview,'正在识字，等待同字原帖'),
@@ -699,10 +721,18 @@ class App:
 
     def archive_live_capture(self, attempt, selection, frame, preview, original, tracking):
         attempt.mkdir(parents=True, exist_ok=True)
+        if self.cap is not None:
+            codec = getattr(self.cap, 'format_name', None)
+            fps = getattr(self.cap, 'fps', None)
+            if isinstance(codec, str):
+                tracking['camera_format'] = codec
+            if isinstance(fps, (int, float)):
+                tracking['camera_fps'] = round(fps, 1)
         save_image(attempt / 'final.jpg', frame)
         if selection and self.numbered_original is not None:
             save_image(attempt / 'reference-original.jpg', self.numbered_original)
         if original is not None:
+            save_image(attempt / 'practice.png', original)
             save_image(attempt.parent.parent / 'capture-original.jpg', original)
         if preview is not None:
             save_image(attempt / 'target-preview.jpg', preview)
@@ -927,6 +957,8 @@ class App:
             if widget is self.refview and keep_reference:
                 continue
             path = item['folder']/name
+            if name == 'final.jpg' and (item['folder']/'practice.png').is_file():
+                path = item['folder']/'practice.png'
             original = item['folder']/'reference-original.jpg'
             study_overlay = item['folder']/'comparison.jpg'
             if name == 'overlay.jpg' and item.get('target_preview') is not None:
@@ -1102,12 +1134,67 @@ class App:
             item = self.auto_items[selected[0]]
             self.view_practice(self.root,item['folder'],item['report'])
 
-    def open_cam(self):
+    def show_camera_settings(self):
+        if self.settings_window is None or not self.settings_window.winfo_exists():
+            self.settings_window = CameraSettings(self)
+        self.settings_window.lift()
+
+    @staticmethod
+    def preferred_resolution(index):
+        prefs = read_json_object(DATA.parent / 'camera-settings.json')
+        sizes = prefs.get('resolutions')
+        # Older versions stored a single preference for the default camera.
+        size = sizes.get(str(index)) if isinstance(sizes, dict) else None
+        if size is None and index == 0:
+            size = prefs.get('resolution')
+        return size if isinstance(size, str) and size in RESOLUTIONS else AUTO
+
+    def camera_defaults(self, index):
+        stored = read_json_object(DATA.parent / 'camera-settings.json').get('controls')
+        device = stored.get(str(index)) if isinstance(stored, dict) else None
+        defaults = {}
+        if isinstance(device, dict):
+            for name, backend in CAMERA_BACKENDS.items():
+                values = device.get(name)
+                if isinstance(values, dict):
+                    defaults[backend] = {
+                        key: value for key, value in values.items()
+                        if key in CONTROLS and type(value) in (float, int)
+                        and abs(value) <= 100000 and math.isfinite(value)
+                    }
+        return defaults
+
+    def save_camera_defaults(self):
+        camera = self.cap
+        if camera is None or self.frame is None or camera.active_backend not in CAMERA_BACKENDS.values():
+            raise ValueError('请等摄像头连接完成后再保存默认参数。')
+        index = str(camera.index)
+        name = next(name for name, code in CAMERA_BACKENDS.items() if code == camera.active_backend)
+        path = DATA.parent / 'camera-settings.json'
+        prefs = read_json_object(path)
+        all_controls = prefs.get('controls')
+        if not isinstance(all_controls, dict):
+            all_controls = {}
+        device = all_controls.get(index)
+        if not isinstance(device, dict):
+            device = {}
+        device[name] = camera.overrides.copy()
+        all_controls[index] = device
+        prefs['controls'] = all_controls
+        write_json_atomic(path, prefs)
+
+    def open_cam(self, *, resolution=None):
         if self.writer is not None:
             self.status.set('请先停止录像，再连接或重试摄像头。')
             return
         try:
             index=int(self.cam.get())
+            chosen = resolution or self.preferred_resolution(index)
+            if chosen not in RESOLUTIONS:
+                raise ValueError('请选择可用的分辨率')
+            controls = self.camera_defaults(index)
+            if self.cap and getattr(self.cap, 'index', None) == index and self.cap.active_backend is not None:
+                controls[self.cap.active_backend] = self.cap.overrides
             if self.cap and not self.cap.close(timeout=0.25):
                 raise ValueError('正在释放旧设备，请稍后重试')
             self.frame=None;self.frame_time=None
@@ -1115,9 +1202,31 @@ class App:
             mode = self.backend.get()
             backend = CAMERA_BACKENDS.get(mode, cv2.CAP_DSHOW)
             fallback = cv2.CAP_MSMF if mode == '自动' else None
-            self.cap = Camera(index, backend, fallback_backend=fallback)
-            self.preview.configure(image='', text='正在连接摄像头…')
-        except Exception as e:messagebox.showerror('摄像头',str(e))
+            self.last_control_result = None
+            self.camera_startup_shown = False
+            self.cap = Camera(index, backend, fallback_backend=fallback,
+                              resolution=chosen, initial_controls=controls)
+            self.camera_panel.configure(text='摄像头取景')
+            self.preview.configure(image='', text=('正在连接摄像头…' if chosen == NATIVE
+                                                   else '正在连接并检测分辨率…'))
+            self.camera_resolution = chosen
+            if resolution is not None:
+                try:
+                    path = DATA.parent / 'camera-settings.json'
+                    prefs = read_json_object(path)
+                    if not isinstance(prefs.get('resolutions'), dict):
+                        prefs['resolutions'] = {}
+                    prefs['resolutions'][str(index)] = chosen
+                    if index == 0:
+                        prefs['resolution'] = chosen
+                    write_json_atomic(path, prefs)
+                except OSError:
+                    self.status.set('本次分辨率已应用，未能保存偏好。')
+            return True
+        except Exception as e:
+            messagebox.showerror('摄像头',str(e))
+            return False
+
     def change_rotation(self):
         if self.writer is not None or self.busy:
             self.rotation.set(self.rotate_preview)
@@ -1141,6 +1250,7 @@ class App:
         self.frame_time = None
         self.reset_writing_area()
         self.stop_auto()
+        self.camera_panel.configure(text='摄像头取景')
         self.preview.configure(image='',text='摄像头已关闭')
 
     def recapture_glyph(self):
@@ -1171,9 +1281,9 @@ class App:
             if min(w,h) < 24:
                 self.status.set('选框太小，请框住完整单字并留一点白边。')
                 return
-            gray = cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY)
-            ink = gray < 110
-            if not .015 <= ink.mean() <= .7 or hand_color(crop).mean() > .12:
+            density = ink_density(crop)
+            ink = density >= .25
+            if not .015 <= ink.mean() <= .7 or np.mean((hand_color(crop) != 0) & (density > .12) & (density < .5)) > .12:
                 self.status.set('请移开手和笔，只框取一个清晰的字。')
                 return
             if ink[[0,-1],:].any() or ink[:,[0,-1]].any():
@@ -1186,8 +1296,9 @@ class App:
             self.live_result = None
             self.last_capture_box = (time.monotonic(), (x,y,w,h))
             self.auto_cancel = threading.Event()
-            self.submit_auto(crop, tracking={'source':'manual_crop', 'finish_event':'manual_glyph',
-                             'glyph_bbox_xywh':(x,y,w,h)}, capture_source=crop)
+            cleaned = recognition_tones(crop, np.ones(ink.shape, dtype=bool), density=density)
+            self.submit_auto(cleaned, tracking={'source':'manual_crop', 'finish_event':'manual_glyph',
+                             'glyph_bbox_xywh':(x,y,w,h), 'camera_size_wh':snapshot.shape[1::-1]}, capture_source=crop)
 
         self.choose_roi(snapshot, '框取本字 · 只选一个字，四周留白后确认', selected)
         self.recapture_window = self.roi_window
@@ -1488,7 +1599,7 @@ class App:
         overlay = find('comparison.jpg', 'overlay.jpg', 'target-preview.jpg')
         heading = ('目标字预览 · 不计分' if overlay and overlay.name == 'target-preview.jpg'
                    else '同字叠图')
-        return find('reference-original.jpg', 'reference.jpg'), find('final.jpg'), overlay, heading
+        return find('reference-original.jpg', 'reference.jpg'), find('practice.png', 'final.jpg'), overlay, heading
 
     def view_practice(self, parent, folder, report):
         window = tk.Toplevel(parent)
@@ -1874,6 +1985,14 @@ class App:
         self.leave_history_review()
         try:self.final=self.crop();save_image(self.folder/'final.jpg',self.final);self.show(self.finalview,resize(self.final,180));self.status.set('最终图已更新。')
         except Exception as e:messagebox.showerror('重拍',str(e))
+
+    def camera_preview(self, frame):
+        h, w = frame.shape[:2]
+        width = self.preview.winfo_width() - 16
+        height = self.preview.winfo_height() - 16
+        limit = round(max(h, w) * min(width / w, height / h))
+        return resize(frame, limit if limit > 0 else 640)
+
     def tick(self):
         self.update_reference_timer()
         try:
@@ -1898,12 +2017,32 @@ class App:
             stamp,frame,error=self.cap.latest()
             if frame is not None and stamp != self.frame_time:
                 first_frame = self.frame is None
+                if first_frame or frame.shape[:2] != self.frame.shape[:2]:
+                    if not first_frame:
+                        self.clear_camera_tracking()
+                    height, width = frame.shape[:2]
+                    target = RESOLUTIONS[self.camera_resolution]
+                    fallback = ' · 已回退' if target and target != (width,height) else ''
+                    self.camera_panel.configure(text=f'摄像头取景 · {width} × {height}{fallback}')
+                result = getattr(self.cap, 'control_result', None)
+                if result is not self.last_control_result:
+                    self.last_control_result = result
+                    if result and result[0] is None and not result[1]:
+                        self.status.set(f'部分摄像头默认参数未应用：{result[2]}')
+                    if result and result[0] and result[1]:
+                        # A change in camera appearance invalidates the blank sheet.
+                        self.live_tracker.reset()
+                        self.live_result = self.last_capture_box = None
+                        self.live_pending.clear()
+                        self.live_preview_count = None
+                        if result[0] == 'zoom':
+                            self.roi = self.paper_area = None
                 self.frame_time=stamp
                 self.frame = cv2.rotate(frame,cv2.ROTATE_180) if self.rotate_preview else frame
                 self.update_writing(stamp)
                 if first_frame or stamp-self.preview_time >= .1:
                     self.preview_time = stamp
-                    display = resize(self.frame,320).copy()
+                    display = self.camera_preview(self.frame).copy()
                     sx,sy = display.shape[1]/frame.shape[1],display.shape[0]/frame.shape[0]
                     boxes = [(self.roi or self.paper_area,(0,180,0))]
                     if self.live_result is not None:
@@ -1948,6 +2087,15 @@ class App:
                 )
                 if self.cap.close():
                     self.cap = None
+            elif not self.camera_startup_shown:
+                preview = getattr(self.cap, 'startup_preview', None)
+                if preview is not None:
+                    self.camera_startup_shown = True
+                    self.camera_panel.configure(text='摄像头取景 · 正在检测分辨率')
+                    display = self.camera_preview(preview)
+                    if self.rotate_preview:
+                        display = cv2.rotate(display, cv2.ROTATE_180)
+                    self.show(self.preview, display)
         self.start_pending_page()
         self.root.after(40,self.tick)
     def analyze(self):
