@@ -17,7 +17,7 @@ LINE = "#d9ccb6"
 JADE = "#42584c"
 CINNABAR = "#9c4234"
 BLUE = "#316ba2"
-UI_FONT = "Microsoft YaHei UI"
+UI_FONT = "Noto Sans CJK SC" if sys.platform.startswith("linux") else "Microsoft YaHei UI"
 ASSETS = PROJECT_ROOT / "assets"
 LANDSCAPE = ASSETS / "ink-landscape.png"
 BRUSH_ICON = ASSETS / "brush-icon.ico"
@@ -37,6 +37,9 @@ def apply_theme(root):
             root.iconbitmap(str(BRUSH_ICON))
         except tk.TclError:
             pass
+    if sys.platform.startswith("linux") and BRUSH_ICON.is_file():
+        with Image.open(BRUSH_ICON) as icon:
+            root.iconphoto(True, ImageTk.PhotoImage(icon, master=root))
     root.configure(background=DESK)
     root.option_add("*Font", f"{{{UI_FONT}}} 10")
     style = ttk.Style(root)

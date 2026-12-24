@@ -1,6 +1,6 @@
 # AI 书法导师
 
-AI 书法导师是一款在 Windows 上运行的本地书法临习工具，适合正在练习毛笔字、希望把自己的字和原帖逐字对照的书法爱好者。写完后可以并排看原帖和习作，再用叠图检查主笔位置、部件比例和字内留白，决定下一遍先改哪里。
+AI 书法导师是一款面向 Windows 11 和 Ubuntu 22.04 桌面的本地书法临习工具，适合正在练习毛笔字、希望把自己的字和原帖逐字对照的书法爱好者。写完后可以并排看原帖和习作，再用叠图检查主笔位置、部件比例和字内留白，决定下一遍先改哪里。
 
 ![AI 书法导师实拍界面，展示《自书告身帖》「師」的原帖、习作、同字叠图和点评](docs/images/desktop-preview.png)
 
@@ -25,7 +25,11 @@ AI 书法导师是一款在 Windows 上运行的本地书法临习工具，适�
 
 双击 `local-tutor.cmd` 或运行 `.\start.ps1` 启动桌面应用，运行 `.\scripts\test.ps1` 执行自动化测试。
 
-## 本地部署
+## Ubuntu 22.04
+
+在项目根目录执行 `bash scripts/bootstrap.sh --install-system`，然后执行 `bash start.sh`。首次安装需要联网，实时采集使用 V4L2。参见 [Ubuntu 安装、字库迁移和 WSL 验证](docs/UBUNTU.md)。
+
+## Windows 本地部署
 
 准备 Windows 11、Git、带 Tk 的 Python 3.12 和 Ollama。实时临写需要 USB 摄像头，导入照片可以直接练习。
 

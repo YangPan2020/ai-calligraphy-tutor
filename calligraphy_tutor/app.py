@@ -34,6 +34,7 @@ from .ui_theme import (INK, JADE, LINE, MOUNT, PAPER, UI_FONT, ImageView,
 from .vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL
 
 from .paths import PROJECT_ROOT
+from .platform_support import IS_LINUX, IS_WINDOWS, choose_backend, open_local, video_indices
 
 DATA=PROJECT_ROOT/'data'/'sessions'
 class App:
@@ -70,11 +71,17 @@ class App:
         self.cap=None; self.frame_time=None; self.results=Queue(maxsize=1); self.recording_results=Queue(maxsize=8); self.frame=None; self.roi=None; self.writer=None; self.folder=None; self.frames=[]; self.final=None; self.reference=None; self.reference_meta={}; self.busy=False
         backend = os.getenv('CALLIGRAPHY_ENGINE', DEFAULT_ENGINE)
         default_model = DEFAULT_MODEL if backend == DEFAULT_ENGINE else 'local'
-        self.cam=tk.StringVar(value='0'); self.work=tk.StringVar(value='颜勤礼碑' if '颜勤礼碑' in WORKS else WORKS[0]); self.char=tk.StringVar(); self.source=tk.StringVar(); self.model=tk.StringVar(value=os.getenv('CALLIGRAPHY_MODEL', default_model)); self.status=tk.StringVar(value='摄像头未开启；录像仅在点击开始后保存。')
+        self.cam=tk.StringVar(value=os.getenv('CALLIGRAPHY_CAMERA_INDEX', '0')); self.work=tk.StringVar(value='颜勤礼碑' if '颜勤礼碑' in WORKS else WORKS[0]); self.char=tk.StringVar(); self.source=tk.StringVar(); self.model=tk.StringVar(value=os.getenv('CALLIGRAPHY_MODEL', default_model)); self.status=tk.StringVar(value='摄像头未开启；录像仅在点击开始后保存。')
         bar = ttk.Frame(root, padding=(12, 5))
         bar.pack(fill='x', padx=16)
         for label,var,width in [('摄像头编号',self.cam,4),('目标字',self.char,5),('参考来源/页码',self.source,19)]:
-            ttk.Label(bar,text=label).pack(side='left');ttk.Entry(bar,textvariable=var,width=width).pack(side='left',padx=4)
+            ttk.Label(bar,text=label).pack(side='left')
+            if IS_LINUX and var is self.cam:
+                picker = ttk.Combobox(bar, textvariable=var, width=width)
+                picker.configure(postcommand=lambda: picker.configure(values=video_indices()))
+                picker.pack(side='left', padx=4)
+            else:
+                ttk.Entry(bar,textvariable=var,width=width).pack(side='left',padx=4)
         ttk.Label(bar,text='模型').pack(side='left')
         if backend == 'ollama':
             ttk.Combobox(bar,textvariable=self.model,values=OLLAMA_MODELS,state='readonly',width=22).pack(side='left',padx=4)
@@ -104,8 +111,10 @@ class App:
         for label, action in (
             ('整页自动识别',self.start_auto), ('恢复自动纸区',self.reset_writing_area),
             ('同字历史',self.open_history),
-            ('开启摄像头',self.open_cam), ('用 Windows 相机拍照',self.open_windows_camera),
-            ('导入本次照片',self.import_windows_photo), ('导入习作图片',self.load_final),
+            ('开启摄像头',self.open_cam),
+            *((('用 Windows 相机拍照',self.open_windows_camera),
+               ('导入本次照片',self.import_windows_photo)) if IS_WINDOWS else ()),
+            ('导入习作图片',self.load_final),
             ('导入参考单字',self.load_ref), ('整页裁参考字',self.crop_reference),
             ('参考入库',self.add_ref), ('检索同字参考',self.find_ref),
             ('开始录像',self.start), ('停止录像并取最终图',self.stop),
@@ -252,9 +261,13 @@ class App:
         self.result_heading.pack(anchor='w')
         self.next_button=ttk.Button(results_panel,text='下一字',command=self.next_character,state='disabled')
         self.next_button.pack(fill='x',pady=(3,0))
-        self.auto_speech_control = ttk.Checkbutton(results_panel,text='自动朗读',variable=self.speech_requested)
-        self.auto_speech_control.pack(anchor='w')
-        ttk.Button(results_panel,text='朗读点评',command=self.speak_selected).pack(fill='x')
+        # Share one row so large CJK line metrics leave room for the history.
+        self.speech_bar = ttk.Frame(results_panel)
+        self.speech_bar.pack(fill='x')
+        self.auto_speech_control = ttk.Checkbutton(self.speech_bar, text='自动朗读', variable=self.speech_requested)
+        self.auto_speech_control.pack(side='left')
+        ttk.Button(self.speech_bar, text='朗读点评', width=8,
+                   command=self.speak_selected).pack(side='right', fill='x', expand=True)
         self.auto_list = tk.Listbox(results_panel, height=4, width=21, exportselection=False,
                                     background=MOUNT, foreground=INK, selectbackground=JADE,
                                     selectforeground='white', relief='flat', borderwidth=0,
@@ -308,12 +321,14 @@ class App:
         if self.remember_position:
             self.restore_practice_position()
         self.root.protocol('WM_DELETE_WINDOW', self.close)
+        self.tick_id = None
+        self.root.bind('<Destroy>', self.cancel_tick, add='+')
         self.tick()
         if sample:
             self.root.after(50,lambda:self.load_review_sample(Path(sample)))
         elif os.getenv('CALLIGRAPHY_AUTO_TUTOR') == '1':
             self.root.after(50,self.start_auto)
-        elif os.getenv('CALLIGRAPHY_WINDOWS_CAMERA') == '1':
+        elif IS_WINDOWS and os.getenv('CALLIGRAPHY_WINDOWS_CAMERA') == '1':
             self.root.after(50,self.open_windows_camera)
         elif os.getenv('CALLIGRAPHY_CAMERA_PREVIEW') == '1':
             self.root.after(50,self.open_cam)
@@ -998,7 +1013,7 @@ class App:
             self.auto_list.pack_forget()
             self.live_history_panel.pack(fill='both', expand=True, pady=2)
         else:
-            self.next_button.pack(fill='x', pady=(3,0), before=self.auto_speech_control)
+            self.next_button.pack(fill='x', pady=(3,0), before=self.speech_bar)
             self.live_history_panel.pack_forget()
             self.auto_list.pack(fill='both', expand=True, pady=2)
         if not visible:
@@ -1093,7 +1108,7 @@ class App:
         self.history_repeat_button.configure(state='normal' if type(report.get('reference_number')) is int else 'disabled')
         video = self.practice_video(folder)
         if video:
-            self.history_video_button.configure(command=lambda: os.startfile(video))
+            self.history_video_button.configure(command=lambda: self.open_local_file(video))
             self.history_video_button.pack(side='left', padx=(6, 0))
         else:
             self.history_video_button.pack_forget()
@@ -1189,6 +1204,8 @@ class App:
             return
         try:
             index=int(self.cam.get())
+            if index < 0:
+                raise ValueError('请填写非负数摄像头编号')
             chosen = resolution or self.preferred_resolution(index)
             if chosen not in RESOLUTIONS:
                 raise ValueError('请选择可用的分辨率')
@@ -1200,8 +1217,7 @@ class App:
             self.frame=None;self.frame_time=None
             self.clear_camera_tracking()
             mode = self.backend.get()
-            backend = CAMERA_BACKENDS.get(mode, cv2.CAP_DSHOW)
-            fallback = cv2.CAP_MSMF if mode == '自动' else None
+            backend, fallback = choose_backend(mode, CAMERA_BACKENDS)
             self.last_control_result = None
             self.camera_startup_shown = False
             self.cap = Camera(index, backend, fallback_backend=fallback,
@@ -1533,7 +1549,7 @@ class App:
                 return
             try:
                 path = write_review(rows, DATA.parent.parent / 'reports')
-                os.startfile(path)
+                self.open_local_file(path)
             except OSError as error:
                 messagebox.showerror('临写总结',str(error),parent=window)
 
@@ -1542,7 +1558,7 @@ class App:
         def open_selected():
             selected = entries.curselection()
             if selected:
-                os.startfile(rows[selected[0]][1])
+                self.open_local_file(rows[selected[0]][1])
         def compare_selected():
             selected = entries.curselection()
             if len(selected) != 2:
@@ -1632,7 +1648,7 @@ class App:
         text.configure(state='disabled')
         video = self.practice_video(folder)
         if video:
-            ttk.Button(window, text='回放录像', command=lambda:os.startfile(video)).pack(pady=8)
+            ttk.Button(window, text='回放录像', command=lambda:self.open_local_file(video)).pack(pady=8)
         if type(report.get('reference_number')) is int:
             ttk.Button(window, text='复练此字',
                        command=lambda: self.repeat_practice(window, report)).pack(pady=(4, 8))
@@ -1678,9 +1694,15 @@ class App:
             window.destroy()
         self.root.lift()
 
+    def open_local_file(self, path):
+        try:
+            open_local(path)
+        except OSError as error:
+            messagebox.showerror('无法打开文件或目录', str(error), parent=self.root)
+
     def open_folder(self):
         import os
-        if self.folder and self.folder.exists():os.startfile(self.folder)
+        if self.folder and self.folder.exists():self.open_local_file(self.folder)
     def show(self,label,img):
         if isinstance(label, ImageView):
             label.display(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)))
@@ -1993,6 +2015,11 @@ class App:
         limit = round(max(h, w) * min(width / w, height / h))
         return resize(frame, limit if limit > 0 else 640)
 
+    def cancel_tick(self, event):
+        if event.widget is self.root and self.tick_id is not None:
+            self.root.after_cancel(self.tick_id)
+            self.tick_id = None
+
     def tick(self):
         self.update_reference_timer()
         try:
@@ -2097,7 +2124,7 @@ class App:
                         display = cv2.rotate(display, cv2.ROTATE_180)
                     self.show(self.preview, display)
         self.start_pending_page()
-        self.root.after(40,self.tick)
+        self.tick_id = self.root.after(40,self.tick)
     def analyze(self):
         if self.busy or self.writer is not None:return
         if self.final is None or self.folder is None:messagebox.showinfo('提示','请先完成录像或导入习作。');return

@@ -26,6 +26,7 @@ class CameraSettings(tk.Toplevel):
         self.camera = self.result = None
         self.pending = False
         self.loaded = False
+        self.refresh_id = None
 
         body = ttk.Frame(self, padding=16)
         body.pack()
@@ -168,4 +169,10 @@ class CameraSettings(tk.Toplevel):
             lock_available = (action != 'lock' or
                               (camera is not None and camera.controls.get(key, (None, None))[0] is not None))
             button.configure(state='normal' if ready and not self.pending and lock_available else 'disabled')
-        self.after(200, self.refresh)
+        self.refresh_id = self.after(200, self.refresh)
+
+    def destroy(self):
+        if self.refresh_id is not None:
+            self.after_cancel(self.refresh_id)
+            self.refresh_id = None
+        super().destroy()

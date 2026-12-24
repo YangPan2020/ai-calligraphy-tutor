@@ -1,2 +1,3 @@
 /references/source-shengjiao-jiguzuo/transcription.txt text eol=lf
 /references/source-yan-dongfang-local/transcription.txt text eol=lf
+*.sh text eol=lf

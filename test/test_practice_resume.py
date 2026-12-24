@@ -1,3 +1,4 @@
+from contextlib import ExitStack
 import tempfile
 import tkinter as tk
 import unittest
@@ -13,9 +14,11 @@ from calligraphy_tutor.history import practice_history, write_json_atomic
 
 class PracticeResumeTests(unittest.TestCase):
     def setUp(self):
-        self.data = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'sessions'
-        self.enterContext(patch('calligraphy_tutor.app.DATA', self.data))
-        self.enterContext(patch.object(App, 'tick'))
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.data = Path(stack.enter_context(tempfile.TemporaryDirectory())) / 'sessions'
+        stack.enter_context(patch('calligraphy_tutor.app.DATA', self.data))
+        stack.enter_context(patch.object(App, 'tick'))
         self.entry = dict(work='集王圣教序', character='永', number=42,
                           ref_id='test', page=2, position='测试')
         from calligraphy_tutor.app import WORKS
@@ -32,7 +35,9 @@ class PracticeResumeTests(unittest.TestCase):
             except tk.TclError:
                 pass
         self.addCleanup(destroy)
-        return App(root)
+        ui = App(root)
+        root.update_idletasks()
+        return ui
 
     def test_close_and_start_restore_the_exact_position(self):
         first = self.start_app()

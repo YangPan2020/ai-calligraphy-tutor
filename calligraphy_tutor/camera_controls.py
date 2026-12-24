@@ -31,7 +31,19 @@ def _set(device, prop, value):
         return False
 
 
-def _auto_state(raw):
+def _v4l2_exposure(device, prop):
+    if prop != cv2.CAP_PROP_AUTO_EXPOSURE:
+        return False
+    try:
+        return device.getBackendName() == 'V4L2'
+    except (AttributeError, cv2.error):
+        return False
+
+
+def _auto_state(device, prop, raw):
+    # Native V4L2 exposure menu: manual=1, auto=0, aperture priority=3.
+    if _v4l2_exposure(device, prop):
+        return {0: True, 1: False, 3: True}.get(raw)
     if raw in (0., .25):
         return False
     if raw in (1., .75):
@@ -41,6 +53,8 @@ def _auto_state(raw):
 
 def _read_value(device, key, prop, auto):
     value = _get(device, prop)
+    if key == 'exposure' and value == -1 and _v4l2_exposure(device, cv2.CAP_PROP_AUTO_EXPOSURE):
+        return None
     if key in ('focus', 'zoom', 'white_balance') and value == -1:
         return None
     if key == 'exposure' and value == -1 and auto is None:
@@ -51,7 +65,7 @@ def _read_value(device, key, prop, auto):
 def read_controls(device):
     controls = {}
     for key, (_, prop, auto) in CONTROLS.items():
-        mode = _auto_state(_get(device, auto))
+        mode = _auto_state(device, auto, _get(device, auto))
         controls[key] = (_read_value(device, key, prop, mode), mode)
     return controls
 
@@ -59,12 +73,14 @@ def read_controls(device):
 def _switch(device, prop, enabled, previous):
     # Backends expose either boolean or fractional exposure mode codes.
     values = [float(enabled)]
-    if prop == cv2.CAP_PROP_AUTO_EXPOSURE:
+    if _v4l2_exposure(device, prop):
+        values = [3., 0.] if enabled else [1.]
+    elif prop == cv2.CAP_PROP_AUTO_EXPOSURE:
         values.append(.75 if enabled else .25)
         if previous in (.25, .75):
             values.reverse()
     for value in values:
-        if _set(device, prop, value) and _auto_state(_get(device, prop)) is enabled:
+        if _set(device, prop, value) and _auto_state(device, prop, _get(device, prop)) is enabled:
             return True
     return False
 
@@ -73,10 +89,12 @@ def apply_control(device, key, action, value=None):
     """Return a verified result and avoid leaving a failed lock in manual mode."""
     label, prop, auto = CONTROLS[key]
     mode = _get(device, auto)
-    old = _read_value(device, key, prop, _auto_state(mode))
+    old = _read_value(device, key, prop, _auto_state(device, auto, mode))
     if action == 'auto':
         if auto is not None and _switch(device, auto, True, mode):
             return True, f'{label}已恢复自动'
+        if auto is not None and mode is not None:
+            _set(device, auto, mode)
         return False, f'{label}自动模式不支持或无法确认'
     if action == 'lock':
         value = old
@@ -85,12 +103,12 @@ def apply_control(device, key, action, value=None):
     if key == 'white_balance' and value <= 0:
         return False, '无法读取有效色温，请输入正数'
     if auto is not None and not _switch(device, auto, False, mode):
-        if _auto_state(mode) is True:
+        if mode is not None:
             _set(device, auto, mode)
         return False, f'{label}不支持手动控制或无法确认'
     accepted = _set(device, prop, value)
     actual = _get(device, prop)
-    manual = auto is None or _auto_state(_get(device, auto)) is False
+    manual = auto is None or _auto_state(device, auto, _get(device, auto)) is False
     if accepted and manual and actual is not None and math.isclose(actual, value, abs_tol=.001):
         return True, f'{label}已设为 {actual:g}' if auto is None else f'{label}已锁定在 {actual:g}'
     if accepted and old is not None:

@@ -1,22 +1,20 @@
-"""Check camera access from the current Windows session without writing pictures."""
+"""Check camera access from the current desktop session without writing pictures."""
 import argparse
 from pathlib import Path
 import sys
 import time
 
-import cv2
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from calligraphy_tutor.capture import AUTO, CAMERA_START_TIMEOUT, RESOLUTIONS, Camera
+from calligraphy_tutor.capture import AUTO, CAMERA_BACKENDS, CAMERA_START_TIMEOUT, RESOLUTIONS, Camera
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--index", type=int, default=0)
-    parser.add_argument("--backend", choices=("DSHOW", "MSMF"), default="DSHOW")
+    parser.add_argument("--backend", choices=CAMERA_BACKENDS, default=next(iter(CAMERA_BACKENDS)))
     parser.add_argument("--resolution", choices=RESOLUTIONS, default=AUTO)
     args = parser.parse_args()
-    camera = Camera(args.index, getattr(cv2, "CAP_" + args.backend), resolution=args.resolution)
+    camera = Camera(args.index, CAMERA_BACKENDS[args.backend], resolution=args.resolution)
     try:
         started = time.monotonic()
         preview_reported = False

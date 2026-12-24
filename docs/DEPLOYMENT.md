@@ -1,5 +1,7 @@
 # Windows 部署
 
+Ubuntu 22.04 用户请参阅 [Linux 桌面和 WSL 部署说明](UBUNTU.md)。
+
 在检出的项目根目录执行以下命令。使用 Windows 开始菜单中的 Ollama 应用，服务地址 http://127.0.0.1:11434。
 项目不启动第二个 Ollama，也不维护独立模型库。默认模型库为用户的 .ollama/models，普通 ollama list 可查看。
 Qwen4 需要 Ollama 0.40.21 或更高。若默认服务还在运行旧版，需完成系统 Ollama 更新后再用 Qwen4。

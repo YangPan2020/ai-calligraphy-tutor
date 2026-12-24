@@ -1,4 +1,5 @@
 """Desktop live-session boundaries, using synthetic images and delayed workers."""
+from contextlib import ExitStack
 import tempfile
 import time
 import tkinter as tk
@@ -121,7 +122,9 @@ class LiveSessionTests(unittest.TestCase):
         root = tk.Tk()
         root.withdraw()
         self.addCleanup(lambda: (root.update_idletasks(), root.destroy()))
-        self.enterContext(patch('calligraphy_tutor.app.DATA', Path(self.enterContext(tempfile.TemporaryDirectory()))))
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(patch('calligraphy_tutor.app.DATA', Path(stack.enter_context(tempfile.TemporaryDirectory()))))
         with patch.object(App, 'tick'):
             ui = self.ui = App(root)
         ui.cap = Mock()
@@ -136,7 +139,7 @@ class LiveSessionTests(unittest.TestCase):
         self.jobs = []
         def delayed(*, target, daemon):
             return Mock(start=lambda: self.jobs.append(target))
-        self.enterContext(patch('calligraphy_tutor.app.threading.Thread', side_effect=delayed))
+        stack.enter_context(patch('calligraphy_tutor.app.threading.Thread', side_effect=delayed))
 
     def test_page_keys_change_the_reference_and_preserve_live_mode(self):
         ui = self.ui

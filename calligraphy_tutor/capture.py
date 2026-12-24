@@ -7,7 +7,7 @@ import cv2
 
 from .camera_controls import apply_control, read_controls
 
-CAMERA_BACKENDS = {'DSHOW': cv2.CAP_DSHOW, 'MSMF': cv2.CAP_MSMF}
+from .platform_support import CAMERA_BACKENDS
 CAMERA_START_TIMEOUT = 25
 AUTO = '自动（最高可用）'
 NATIVE = '设备默认（快速连接）'
@@ -215,6 +215,8 @@ class Camera:
         try:
             device = factory(index, backend)
             if not device.isOpened():
+                if backend == cv2.CAP_V4L2:
+                    raise RuntimeError(f'无法打开 /dev/video{index}，请检查设备编号、访问权限或是否被占用')
                 raise RuntimeError('打开失败')
             defaults = self._initial_controls.get(backend, {})
             had_initial_frame = False

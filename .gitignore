@@ -1,4 +1,5 @@
 .venv/
+.venv-linux/
 .python/
 .uv-cache/
 __pycache__/

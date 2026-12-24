@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from calligraphy_tutor.app import App
-from calligraphy_tutor.capture import CAMERA_BACKENDS
+from calligraphy_tutor.platform_support import camera_backends
 from calligraphy_tutor.history import read_json_object, write_json_atomic
 from calligraphy_tutor.vision_adapter import DEFAULT_MODEL
 
@@ -85,7 +85,9 @@ class AutomaticModelRoutingTests(unittest.TestCase):
         self.assertIsNone(app.frame_time)
         app.root.after.assert_called_once_with(40, app.tick)
 
+    @patch('calligraphy_tutor.app.CAMERA_BACKENDS', camera_backends('win32'))
     def test_saving_defaults_preserves_resolution_and_isolates_devices_and_backends(self):
+        CAMERA_BACKENDS = camera_backends('win32')
         app = self.app
         app.frame = np.zeros((480, 640, 3), np.uint8)
         app.cap.index = 0
