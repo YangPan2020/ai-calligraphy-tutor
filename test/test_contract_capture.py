@@ -1,5 +1,6 @@
 import json
 import threading
+import time
 import unittest
 
 import numpy as np
@@ -68,6 +69,9 @@ class CaptureTests(unittest.TestCase):
         camera = Camera(0, 1, factory, fallback_backend=2)
         try:
             self.assertTrue(second_read.wait(1))
+            deadline = time.monotonic() + 1
+            while camera.latest()[1] is None and time.monotonic() < deadline:
+                time.sleep(.01)
         finally:
             self.assertTrue(camera.close(1))
         self.assertEqual(calls, [(0, 1), (0, 2)])

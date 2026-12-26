@@ -9,8 +9,11 @@ CONTROLS = {
     'focus': ('对焦', cv2.CAP_PROP_FOCUS, cv2.CAP_PROP_AUTOFOCUS),
     'white_balance': ('白平衡', cv2.CAP_PROP_WB_TEMPERATURE, cv2.CAP_PROP_AUTO_WB),
     'zoom': ('变焦', cv2.CAP_PROP_ZOOM, None),
+    'gain': ('增益', cv2.CAP_PROP_GAIN, None),
     'brightness': ('亮度', cv2.CAP_PROP_BRIGHTNESS, None),
     'contrast': ('对比度', cv2.CAP_PROP_CONTRAST, None),
+    'sharpness': ('清晰度', cv2.CAP_PROP_SHARPNESS, None),
+    'saturation': ('饱和度', cv2.CAP_PROP_SATURATION, None),
 }
 
 
@@ -29,6 +32,14 @@ def _set(device, prop, value):
         return bool(device.set(prop, value))
     except (cv2.error, KeyError, AttributeError, TypeError, ValueError, OverflowError):
         return False
+
+
+def set_zoom_step(device, requested):
+    """Return the device's actual step, which may differ from the request."""
+    prop = cv2.CAP_PROP_ZOOM
+    if _set(device, prop, requested):
+        return _read_value(device, 'zoom', prop, None)
+    return None
 
 
 def _v4l2_exposure(device, prop):
@@ -91,7 +102,8 @@ def apply_control(device, key, action, value=None):
     mode = _get(device, auto)
     old = _read_value(device, key, prop, _auto_state(device, auto, mode))
     if action == 'auto':
-        if auto is not None and _switch(device, auto, True, mode):
+        if auto is not None and (_auto_state(device, auto, mode) is True
+                                 or _switch(device, auto, True, mode)):
             return True, f'{label}已恢复自动'
         if auto is not None and mode is not None:
             _set(device, auto, mode)
@@ -102,15 +114,16 @@ def apply_control(device, key, action, value=None):
         return False, f'{label}数值不可用'
     if key == 'white_balance' and value <= 0:
         return False, '无法读取有效色温，请输入正数'
-    if auto is not None and not _switch(device, auto, False, mode):
-        if mode is not None:
-            _set(device, auto, mode)
+    auto_state = _auto_state(device, auto, mode)
+    if auto_state is True and not _switch(device, auto, False, mode) and key != 'exposure':
+        _set(device, auto, mode)
         return False, f'{label}不支持手动控制或无法确认'
     accepted = _set(device, prop, value)
     actual = _get(device, prop)
-    manual = auto is None or _auto_state(device, auto, _get(device, auto)) is False
-    if accepted and manual and actual is not None and math.isclose(actual, value, abs_tol=.001):
-        return True, f'{label}已设为 {actual:g}' if auto is None else f'{label}已锁定在 {actual:g}'
+    new_mode = _auto_state(device, auto, _get(device, auto))
+    if accepted and new_mode is not True and actual is not None and math.isclose(actual, value, abs_tol=.001):
+        verb = '锁定在' if auto is not None and new_mode is False else '设为'
+        return True, f'{label}已{verb} {actual:g}'
     if accepted and old is not None:
         _set(device, prop, old)
     if auto is not None and mode is not None:

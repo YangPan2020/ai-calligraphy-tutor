@@ -275,18 +275,32 @@ class LiveSessionTests(unittest.TestCase):
         cv2.rectangle(first, (110,90), (127,108), (10,10,10), 2)
         second = first.copy()
         cv2.rectangle(second, (110,140), (127,158), (10,10,10), 2)
+        third = second.copy()
+        cv2.rectangle(third, (110,190), (127,208), (10,10,10), 2)
 
-        for i, frame in enumerate([blank]*7 + [first]*14 + [second]*14, 1):
+        for i, frame in enumerate([blank]*7 + [first]*14 + [second]*14 + [third]*14, 1):
             ui.frame = frame
             ui.update_writing(i/10)
 
-        self.assertEqual(len(self.jobs), 2)
-        self.assertEqual(len(ui.live_history), 2)
-        self.assertGreater(ui.last_capture_box[1][1], 130)
-        with patch('calligraphy_tutor.app.read_live_character', return_value='略') as read:
-            with patch('calligraphy_tutor.app.assess_page', return_value=()):
-                self.jobs[-1]()
-        self.assertEqual(read.call_args.args[2]['finish_event'], 'settled_glyph')
+        self.assertEqual(len(self.jobs), 1)
+        self.assertEqual(len(ui.live_pending), 2)
+        self.assertEqual(len(ui.live_history), 3)
+        self.assertTrue(all((folder/'practice.png').is_file() for folder in ui.live_history))
+        self.assertFalse(ui.auto_cancel.is_set())
+        self.assertGreater(ui.last_capture_box[1][1], 180)
+        with patch('calligraphy_tutor.app.read_live_character', return_value='略') as read, \
+                patch('calligraphy_tutor.app.assess_page', return_value=()):
+            for stamp in (5.1,5.3,5.5):
+                self.jobs.pop(0)()
+                ui.update_auto()
+                ui.update_writing(stamp)
+        crops = [call.args[2] for call in read.call_args_list]
+        self.assertEqual(len(crops), 3)
+        self.assertTrue(all(crop['finish_event'] == 'settled_glyph' for crop in crops))
+        self.assertLess(crops[0]['glyph_bbox_xywh'][1], crops[1]['glyph_bbox_xywh'][1])
+        self.assertLess(crops[1]['glyph_bbox_xywh'][1], crops[2]['glyph_bbox_xywh'][1])
+        self.assertFalse(ui.live_pending)
+        self.assertFalse(ui.busy)
 
     def pick_current(self):
         ui = self.ui
@@ -307,6 +321,183 @@ class LiveSessionTests(unittest.TestCase):
         self.assertEqual(ui.roi,(2,2,86,86))
         self.assertEqual(len(self.jobs),2)
         np.testing.assert_array_equal(ui.finalview._source,self.frame[3:87,3:87])
+
+    def test_manual_picker_redraws_on_same_frame_and_keeps_isolated_edge_pixels(self):
+        from calligraphy_tutor.engine import read_image
+
+        ui = self.ui
+        ui.root.deiconify()
+        ui.root.update()
+        previous = self.submit()
+        errors = []
+        ui.root.report_callback_exception = lambda kind, exc, tb: errors.append(exc)
+        # The selected glyph has a tapered tip and an isolated shadow at the edges.
+        frame = np.full((480, 640, 3), 245, np.uint8)
+        frame[375:465, 190:280] = self.frame
+        frame[440, 190] = (104, 135, 143)
+        frame[452, 279] = (171, 181, 185)
+        ui.frame = frame.copy()
+        ui.frame_time = time.monotonic()
+        ui.recapture_button.invoke()
+        ui.root.update()
+        window = ui.recapture_window
+        canvas, buttons = window.winfo_children()
+        hint, cancel, confirm = buttons.winfo_children()
+        ui.frame.fill(255)  # The camera has moved on.
+
+        def draw(x, y, x2, y2):
+            canvas.event_generate('<ButtonPress-1>', x=x, y=y)
+            canvas.event_generate('<B1-Motion>', x=x2, y=y2)
+            canvas.event_generate('<ButtonRelease-1>', x=x2, y=y2)
+            confirm.invoke()
+            ui.root.update()
+            self.assertEqual(errors, [])
+
+        draw(190, 375, 200, 385)
+        self.assertIn('太小', hint.cget('text'))
+        draw(206, 375, 280, 465)
+        self.assertIn('左', hint.cget('text'))
+        self.assertIs(ui.roi_window, window)
+        self.assertFalse(previous.is_set())
+        self.assertEqual(len(self.jobs), 1)
+        draw(280, 465, 190, 375)
+        self.assertIsNone(ui.roi_window)
+        self.assertIsNone(ui.recapture_window)
+        self.assertFalse(window.winfo_exists())
+        self.assertTrue(previous.is_set())
+        self.assertEqual(len(self.jobs), 2)
+        self.assertIn('已框取', ui.practice_status.get())
+        expected = frame[375:465, 190:280]
+        np.testing.assert_array_equal(ui.finalview._source, cv2.cvtColor(expected, cv2.COLOR_BGR2RGB))
+        np.testing.assert_array_equal(read_image(ui.live_history_folders[0]/'practice.png'), expected)
+
+    def test_zoom_slider_and_wheel_submit_latest_value_and_follow_the_driver(self):
+        ui = self.ui
+        camera = ui.cap
+        camera.controls = {'zoom': (100, None)}
+        camera.zoom_view_result = None
+        ui.update_camera_zoom()
+        self.assertTrue(ui.camera_zoom_scale.instate(('disabled',)))
+        ui.frame = np.zeros((480,640,3), np.uint8)
+        ui.roi = (150,100,380,240)
+        ui.rotate_preview = True
+        ui.update_camera_zoom()
+        self.assertFalse(ui.camera_zoom_scale.instate(('disabled',)))
+        self.assertEqual(ui.camera_zoom_value.get(), 100)
+        with patch('calligraphy_tutor.app.time.monotonic', return_value=50):
+            ui.wheel_camera_zoom(Mock(num=0, delta=120))
+            self.assertEqual(ui.camera_zoom_value.get(), 105)
+            ui.wheel_camera_zoom(Mock(num=5, delta=0))
+            self.assertEqual(ui.camera_zoom_value.get(), 100)
+            ui.camera_zoom_scale.set(117)
+            ui.camera_zoom_scale.set(123)
+            ui.update_camera_zoom()
+        camera.request_control.assert_not_called()
+        with patch('calligraphy_tutor.app.time.monotonic', return_value=51):
+            ui.update_camera_zoom()
+        camera.request_control.assert_called_once_with(action='zoom_view', value=(123, (110,140,380,240)))
+        ui.update_camera_zoom()
+        self.assertTrue(ui.camera_zoom_pending)
+        camera.controls = {'zoom': (120, None)}
+        camera.zoom_view_result = ui.last_control_result = ('zoom', True, '变焦已设为 120。')
+        ui.update_camera_zoom()
+        self.assertFalse(ui.camera_zoom_pending)
+        self.assertEqual(ui.camera_zoom_value.get(), 120)
+        ui.writer = Mock()
+        ui.update_camera_zoom()
+        self.assertTrue(ui.camera_zoom_scale.instate(('disabled',)))
+        ui.writer = None
+
+    def test_drag_on_zoom_track_enlarges_preview_when_camera_cannot_report_zoom(self):
+        ui = self.ui
+        ui.root.attributes('-alpha', 0)
+        ui.root.deiconify()
+        ui.root.update()
+        frame = np.full((480,640,3), 240, np.uint8)
+        cv2.rectangle(frame, (150,100), (430,340), (20,20,20), 4)
+        ui.frame, ui.frame_time = frame, time.monotonic()
+        ui.roi = (150,100,280,240)
+        ui.cap.controls = {'zoom': (None, None)}
+        ui.cap.control_result = ui.cap.zoom_view_result = None
+        ui.cap.resolution = ui.camera_resolution
+        ui.cap.latest.return_value = (ui.frame_time+1, frame, None)
+        ui.update_camera_zoom()
+        ui.root.update_idletasks()
+        scale = ui.camera_zoom_scale
+        self.assertFalse(scale.instate(('disabled',)))
+        self.assertEqual(ui.camera_zoom_label.cget('text'), '预览')
+        left, y = scale.coords(1)
+        right, _ = scale.coords(2.5)
+        self.assertGreater(right, left)
+        scale.event_generate('<ButtonPress-1>', x=(left+right)//2, y=y)
+        scale.event_generate('<B1-Motion>', x=right, y=y)
+        scale.event_generate('<ButtonRelease-1>', x=right, y=y)
+        self.assertEqual(ui.camera_preview_zoom, 2.5)
+        view_bounds = ui.camera_preview_region(frame)
+        self.assertEqual(view_bounds, (162,124,256,192))
+        with patch.object(ui, 'update_writing'), patch.object(ui, 'camera_preview', wraps=ui.camera_preview) as preview:
+            ui.tick()
+        self.assertEqual(preview.call_args.args[0].shape, (192,256,3))
+        self.assertIs(ui.frame, frame)
+        np.testing.assert_array_equal(ui.crop(), frame[100:340,150:430])
+        ui.cap.request_control.assert_not_called()
+        ui.preview.event_generate('<MouseWheel>', delta=-120)
+        self.assertAlmostEqual(ui.camera_preview_zoom, 2.42)
+        scale.event_generate('<ButtonPress-1>', x=left, y=y)
+        self.assertEqual(ui.camera_preview_region(frame), (0,0,640,480))
+
+    def test_rejected_zoom_in_keeps_the_gesture_as_preview_zoom(self):
+        ui = self.ui
+        ui.frame = np.zeros((480,640,3), np.uint8)
+        ui.cap.controls = {'zoom': (0, None)}
+        ui.cap.zoom_view_result = None
+        ui.update_camera_zoom()
+        with patch('calligraphy_tutor.app.time.monotonic', side_effect=[50, 51]):
+            ui.camera_zoom_scale.set(40)
+            ui.update_camera_zoom()
+        ui.cap.request_control.assert_called_once_with(action='zoom_view', value=(40, None))
+        ui.cap.zoom_view_result = ui.last_control_result = ('zoom', False, '设备未改变变焦。')
+        ui.update_camera_zoom()
+        self.assertFalse(ui.camera_zoom_pending)
+        self.assertAlmostEqual(ui.camera_preview_zoom, 1.6)
+        self.assertAlmostEqual(ui.camera_zoom_value.get(), 1.6)
+        self.assertIn('预览变焦', ui.status.get())
+        ui.update_camera_zoom()
+        ui.cap.request_control.assert_called_once()
+
+    def test_paper_zoom_waits_for_stable_sheet_and_translates_region(self):
+        ui = self.ui
+        ui.frame = np.zeros((480,640,3), np.uint8)
+        ui.roi = (150,100,380,240)
+        ui.rotate_preview = True
+        for _ in range(3):
+            ui.paper_preview_scan = 0.
+            ui.update_paper_zoom()
+        ui.cap.request_control.assert_called_once_with(action='paper_zoom', value=((110,140,380,240), True))
+        self.assertEqual(ui.frame.shape, (480,640,3))
+        ui.cap.paper_zoom_result = 'edge'
+        for _ in range(3):
+            ui.paper_preview_scan = 0.
+            ui.update_paper_zoom()
+        self.assertEqual(ui.cap.request_control.call_count, 1)
+        ui.roi = (110,130,380,240)
+        for _ in range(3):
+            ui.paper_preview_scan = 0.
+            ui.update_paper_zoom()
+        self.assertEqual(ui.cap.request_control.call_count, 2)
+        ui.cap.request_control.assert_called_with(action='paper_zoom', value=((150,110,380,240), True))
+
+    def test_manual_glyph_overlay_updates_before_review(self):
+        ui = self.ui
+        self.submit()
+        old = ui.overlayview._source.tobytes()
+        select = self.pick_current()
+        with patch('calligraphy_tutor.app.study_overlay', return_value=np.full_like(self.frame, 111)) as overlay:
+            select(3,3,84,84)
+        np.testing.assert_array_equal(overlay.call_args.kwargs['original_practice'], self.frame[3:87,3:87])
+        self.assertNotEqual(ui.overlayview._source.tobytes(), old)
+        np.testing.assert_array_equal(ui.overlayview._source, np.full_like(self.frame, 111))
+        self.assertTrue(ui.busy)
 
     def test_recapture_rejects_clipped_strokes_and_stale_targets(self):
         ui = self.ui
@@ -351,6 +542,7 @@ class LiveSessionTests(unittest.TestCase):
                     glyph=(0,0,90,90), ink_mask=np.ones((90,90), np.uint8), completed=True)):
                 ui.update_writing(deadline + 10)
             self.assertFalse(token.is_set())
+            self.assertFalse(ui.live_pending)
             self.assertEqual(len(self.jobs), 1)
             with patch('calligraphy_tutor.app.read_live_character', return_value='田'):
                 self.jobs.pop()()
@@ -575,9 +767,9 @@ class LiveSessionTests(unittest.TestCase):
         self.assertTrue(ui.busy)
         token = ui.auto_cancel
         ui.update_writing(3)
-        self.assertTrue(token.is_set())
-        self.assertEqual(len(self.jobs),2)
-        self.assertFalse(ui.live_pending)
+        self.assertFalse(token.is_set())
+        self.assertEqual(len(self.jobs),1)
+        self.assertEqual(len(ui.live_pending),1)
 
     def test_stop_also_detaches_a_manual_review(self):
         ui = self.ui

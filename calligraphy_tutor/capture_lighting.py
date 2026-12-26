@@ -55,6 +55,19 @@ def ink_density(crop):
     return np.maximum(contrast, 1 - gray.astype(np.float32) / floor)
 
 
+def clipped_edges(ink):
+    """Ignore isolated edge specks and tapered tips, flag continuous cuts."""
+    minimum = max(4, round(min(ink.shape) * .03))
+    edges = (('上', ink[0]), ('下', ink[-1]), ('左', ink[:, 0]), ('右', ink[:, -1]))
+    clipped = []
+    for name, line in edges:
+        # Pad with paper to count corner runs. The gap includes one endpoint.
+        gaps = np.flatnonzero(~np.pad(line.astype(bool), 1))
+        if np.any(np.diff(gaps) > minimum):
+            clipped.append(name)
+    return clipped
+
+
 def recognition_tones(crop, support, *, density=None):
     """Prepare an independent OCR copy. Never use it to display the artwork."""
     if density is None:

@@ -42,6 +42,27 @@ def find_paper(image):
     return None
 
 
+def find_preview_paper(image):
+    """Estimate the visible sheet even if ink, hands or a keyboard split it."""
+    paper = find_paper(image)
+    if paper:
+        return paper
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape
+    mask = (gray >= 185) & (np.ptp(image, axis=2) < 65)
+    rows = np.flatnonzero(mask[:, w//5:4*w//5].mean(axis=1) >= .28)
+    if rows.size < .28*h:
+        return None
+    top, bottom = np.rint(np.percentile(rows, [2, 98])).astype(int)
+    columns = np.flatnonzero(mask[top:bottom+1].mean(axis=0) >= .30)
+    if columns.size < .28*w or bottom-top < .27*h:
+        return None
+    left, right = np.rint(np.percentile(columns, [2, 98])).astype(int)
+    if (right-left)*(bottom-top) < .15*w*h:
+        return None
+    return int(left), int(top), int(right-left+1), int(bottom-top+1)
+
+
 def hand_color(image):
     """Reject warm foreground colors conservatively, including their antialiased edges."""
     blue,green,red = cv2.split(image.astype(np.int16))

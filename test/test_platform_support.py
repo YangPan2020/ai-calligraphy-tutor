@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch, Mock
 
 import cv2
+import numpy as np
 
 from calligraphy_tutor import app, platform_support as desktop
 from calligraphy_tutor.camera_controls import apply_control, read_controls
@@ -77,6 +78,14 @@ class DesktopTests(unittest.TestCase):
                 self.assertTrue(ui.open_cam())
                 self.assertEqual(camera.call_args.args, (2, cv2.CAP_V4L2))
                 self.assertIsNone(camera.call_args.kwargs['fallback_backend'])
+                self.assertEqual(camera.call_args.kwargs['initial_controls'], {})
+                ui.frame = np.zeros((20,20,3), np.uint8)
+                ui.cap.active_backend = cv2.CAP_V4L2
+                ui.cap.index = 2
+                ui.cap.overrides = {'contrast':60}
+                ui.save_camera_defaults()
+                ui.cap = None
+                self.assertTrue(ui.open_cam())
                 self.assertEqual(camera.call_args.kwargs['initial_controls'],
                                  {cv2.CAP_V4L2:{'contrast':60}})
             finally:

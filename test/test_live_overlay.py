@@ -19,6 +19,8 @@ class LiveOverlayTests(unittest.TestCase):
         app.roi_window = app.pending_page = app.writer = None
         app.page_batch_active = False
         app.live_enabled = app.busy = True
+        app.manual_live_review = False
+        app.manual_preview_box = None
         app.live_pending = deque()
         app.live_preview_count = app.live_result = app.held_overlay = None
         app.overlay_hold_until = app.live_sample_time = app.live_visual_time = 0
@@ -37,9 +39,11 @@ class LiveOverlayTests(unittest.TestCase):
             self.assertIs(app.show_study_image.call_args.args[0],app.overlayview)
             self.assertEqual(app.overlay_hold_until,35)
             app.frame.fill(120)
+            app.live_tracker.update.return_value = WritingUpdate(
+                glyph=(4,0,36,40),ink_mask=np.ones((40,36),np.uint8),completed=True)
             clock.return_value = 26
             App.update_writing(app,26)
-            self.assertEqual(len(app.live_pending),1)
+            self.assertEqual(len(app.live_pending),2)
             clock.return_value = 27
             App.render_auto_item(app,item)
             self.assertEqual(app.overlay_hold_until,35)
@@ -51,5 +55,10 @@ class LiveOverlayTests(unittest.TestCase):
             clock.return_value = 35.1
             App.update_writing(app,35.1)
             app.submit_auto.assert_called_once()
-            np.testing.assert_array_equal(app.submit_auto.call_args.kwargs['capture_source'], app.frame)
+            self.assertTrue(np.all(app.submit_auto.call_args.kwargs['capture_source'] == 255))
+            self.assertEqual(len(app.live_pending),1)
+            clock.return_value = 35.3
+            App.update_writing(app,35.3)
+            self.assertEqual(app.submit_auto.call_count,2)
+            np.testing.assert_array_equal(app.submit_auto.call_args.kwargs['capture_source'], app.frame[:,4:])
             self.assertFalse(app.live_pending)

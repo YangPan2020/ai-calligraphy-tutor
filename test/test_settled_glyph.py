@@ -141,6 +141,26 @@ class LiveCharacterTests(unittest.TestCase):
             self.assertEqual(len(events),1)
             self.assertLess(abs(y-(events[0][0][1]+events[0][0][3])),12)
 
+    def test_three_close_copies_in_one_column_are_captured_individually(self):
+        paper = np.full((198,352,3),236,np.uint8)
+        frames = [paper]*8
+        for y in (57,80,103):
+            hand = paper.copy()
+            cv2.ellipse(hand,(176,y+13),(24,12),0,0,360,(125,144,202),-1)
+            frames.extend([hand]*4)
+            paper = paper.copy()
+            strokes = (((136,y),(149,y)), ((130,y+6),(155,y+6)),
+                       ((144,y+1),(141,y+11)), ((141,y+10),(132,y+19)), ((142,y+9),(155,y+19)))
+            for start,end in strokes:
+                cv2.line(paper,start,end,(24,24,24),2)
+            frames.extend([paper]*12)
+        tracker = WritingTracker()
+        captures = [hit for i,frame in enumerate(frames + [paper]*20)
+                    if (hit := tracker.update(frame, i/10, expected_aspect=1.25)).completed]
+        self.assertEqual(len(captures), 3)
+        self.assertEqual([hit.glyph[1] for hit in captures], [53,76,99])
+        self.assertTrue(all(hit.glyph[3] < 32 for hit in captures))
+
     def test_same_frame_candidates_do_not_submit_in_succession(self):
         from calligraphy_tutor.settled_glyph import SettledGlyphDetector
 

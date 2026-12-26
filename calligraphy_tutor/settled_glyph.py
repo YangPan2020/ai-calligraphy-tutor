@@ -205,7 +205,7 @@ class SettledGlyphDetector:
         for (bx,by,bw,bh), (_,old) in self.submitted.items():
             for x,y,w,h,_ in stats[1:]:
                 if (x <= bx+bw*.2 and y <= by+bh*.2 and x+w >= bx+bw*.8 and y+h >= by+bh*.8
-                        and max(w-bw,h-bh) >= .72*max(bw,bh)):
+                        and (w >= 1.72*bw or h >= 1.72*bh)):
                     prior = cv2.dilate(old.astype(np.uint8),np.ones((5,5),np.uint8))
                     novel[by:by+bh,bx:bx+bw][prior != 0] = 0
                     split = True

@@ -85,6 +85,31 @@ class AutomaticModelRoutingTests(unittest.TestCase):
         self.assertIsNone(app.frame_time)
         app.root.after.assert_called_once_with(40, app.tick)
 
+    def test_rotated_writing_area_moves_with_first_zoomed_frame(self):
+        app = self.app
+        frame = np.zeros((480, 640, 3), np.uint8)
+        app.frame, app.frame_time = frame, 9.
+        app.preview_time = 20.
+        app.rotate_preview = True
+        app.auto_enabled = False
+        app.roi = (110,140,380,240)
+        app.live_pending = []
+        app.live_tracker = Mock()
+        app.cap.control_result = ('zoom', True, '已确认变焦')
+        app.cap.zoom_region_update = ((150,100,380,240), (95,55,460,310), 11.)
+        app.cap.latest.side_effect = [(10.,frame,None), (12.,frame,None)]
+        app.speech_results = app.results = app.recording_results = Queue()
+        for name in ('update_reference_timer','update_auto','start_pending_page',
+                     'update_paper_zoom','root','update_writing'):
+            setattr(app, name, Mock())
+
+        app.tick()
+        self.assertEqual(app.roi, (110,140,380,240))
+        app.live_tracker.reset.assert_not_called()
+        app.tick()
+        self.assertEqual(app.roi, (85,115,460,310))
+        app.live_tracker.reset.assert_called_once()
+
     @patch('calligraphy_tutor.app.CAMERA_BACKENDS', camera_backends('win32'))
     def test_saving_defaults_preserves_resolution_and_isolates_devices_and_backends(self):
         CAMERA_BACKENDS = camera_backends('win32')
@@ -104,7 +129,7 @@ class AutomaticModelRoutingTests(unittest.TestCase):
                 app.save_camera_defaults()
                 self.assertEqual(app.camera_defaults(0), {
                     CAMERA_BACKENDS['DSHOW']: {'brightness': 24, 'contrast': 52},
-                    CAMERA_BACKENDS['MSMF']: {'contrast': 45},
+                    CAMERA_BACKENDS['MSMF']: {'gain': 10, 'contrast': 45},
                 })
                 self.assertEqual(app.camera_defaults(1), {CAMERA_BACKENDS['DSHOW']: {'brightness': 30}})
             self.assertEqual(read_json_object(path)['resolution'], 'saved choice')

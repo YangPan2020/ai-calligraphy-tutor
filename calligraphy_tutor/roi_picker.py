@@ -23,12 +23,14 @@ def pick_roi(parent, image, title, on_finished):
     canvas.photo = photo
     rectangle = canvas.create_rectangle(0, 0, 0, 0, outline='#2962ff', width=2)
     start = end = None
+    instructions = '拖动框选。Enter 确认，Esc 取消。'
 
     def coordinates(event):
         return min(max(event.x, 0), view_width), min(max(event.y, 0), view_height)
 
     def press(event):
         nonlocal start, end
+        hint.configure(text=instructions, foreground='')
         start = end = coordinates(event)
         canvas.coords(rectangle, *start, *end)
         confirm_button.configure(state='disabled')
@@ -42,8 +44,13 @@ def pick_roi(parent, image, title, on_finished):
         confirm_button.configure(state='normal' if start[0] != end[0] and start[1] != end[1] else 'disabled')
 
     def finish(bounds=None):
-        window.destroy()
-        on_finished(bounds)
+        # A rejected crop can be redrawn on the same frozen frame.
+        problem = on_finished(bounds)
+        if problem:
+            hint.configure(text=problem, foreground='#9c4234')
+            canvas.focus_set()
+        elif window.winfo_exists():
+            window.destroy()
 
     def confirm(event=None):
         if start is None or start[0] == end[0] or start[1] == end[1]:
@@ -54,7 +61,8 @@ def pick_roi(parent, image, title, on_finished):
 
     buttons = ttk.Frame(window, padding=8)
     buttons.pack(fill='x')
-    ttk.Label(buttons, text='拖动框选。Enter 确认，Esc 取消。').pack(side='left')
+    hint = ttk.Label(buttons, text=instructions, wraplength=max(205, view_width - 245))
+    hint.pack(side='left')
     ttk.Button(buttons, text='取消', command=finish).pack(side='right')
     confirm_button = ttk.Button(buttons, text='确认', command=confirm, state='disabled')
     confirm_button.pack(side='right', padx=6)

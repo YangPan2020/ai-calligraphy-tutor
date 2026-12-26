@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from .camera_controls import CONTROLS
-from .capture import CAMERA_BACKENDS, MIN_TRACKING_FPS, NATIVE, RESOLUTIONS
+from .capture import AUTO, CAMERA_BACKENDS, HIGH_HIGHLIGHT_FRACTION, MIN_TRACKING_FPS, NATIVE, RESOLUTIONS
 
 
 class CameraSettings(tk.Toplevel):
@@ -18,6 +18,8 @@ class CameraSettings(tk.Toplevel):
         number = app.cam.get().strip()
         size = app.preferred_resolution(int(number)) if number.isdecimal() else app.camera_resolution
         self.resolution = tk.StringVar(self, size)
+        self.index = tk.StringVar(self, number)
+        self.backend = tk.StringVar(self, app.backend.get())
         self.feed = tk.StringVar(self)
         self.message = tk.StringVar(self)
         self.inputs = {}
@@ -34,13 +36,22 @@ class CameraSettings(tk.Toplevel):
         source.pack(fill='x')
         bar = ttk.Frame(source)
         bar.pack(fill='x')
+        device_bar = ttk.Frame(source)
+        device_bar.pack(fill='x', before=bar, pady=(0, 6))
+        ttk.Label(device_bar, text='设备编号').pack(side='left')
+        ttk.Entry(device_bar, width=5, textvariable=self.index).pack(side='left', padx=6)
+        ttk.Label(device_bar, text='采集后端').pack(side='left')
+        ttk.Combobox(device_bar, width=8, state='readonly', textvariable=self.backend,
+                     values=('自动', *CAMERA_BACKENDS)).pack(side='left', padx=6)
         ttk.Label(bar, text='分辨率').pack(side='left', padx=(0, 10))
         self.picker = ttk.Combobox(bar, values=list(RESOLUTIONS), width=23,
                                    state='readonly', textvariable=self.resolution)
         self.picker.pack(side='left')
         ttk.Button(bar, text='应用并连接', command=self.connect).pack(side='right')
+        ttk.Button(bar, text='重新检测', command=lambda: self.connect(reprobe=True)).pack(side='right', padx=4)
+        ttk.Button(device_bar, text='自动画质连接', command=lambda: self.connect(automatic=True)).pack(side='right')
         ttk.Label(source, textvariable=self.feed).pack(anchor='w', pady=(8, 2))
-        ttk.Label(source, text='自动优先尝试高清 MJPG。快速连接保留设备默认画幅。切换时需重连。',
+        ttk.Label(source, text='常规连接沿用系统画质。需要重新启用自动曝光、对焦和白平衡时，可选「自动画质连接」。',
                   style='Muted.TLabel').pack(anchor='w')
         self.hint = tk.StringVar(self)
         ttk.Label(source, textvariable=self.hint, wraplength=510).pack(anchor='w')
@@ -74,20 +85,31 @@ class CameraSettings(tk.Toplevel):
         refresh = ttk.Button(footer, text='刷新读数', command=self.send)
         refresh.pack(side='left')
         self.buttons.append((refresh, None, 'read'))
+        meter = ttk.Button(footer, text='校准取景画质', command=lambda: self.send(action='meter'))
+        meter.pack(side='left', padx=4)
+        self.buttons.append((meter, None, 'meter'))
         save = ttk.Button(footer, text='保存为本机默认', command=self.save_defaults)
         save.pack(side='left', padx=8)
         self.buttons.append((save, None, 'save'))
         ttk.Button(footer, text='完成', command=self.destroy).pack(side='right')
         self.refresh()
 
-    def connect(self):
+    def connect(self, *, automatic=False, reprobe=False):
         if self.app.writer is not None or self.app.roi_window is not None:
             self.message.set('请先结束录像或关闭框选窗口。')
             return
         if self.pending:
             self.message.set('正在调节镜头，请稍后再连接。')
             return
-        if self.app.open_cam(resolution=self.resolution.get()):
+        number = self.index.get().strip()
+        if not number.isdecimal():
+            self.message.set('请输入非负整数设备编号。')
+            return
+        self.app.cam.set(number)
+        self.app.backend.set(self.backend.get())
+        if automatic:
+            self.resolution.set(AUTO)
+        if self.app.open_cam(resolution=self.resolution.get(), automatic_controls=automatic, reprobe=reprobe):
             self.message.set('正在连接并应用设备设置…')
 
     def send(self, key=None, action='read'):
@@ -103,6 +125,11 @@ class CameraSettings(tk.Toplevel):
             except ValueError:
                 self.message.set('请输入有效数字。')
                 return
+        if action == 'meter':
+            if self.app.writer is not None or self.app.roi_window is not None:
+                self.message.set('请先结束录像或关闭框选窗口。')
+                return
+            value = self.app.paper_meter_region()
         if camera.request_control(key, action, value):
             self.pending = True
             self.message.set('正在读取设备反馈…')
@@ -115,7 +142,7 @@ class CameraSettings(tk.Toplevel):
         except (OSError, ValueError) as error:
             self.message.set(f'保存默认参数失败：{error}')
         else:
-            self.message.set('已保存，下次连接同一编号和后端时自动应用。')
+            self.message.set('已保存设备编号及当前后端的手动参数。')
 
     def refresh(self):
         camera = self.app.cap
@@ -131,14 +158,30 @@ class CameraSettings(tk.Toplevel):
             backend = next((name for name, code in CAMERA_BACKENDS.items() if code == camera.active_backend), '')
             fps = f' · {camera.fps:.1f} 帧/秒' if camera.fps is not None else ''
             requested = RESOLUTIONS[camera.resolution]
-            note = ' · 请求档位未生效' if requested and requested != (w,h) else ''
+            if requested and requested != (w,h):
+                note = ' · 所选档位未生效，已回退'
+            elif getattr(camera, 'quick_fallback', False):
+                note = ' · 已恢复可用画幅'
+            else:
+                note = ''
+            if not self.loaded and self.resolution.get() == camera.resolution and self.app.camera_resolution != camera.resolution:
+                self.resolution.set(self.app.camera_resolution)
             codec = f' · {camera.format_name}' if camera.format_name else ''
             self.feed.set(f'设备 {camera.index} · {w} × {h} · {backend}{codec}{fps}{note}')
-            if camera.fps is not None and camera.fps < MIN_TRACKING_FPS:
+            if getattr(camera, 'highlight_fraction', 0) >= HIGH_HIGHLIGHT_FRACTION:
+                self.hint.set('取景高光偏亮。可点「校准取景画质」让摄像头重新测光。')
+            elif camera.fps is not None and camera.fps < MIN_TRACKING_FPS:
                 self.hint.set('取景帧率较低，建议选自动或降低一档分辨率。')
+            elif camera.controls.get('focus', (None, None))[1] is True:
+                self.hint.set('自动对焦已开启。调整书写距离后，稍等画面稳定再落笔。')
+            elif camera.controls.get('focus', (None, None))[0] is None:
+                self.hint.set('设备未返回对焦读数。若笔画模糊，请检查镜头调焦环和书写距离。')
             else:
-                self.hint.set('广角镜头可先框选纸面。待对焦稳定后，可点「锁定当前」。')
-            if camera.control_result is not self.result:
+                self.hint.set('对焦未处于自动模式。可尝试开启自动，或按实际笔画清晰度调焦。')
+            framing = getattr(camera, 'paper_zoom_message', None)
+            if isinstance(framing, str) and framing:
+                self.hint.set(self.hint.get() + '\n' + framing)
+            if camera.control_result is not None and camera.control_result is not self.result:
                 self.result = camera.control_result
                 self.pending = False
                 self.message.set(self.result[2])
@@ -148,13 +191,22 @@ class CameraSettings(tk.Toplevel):
                 self.message.set('已连接，请按实际画面调整参数。')
         else:
             self.hint.set('')
-            if camera is None:
+            failure = self.app.camera_error
+            if failure:
+                self.feed.set('摄像头未就绪')
+                self.hint.set(failure)
+                self.message.set('请核对设备编号、USB 连接和相机占用情况。')
+            elif camera is None:
                 self.feed.set('尚未连接摄像头')
+            elif camera.using_cached_mode:
+                self.feed.set('正在使用上次档位连接…')
             elif camera.resolution == NATIVE:
                 self.feed.set('正在连接并应用设备设置…')
+            elif getattr(camera, 'probing_resolution', False):
+                self.feed.set('正在检测所选档位…')
             else:
-                self.feed.set('正在检测分辨率…')
-            if changed and not camera:
+                self.feed.set('正在连接摄像头…')
+            if changed and not camera and not failure:
                 self.message.set('未连接，请检查摄像头编号和采集后端。')
         for key, reading in self.readings.items():
             value, auto = camera.controls.get(key, (None, None)) if ready else (None, None)
@@ -166,9 +218,9 @@ class CameraSettings(tk.Toplevel):
                 self.inputs[key].set(f'{value:g}')
         self.loaded = ready
         for button, key, action in self.buttons:
-            lock_available = (action != 'lock' or
-                              (camera is not None and camera.controls.get(key, (None, None))[0] is not None))
-            button.configure(state='normal' if ready and not self.pending and lock_available else 'disabled')
+            available = (action != 'lock' or
+                         (camera is not None and camera.controls.get(key, (None, None))[0] is not None))
+            button.configure(state='normal' if ready and not self.pending and available else 'disabled')
         self.refresh_id = self.after(200, self.refresh)
 
     def destroy(self):
