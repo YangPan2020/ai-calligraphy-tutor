@@ -1,6 +1,6 @@
 """Lightweight temporal paper and persistent-ink tracking in camera coordinates."""
 from dataclasses import dataclass, replace
-from .capture_lighting import choose_clear_capture, ink_density, paper_balance, recognition_tones
+from .capture_lighting import choose_clear_capture, fixed_shadow_reference, ink_density, paper_balance, recognition_tones
 from .settled_glyph import SettledGlyphDetector
 
 import cv2
@@ -23,6 +23,7 @@ class WritingUpdate:
     status: str = '寻找光照均匀的纸面…'
     ink_mask: np.ndarray | None = None
     capture: np.ndarray | None = None
+    shadow_compensated: bool = False
 
 
 def find_paper(image):
@@ -201,6 +202,7 @@ class WritingTracker:
             self.settled = SettledGlyphDetector()
             self.manual = None
             self.balance = None
+            self.fixed_shadow = None
             self.calibrated = False
         self.recent_frames = []
         self.paper = None
@@ -262,9 +264,17 @@ class WritingTracker:
         sx,sy = view.shape[1]/width,view.shape[0]/height
         if not self.calibrated:
             self.balance = paper_balance(view, self.manual is not None)
-            self.calibrated = True
         if self.balance is not None:
             view = cv2.LUT(view, self.balance)
+        if not self.calibrated:
+            paper = (0, 0, view.shape[1], view.shape[0]) if self.manual else find_preview_paper(view)
+            self.fixed_shadow = fixed_shadow_reference(view, paper, hand_color(view))
+            self.calibrated = True
+        shadow_gain = self.fixed_shadow.aligned_gain(view) if self.fixed_shadow is not None else None
+        if shadow_gain is not None:
+            skin = hand_color(view)
+            gain = np.where(skin != 0, 1, shadow_gain)
+            view = np.clip(view * gain[:, :, None], 0, 255).astype(np.uint8)
         bounds = (0, 0, width, height) if self.manual else None
         update = self._track_ink(frame, now, bounds, view)
         if min(view.shape[:2]) < 20:
@@ -275,6 +285,10 @@ class WritingTracker:
         earlier = self.recent_frames
         self.recent_frames = (earlier[-1:] + [(now, frame)]) if self.settled.pending else []
         if not self.settled.had_hand and expected_aspect is None:
+            if shadow_gain is not None and update.completed and update.glyph is not None:
+                x, y, w, h = update.glyph
+                area = shadow_gain[round(y*sy):round((y+h)*sy), round(x*sx):round((x+w)*sx)]
+                update = replace(update, shadow_compensated=bool(np.any(area > 1)))
             return update
         tip = self.settled.tip
         if tip is not None:
@@ -288,12 +302,19 @@ class WritingTracker:
         x0,y0 = round(x/sx),round(y/sy)
         x1,y1 = round((x+w)/sx),round((y+h)/sy)
         mask = cv2.dilate(mark,np.ones((3,3),np.uint8))
+        shadow = None
+        if shadow_gain is not None:
+            # The dark original under a shadow must not refill the ink margin.
+            shadow = shadow_gain[y:y+h,x:x+w] > 1
+            mask[shadow] = mark[shadow]
         mask = cv2.resize(mask,(x1-x0,y1-y0),interpolation=cv2.INTER_NEAREST)
         if found is not None and scale < 1:
             # Recover a one-pixel edge lost when the tracking grid was reduced.
             # Only existing dark pixels adjacent to supported ink can return.
             gray = cv2.cvtColor(frame[y0:y1,x0:x1],cv2.COLOR_BGR2GRAY)
             dark = (gray < 128).astype(np.uint8)
+            if shadow is not None:
+                dark[cv2.resize(shadow.astype(np.uint8), (x1-x0,y1-y0), interpolation=cv2.INTER_NEAREST) != 0] = 0
             mask |= dark & cv2.dilate(mask & dark,np.ones((3,3),np.uint8))
         if found is None:
             status = ('还在等待另一侧笔画…' if self.settled.waiting_for_side
@@ -318,6 +339,7 @@ class WritingTracker:
             mask |= cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel) & dark & bright
         return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,completed=True,
                        capture=capture.copy(),
+                       shadow_compensated=shadow is not None and bool(shadow.any()),
                        finish_event='settled_glyph',status='纸面已露出，已截取单字。',
                        trajectory=path or inside(update.trajectory),stroke_tracks=tracks)
 

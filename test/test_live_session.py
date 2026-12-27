@@ -12,12 +12,22 @@ import cv2
 import numpy as np
 
 from calligraphy_tutor.app import App
-from calligraphy_tutor.automatic_tutor import capture_gap, read_live_character, same_character
+from calligraphy_tutor.automatic_tutor import capture_gap, live_ocr_crop, read_live_character, same_character
 from calligraphy_tutor.speech_output import speak
 from calligraphy_tutor.writing_tracker import WritingUpdate
 
 
 class LiveWorkerTests(unittest.TestCase):
+    def test_shadow_capture_sends_isolated_ink_to_the_first_recognition(self):
+        frame = np.full((80,90,3),255,np.uint8)
+        cv2.rectangle(frame,(24,21),(64,59),(15,15,15),4)
+        original = frame.copy()
+        original[:,45:] //= 3
+        tracking = {'finish_event':'settled_glyph', 'shadow_compensated':True}
+        with patch('calligraphy_tutor.automatic_tutor.verify_character', return_value='田') as read:
+            self.assertEqual(read_live_character(frame,original,tracking,None,'local',Event()),'田')
+        np.testing.assert_array_equal(read.call_args.args[0],live_ocr_crop(frame))
+
     def test_manual_retry_reads_a_tighter_crop_without_relabeling_it(self):
         frame = np.full((100,140,3), 235, np.uint8)
         cv2.rectangle(frame, (50,31), (88,66), (15,15,15), 4)
@@ -140,6 +150,16 @@ class LiveSessionTests(unittest.TestCase):
         def delayed(*, target, daemon):
             return Mock(start=lambda: self.jobs.append(target))
         stack.enter_context(patch('calligraphy_tutor.app.threading.Thread', side_effect=delayed))
+
+    def test_page_capture_retains_native_pixels_around_detected_paper(self):
+        ui = self.ui
+        frame = np.random.default_rng(3).integers(0,256,(240,400,3),dtype=np.uint8)
+        ui.frame, ui.frame_time = frame, time.monotonic()
+        with patch.object(ui, 'detect_camera_paper', return_value=(30,20,330,190)), \
+                patch.object(ui, 'submit_auto') as submit:
+            ui.capture_page()
+        self.assertTrue(submit.call_args.kwargs['whole_page'])
+        np.testing.assert_array_equal(submit.call_args.args[0], frame[8:222,18:372])
 
     def test_page_keys_change_the_reference_and_preserve_live_mode(self):
         ui = self.ui

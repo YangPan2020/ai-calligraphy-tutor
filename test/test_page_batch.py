@@ -4,12 +4,46 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import patch
 
+import cv2
 import numpy as np
 
-from calligraphy_tutor.automatic_tutor import assess_page, recognize_page
+from calligraphy_tutor.automatic_tutor import assess_page, recognize_page, valid_glyphs
 
 
 class PageBatchTests(unittest.TestCase):
+    def test_batch_recovers_a_detached_stroke_outside_the_model_box(self):
+        page = np.full((250,400,3),242,np.uint8)
+        cv2.rectangle(page,(90,60),(137,153),(27,27,27),8)
+        cv2.line(page,(165,63),(165,147),(23,23,23),9)
+        cv2.rectangle(page,(218,60),(284,153),(27,27,27),8)
+        def box(x,y,right,bottom):
+            return [round(x*1000/400),round(y*1000/250),round(right*1000/400),round(bottom*1000/250)]
+        detections = [{'char':'訓','box':box(75,48,155,162)},
+                      {'char':'日','box':box(209,49,292,161)}]
+        items = list(valid_glyphs(page,detections,whole_page=True))
+        self.assertEqual(len(items),2)
+        _,(x,y,right,bottom),crop = items[0]
+        self.assertGreater(right,170)
+        self.assertLess(right,210)
+        np.testing.assert_array_equal(crop,page[y:bottom,x:right])
+
+    def test_batch_flags_ink_cut_off_by_the_camera_before_reading_or_scoring(self):
+        page = np.full((180,240,3),245,np.uint8)
+        cv2.rectangle(page,(65,-12),(117,75),(15,15,15),8)
+        box = (45,0,136,95)
+        crop = page[:95,45:136]
+        with TemporaryDirectory() as directory, patch('calligraphy_tutor.automatic_tutor.evaluate') as evaluate:
+            from unittest.mock import Mock
+            library = Mock(root=Path(directory))
+            verify = Mock(return_value='日')
+            items = list(assess_page(page,'颜勤礼碑',Path(directory)/'batch',library,'local',Event(),
+                                     recognize=lambda _: [('日',box,crop)],verify=verify,whole_page=True))
+            verify.assert_not_called()
+            evaluate.assert_not_called()
+            self.assertTrue((items[0]['folder']/'final.jpg').is_file())
+        self.assertFalse(items[0]['confirmed'])
+        self.assertEqual(items[0]['report']['clipped_edges'],['上'])
+
     def test_qwen4_page_uses_specialist_boxes_and_verification_with_qwen4_review(self):
         crop = np.full((60, 60, 3), 255, np.uint8)
         selection = 'qwen4:35b-a3b'

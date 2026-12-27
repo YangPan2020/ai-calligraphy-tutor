@@ -12,6 +12,7 @@ from .passage_match import align_passage, expected_passage_entries, load_passage
 from .comparison import compare, ink_mask, normalized
 from .settled_glyph import SettledGlyphDetector
 from .capture_lighting import glare_in_ink
+from .page_glyphs import expand_glyph_box, glyph_clipped_edges, page_ink_mask
 from .vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from .engine import evaluate, geometry, image_part, read_image, save_image
 from .study_scoring import study_overlay
@@ -86,7 +87,7 @@ def refine_box(page, bounds):
 
 def valid_glyphs(page, items, *, whole_page=False):
     height, width = page.shape[:2]
-    used = []
+    detections = []
     for entry in items[:BOX_LIMIT]:
         if not isinstance(entry, dict):
             continue
@@ -100,19 +101,23 @@ def valid_glyphs(page, items, *, whole_page=False):
             continue
         x0, y0 = round(left * width / 1000), round(top * height / 1000)
         x1, y1 = round(right * width / 1000), round(bottom * height / 1000)
-        original = (x0,y0,x1,y1)
-        x0,y0,x1,y1 = refine_box(page,original)
+        if not whole_page or min(x1-x0, y1-y0) >= 26:
+            detections.append((char, (x0,y0,x1,y1)))
+    boxes = [box for _,box in detections]
+    ink = page_ink_mask(page) if whole_page and detections else None
+    used = []
+    for char, original in detections:
+        if whole_page:
+            x0,y0,x1,y1 = expand_glyph_box(ink, original, boxes)
+        else:
+            x0,y0,x1,y1 = refine_box(page,original)
         if min(x1-x0, y1-y0) < 26:
             continue
         if any(max(0,min(x1,c)-max(x0,a))*max(0,min(y1,d)-max(y0,b)) >
                0.45 * min((x1-x0)*(y1-y0),(c-a)*(d-b)) for a,b,c,d in used):
             continue
         crop = page[y0:y1, x0:x1].copy()
-        if whole_page:
-            prepared = prepare_target_crop(crop)
-            if prepared is not None:
-                crop = prepared
-        else:
+        if not whole_page:
             try:
                 if geometry(crop)['警告']:
                     continue
@@ -162,7 +167,13 @@ def recognize_page(page, model=DEFAULT_MODEL, *, cancel=None, whole_page=False, 
                 if (center < seam) == (offset == 0):
                     tiled.append((char,(offset+x0,y0,offset+x1,y1),crop))
         if len(tiled) > len(items):
-            items = tiled
+            # A tile edge is not a page edge. Recut on the original photo.
+            ink = page_ink_mask(page)
+            boxes = [box for _,box,_ in tiled]
+            items = []
+            for char,box,_ in tiled:
+                x0,y0,x1,y1 = expand_glyph_box(ink, box, boxes)
+                items.append((char, (x0,y0,x1,y1), page[y0:y1,x0:x1].copy()))
     if not whole_page or not items:
         return items
     columns = []
@@ -247,13 +258,14 @@ def read_live_character(frame, original, tracking, selection, model, cancel):
     # Never include the selected character or an earlier reading in the prompt.
     manual = tracking.get('finish_event') == 'manual_glyph'
     use_camera = tracking.get('finish_event') in ('settled_glyph', 'manual_glyph') and original is not None
-    source = original if use_camera else frame
+    isolated_first = bool(tracking.get('shadow_compensated'))
+    source = original if use_camera and not isolated_first else frame
     first = verify_character(live_ocr_crop(source), model, cancel=cancel)
     if (cancel.is_set() or not use_camera or (not selection and (first or not manual))
             or (selection and same_character(selection['character'], first))):
         return first
     target = selection['character'] if selection else None
-    tracking['camera_reading'] = first
+    tracking['isolated_reading' if isolated_first else 'camera_reading'] = first
     second = None
     if manual:
         # A generous manual box can make the glyph tiny after model resizing.
@@ -404,20 +416,28 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
     nearby = {}
     confirmed_readings = []
     context_reviews = {}
+    clipped = {}
     detection_count = len(items)
     if whole_page:
+        ink = page_ink_mask(frame)
         confirmed_chars = set()
         skipped_positions = set()
-        for position, (candidate, _, crop) in enumerate(items, 1):
+        for position, (candidate, (x,y,right,bottom), crop) in enumerate(items, 1):
             if cancel.is_set():
                 return
+            region = ink[y:bottom,x:right]
+            edges = glyph_clipped_edges(ink,(x,y,right,bottom)) if region.size and region.shape == crop.shape[:2] else []
+            if edges:
+                clipped[position-1] = edges
+                confirmed_readings.append(None)
+                continue
             if candidate in confirmed_chars:
                 skipped_positions.add(position - 1)
                 confirmed_readings.append(None)
                 continue
             if review_progress is not None:
                 review_progress(position, detection_count)
-            reading = read_character(crop)
+            reading = read_character(live_ocr_crop(crop))
             confirmed_readings.append(reading)
             if same_character(candidate, reading):
                 confirmed_chars.add(candidate)
@@ -427,19 +447,24 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         # Keep the order of first sightings. A later confirmed copy can replace
         # the first crop when its reading disagrees, without moving that character.
         first_positions = {}
+        readable_positions = {}
         selected_positions = {}
         for position, ((char, _, _), reading) in enumerate(zip(items, confirmed_readings)):
             first_positions.setdefault(char, position)
+            if position not in clipped:
+                readable_positions.setdefault(char, position)
             if same_character(char, reading):
                 selected_positions.setdefault(char, position)
-        selected = [selected_positions.get(char, first) for char, first in first_positions.items()]
+        selected = [selected_positions.get(char, readable_positions.get(char, first))
+                    for char, first in first_positions.items()]
         observations = [
             {"candidate": char, "reading": reading, "box": list(box),
-             "skipped_duplicate": position in skipped_positions}
+             "skipped_duplicate": position in skipped_positions, "clipped_edges": clipped.get(position, [])}
             for position, ((char, box, _), reading) in enumerate(zip(items, confirmed_readings))
         ]
         items = [items[position] for position in selected]
         confirmed_readings = [confirmed_readings[position] for position in selected]
+        clipped = {i:clipped[position] for i,position in enumerate(selected) if position in clipped}
 
         if selection is None:
             passage_entries = load_passage_entries(library.root, work)
@@ -455,7 +480,7 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                 if cancel.is_set():
                     return
                 candidate,box,crop = items[i]
-                if same_character(candidate, confirmed_readings[i]):
+                if i in clipped or same_character(candidate, confirmed_readings[i]):
                     continue
                 try:
                     reference,_ = library.load(entry['ref_id'])
@@ -490,6 +515,22 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
     for index,(char,box,crop) in enumerate(items,1):
         if cancel.is_set():
             break
+        if index-1 in clipped:
+            edges = clipped[index-1]
+            attempt = folder/'attempts'/f'{index:02d}'
+            attempt.mkdir(parents=True, exist_ok=True)
+            save_image(attempt/'final.jpg',crop)
+            report = {'status':'PAGE_GLYPH_CLIPPED','work':work,'character':char,
+                      'clipped_edges':edges,
+                      'error':f'习作的{"、".join(edges)}侧笔迹触边，暂不识字评分。请让整张纸和边缘笔画完整入镜后重拍。'}
+            (attempt/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')
+            yield {'char':char,'box':box,'folder':attempt,'confirmed':False,'detected':None,
+                   'has_reference':False,'pinned':False,'index':index,'total':len(items),
+                   'detection_count':detection_count,'report':report}
+            continue
+        if whole_page:
+            # Padding is safe only after checking the unpadded crop on the page.
+            crop = cv2.copyMakeBorder(crop,4,4,4,4,cv2.BORDER_CONSTANT,value=(255,255,255))
         confirmed = confirmed_readings[index - 1] if whole_page else read_character(crop)
         if cancel.is_set():
             break

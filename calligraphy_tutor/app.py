@@ -594,6 +594,7 @@ class App:
                     cleaned = isolate_new_ink(finished, result.ink_mask)
                     event = {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
                              'camera_size_wh':self.frame.shape[1::-1],
+                             'shadow_compensated':result.shadow_compensated,
                              'ink_events':result.count, 'finish_event':result.finish_event,
                              'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}
                     prepared = self.prepare_live_attempt(cleaned, finished, event, self.selected_numbered_entry())
@@ -653,6 +654,13 @@ class App:
             return
         try:
             paper = self.detect_camera_paper() if self.frame is not None else None
+            if paper is not None:
+                x,y,w,h = paper
+                pad = max(12, round(min(w,h)*.04))
+                left,top = max(0,x-pad),max(0,y-pad)
+                right = min(self.frame.shape[1],x+w+pad)
+                bottom = min(self.frame.shape[0],y+h+pad)
+                paper = left,top,right-left,bottom-top
             frame = self.crop(region=paper)
         except ValueError as error:
             self.status.set(str(error))
@@ -866,7 +874,9 @@ class App:
             elif kind == 'report':
                 self.auto_items.append(value)
                 resolution = value.get('reference_resolution')
-                if not value['confirmed']:
+                if value['report'].get('status') == 'PAGE_GLYPH_CLIPPED':
+                    label = '笔画触边 · 待重拍'
+                elif not value['confirmed']:
                     label = '识字待确认 · 有邻页候选' if value.get('nearby_candidates') else '识字待确认'
                 elif resolution == 'passage':
                     label = f"原帖 #{value['reference_number']:04d}"
@@ -993,7 +1003,8 @@ class App:
         if not item.get('confirmed', True):
             detected = item.get('detected')
             readout = f'单字复核读作「{detected}」' if detected else '单字复核未能确认字形'
-            self.output.insert('end',f"{readout}。当前目标或候选为「{item['char']}」，暂停同字评分。\n\n")
+            if item['report'].get('status') != 'PAGE_GLYPH_CLIPPED':
+                self.output.insert('end',f"{readout}。当前目标或候选为「{item['char']}」，暂停同字评分。\n\n")
             if self.live_enabled and item.get('pinned') and detected and detected != item['char']:
                 for direction,button in ((1,'下一字'),(-1,'上一字')):
                     adjacent = self.adjacent_reference(direction)
@@ -1019,7 +1030,9 @@ class App:
                               + ('（裁图不可评分）' if not h['ref_id'] else '') for h in hints)
             self.output.insert('end',f'根据同页或邻页的已定位字找到：{labels}。仅供核对，不计同字分。\n\n')
         confirmed = item.get('confirmed', True)
-        if confirmed:
+        if item['report'].get('status') == 'PAGE_GLYPH_CLIPPED':
+            self.practice_status.set('笔画触边 · 待重拍')
+        elif confirmed:
             suffix = ' · 点评生成中' if item['report'].get('status') == 'PENDING' else ''
             self.practice_status.set(f"已识别「{item['char']}」{suffix}")
         else:

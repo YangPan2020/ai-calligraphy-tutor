@@ -9,6 +9,63 @@ from calligraphy_tutor.writing_tracker import WritingTracker, isolate_new_ink
 
 
 class LiveCharacterTests(unittest.TestCase):
+    def test_fixed_bracket_shadow_with_edge_jitter_keeps_only_new_ink(self):
+        paper = np.full((198,352,3),235,np.uint8)
+        shadowed = paper.copy()
+        cv2.line(shadowed,(167,89),(316,14),(91,84,73),11)
+        cv2.rectangle(shadowed,(126,66),(176,117),(77,70,63),-1)
+        shifted = cv2.warpAffine(shadowed,np.float32([[1,0,2],[0,1,1]]),
+                                 (352,198),borderValue=(235,235,235))
+        mask = np.zeros(paper.shape[:2],np.uint8)
+        cv2.putText(mask,'H',(117,110),0,1.25,1,5)
+        written = shifted.copy()
+        written[mask != 0] = (written[mask != 0]*.27).astype(np.uint8)
+        tracker = WritingTracker()
+        frames = [shadowed]*8 + [shifted]*14 + [written]*19 + [written]*10
+        updates = [tracker.update(frame,i/10,expected_aspect=1) for i,frame in enumerate(frames)]
+        self.assertIsNotNone(tracker.fixed_shadow)
+        self.assertFalse(any(u.completed for u in updates[:22]))
+        captures = [u for u in updates[22:] if u.completed]
+        self.assertEqual(len(captures),1)
+        capture = captures[0]
+        self.assertTrue(capture.shadow_compensated)
+        x,y,w,h = capture.glyph
+        np.testing.assert_array_equal(capture.capture, written[y:y+h,x:x+w])
+        wanted = mask[y:y+h,x:x+w] != 0
+        found = capture.ink_mask != 0
+        self.assertGreater(np.count_nonzero(wanted & found)/mask.sum(), .87)
+        self.assertLess(np.count_nonzero(found & ~wanted), mask.sum()*.55)
+
+    def test_border_shadow_does_not_merge_with_a_glyph_written_without_a_visible_tip(self):
+        blank = np.full((198,352,3),235,np.uint8)
+        shadow = blank.copy()
+        cv2.line(shadow,(4,193),(248,193),(18,18,18),2)
+        finished = shadow.copy()
+        cv2.putText(finished,'H',(31,185),0,1.5,(16,16,16),6)
+        tracker = WritingTracker()
+        updates = [tracker.update(frame,i/10,expected_aspect=1) for i,frame in enumerate(
+            [blank]*7 + [shadow]*7 + [finished]*20)]
+        self.assertTrue(all(update.brush_tip is None for update in updates))
+        captures = [update for update in updates if update.completed]
+        self.assertEqual(len(captures),1)
+        x,y,w,h = captures[0].glyph
+        self.assertLess(w,55)
+        self.assertTrue(captures[0].ink_mask[184-y,37-x])
+        self.assertFalse(captures[0].ink_mask[-1].any())
+        self.assertTrue(any(update.ink_mask is not None and not update.completed
+                            for update in updates[15:20]))
+
+    def test_grouping_padding_at_roi_edge_is_safe_only_for_wholly_visible_ink(self):
+        blank = np.full((198,352,3),235,np.uint8)
+        for baseline, expected in ((193,1), (199,0)):
+            with self.subTest(baseline=baseline):
+                written = blank.copy()
+                cv2.putText(written,'H',(31,baseline),0,1.5,(16,16,16),6)
+                tracker = WritingTracker()
+                updates = [tracker.update(frame,i/10,expected_aspect=1) for i,frame in enumerate(
+                    [blank]*7 + [written]*20)]
+                self.assertEqual(sum(u.completed for u in updates),expected)
+
     def test_padding_keeps_camera_pixels_and_proportions(self):
         crop = np.full((21,35,3),218,np.uint8)
         crop[5:15,7:10] = 12

@@ -5,6 +5,21 @@ import numpy as np
 from .capture_lighting import paper_contrast
 
 
+def _remove_border_ink(novel, ink):
+    """Exclude long paper/desk edges before the glyph grouping halo can join them."""
+    height, width = ink.shape
+    margin = max(3, round(min(ink.shape)*.06))
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(ink)
+    x, y, w, h, _ = stats.T
+    longest_glyph = min(ink.shape)*.47
+    horizontal = ((y < margin) | (y+h > height-margin)) & (w > longest_glyph) & (w >= 4*h)
+    vertical = ((x < margin) | (x+w > width-margin)) & (h > longest_glyph) & (h >= 4*w)
+    border = horizontal | vertical
+    border[0] = False
+    if border.any():
+        novel[border[labels]] = 0
+
+
 def held_tip(gray, channels, skin, change):
     """Trace a warm wooden shaft beside the grip to its dark distal end."""
     blue, green, red = channels
@@ -392,6 +407,7 @@ class SettledGlyphDetector:
         self.prior_ink[self.covered_start & (self.paper_exposure >= 16)] = 0
         self.blank |= (self.paper_exposure >= 4) & (self.prior_ink == 0)
         novel = ink & self.blank.astype(np.uint8)
+        _remove_border_ink(novel, ink)
         self.ink_seen[(novel != 0) & (self.ink_seen == 0)] = self.frame_number
         self.ink_seen[paper] = 0
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))
@@ -473,11 +489,17 @@ class SettledGlyphDetector:
                     best = distance
         next_pending = {}
         newest = None
+        preview_ink = 0
         for index,box in enumerate(stats[1:],1):
             x,y,w,h,_ = box
             if min(w,h)<15 or max(w,h)>min(gray.shape)*.47:
                 continue
-            if x == 0 or y == 0 or x+w == gray.shape[1] or y+h == gray.shape[0]:
+            # A grouping halo may reach the frame edge although the ink fits.
+            # Actual ink on the boundary remains unsafe to score.
+            if ((x == 0 and np.any(novel[y:y+h,0] & (labels[y:y+h,0] == index)))
+                    or (y == 0 and np.any(novel[0,x:x+w] & (labels[0,x:x+w] == index)))
+                    or (x+w == gray.shape[1] and np.any(novel[y:y+h,-1] & (labels[y:y+h,-1] == index)))
+                    or (y+h == gray.shape[0] and np.any(novel[-1,x:x+w] & (labels[-1,x:x+w] == index)))):
                 continue
             # A wider camera view should not raise the cutoff for isolated dots.
             if expected_marks and max(w,h) < 22:
@@ -552,6 +574,11 @@ class SettledGlyphDetector:
             key = (x,y,w,h)
             repeats = 1 + max((v for k,v in self.pending.items() if max(abs(a-b) for a,b in zip(k,key)) <= 2),default=0)
             next_pending[key] = repeats
+            # The tip supplies live feedback when visible. Away from it,
+            # show the exposed, repeatedly observed ink while it settles.
+            if self.tip is None and not self.waiting_for_side and repeats >= 2 and n > preview_ink:
+                self.preview = key, mark.astype(np.uint8)
+                preview_ink = n
             # A revision already passed the added-stroke test, including
             # compact late dots that occupy less than ten percent of the glyph.
             required = 4 if stable_ink or not expected_aspect else 8
