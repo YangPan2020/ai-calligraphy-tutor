@@ -11,7 +11,7 @@ import requests
 from .passage_match import align_passage, expected_passage_entries, load_passage_entries, nearby_reference_hints
 from .comparison import compare, ink_mask, normalized
 from .settled_glyph import SettledGlyphDetector
-from .capture_lighting import glare_in_ink
+from .capture_lighting import clipped_edges, glare_in_ink, ink_density
 from .page_glyphs import expand_glyph_box, glyph_clipped_edges, page_ink_mask
 from .vision_adapter import DEFAULT_ENGINE, DEFAULT_MODEL, LocalVisionAdapter
 from .engine import evaluate, geometry, image_part, read_image, save_image
@@ -531,13 +531,22 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
         if whole_page:
             # Padding is safe only after checking the unpadded crop on the page.
             crop = cv2.copyMakeBorder(crop,4,4,4,4,cv2.BORDER_CONSTANT,value=(255,255,255))
-        confirmed = confirmed_readings[index - 1] if whole_page else read_character(crop)
+        live_cut = ()
+        if tracking and tracking.get('finish_event') == 'settled_glyph':
+            live_cut = tracking.get('clipped_sides')
+            if live_cut is None and capture_source is not None and not tracking.get('shadow_compensated'):
+                live_cut = clipped_edges(ink_density(capture_source) > .29)
+        confirmed = None
+        if whole_page:
+            confirmed = confirmed_readings[index - 1]
+        elif not live_cut:
+            confirmed = read_character(crop)
         if cancel.is_set():
             break
-        gap = None
+        gap = '、'.join(live_cut)+'侧笔画' if live_cut else None
         selected_reference = None
         if (tracking and tracking.get('finish_event') in ('settled_glyph', 'manual_glyph')
-                and selection and selection.get('ref_id')):
+                and not gap and selection and selection.get('ref_id')):
             try:
                 selected_reference = library.load(selection['ref_id'])
                 candidate, _ = selected_reference
@@ -624,20 +633,24 @@ def assess_page(frame, work, folder, library, model, cancel, *, recognize=None, 
                     save_image(attempt/'nearby-overlay.jpg', overlay)
                 except (OSError, ValueError, cv2.error):
                     pass
-        if tracking is not None and selection is not None and not confirmed_glyph:
+        if tracking is not None and (selection is not None or live_cut) and not confirmed_glyph:
             attempt.mkdir(parents=True,exist_ok=True)
             save_image(attempt/'final.jpg',crop)
             report = {'status':'LIVE_GLYPH_UNCONFIRMED','work':work,'character':char,
                       'detected':confirmed,'reference_source':'',
-                      'reference_number':selection.get('number'), 'reference_id':selection.get('ref_id'),
+                      'reference_number':(selection or {}).get('number'), 'reference_id':(selection or {}).get('ref_id'),
                       'error':'没有从当前笔迹确认目标字。保留习作，继续跟踪新笔迹。'}
             if tracking.get('finish_event') == 'manual_glyph':
                 report['error'] = '已保留手动框取的习作，但复核仍未确认目标字。请核对原帖字位和习作，不计同字分。'
-            if gap:
+            if live_cut:
+                report['capture_gap'] = gap
+                report['error'] = (f'原始习作的{gap}被截断，暂不评分。'
+                                   '移开手和笔后可点「框取本字」，保留完整笔画及四周留白。')
+            elif gap:
                 report['capture_gap'] = gap
                 report['error'] = (f'截取的字与原帖在{gap}处不符，暂不评分。请先核对当前字位。'
                                    '若纸上已写完整，可移开手和笔，点「框取本字」重新取图。')
-            if glare_in_ink(capture_source, cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) < 205):
+            if not live_cut and glare_in_ink(capture_source, cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) < 205):
                 report['possible_glare'] = True
                 report['error'] += ' 笔画中有亮斑，可能是飞白或反光。若有反光，请改用侧面柔光，待墨面反光减弱后点「框取本字」。'
             (attempt/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')

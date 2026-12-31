@@ -74,6 +74,8 @@ class SettledGlyphDetector:
         self.preview = None
         self.waiting_for_side = False
         self.partial_capture = None
+        self.edge_capture = None
+        self.waiting_for_edge = False
         self.submitted = {}
         self.had_hand = False
         self.cell_sizes = []
@@ -97,6 +99,7 @@ class SettledGlyphDetector:
         self.pending.clear()
         self.submitted.clear()
         self.partial_capture = None
+        self.edge_capture = None
         self.cell_sizes.clear()
 
     def next_target(self):
@@ -106,15 +109,17 @@ class SettledGlyphDetector:
         # frame of the next target cannot redefine the whole background.
         for (x,y,w,h), (_,mark) in self.submitted.items():
             self._remember_ink(np.s_[y:y+h,x:x+w], mark)
-        if self.partial_capture is not None:
-            (x,y,w,h), mark = self.partial_capture
-            self._remember_ink(np.s_[y:y+h,x:x+w], mark)
-            self.partial_capture = None
+        for capture in (self.partial_capture,self.edge_capture):
+            if capture is not None:
+                (x,y,w,h), mark = capture
+                self._remember_ink(np.s_[y:y+h,x:x+w], mark)
+        self.partial_capture = self.edge_capture = None
         self.submitted.clear()
         self.pending.clear()
         self.clear_tip_path.clear()
         self.tip = self.preview = None
         self.waiting_for_side = False
+        self.waiting_for_edge = False
         self.last_submitted_ink = self.frame_number
         self.had_hand = False
 
@@ -128,13 +133,13 @@ class SettledGlyphDetector:
         # A moving hand alone leaves features on the rest of the sheet fixed.
         points = cv2.goodFeaturesToTrack(self.last_gray,90,.025,7)
         if points is None:
-            return False
+            return None
         moved,valid,_ = cv2.calcOpticalFlowPyrLK(self.last_gray,gray,points,None)
         if moved is None:
-            return False
+            return None
         ok = valid.ravel().astype(bool)
         if ok.sum()<12:
-            return False
+            return None
         origin = points.reshape(-1,2)[ok]
         destination = moved.reshape(-1,2)[ok]
         h,w = gray.shape
@@ -144,11 +149,55 @@ class SettledGlyphDetector:
         clear = skin[xy[:,1],xy[:,0]] == 0
         origin,destination = origin[clear],destination[clear]
         if len(origin) < 12:
-            return False
+            return None
         delta = destination-origin
         median = np.median(delta,axis=0)
         agree = np.linalg.norm(delta-median,axis=1)<2.2
-        return np.linalg.norm(median)>1.2 and agree.sum()>=12 and min(np.ptp(origin[agree],axis=0))>32
+        if np.linalg.norm(median)>1.2 and agree.sum()>=12 and min(np.ptp(origin[agree],axis=0))>32:
+            return median
+        return None
+
+    def _align_sheet(self, dx, dy):
+        """Carry the earlier sheet forward without learning new writing as background."""
+        height,width = self.previous.shape
+
+        def shift(array):
+            moved = np.roll(array,(dy,dx),axis=(0,1))
+            if dy > 0:
+                moved[:dy] = 0
+            elif dy < 0:
+                moved[dy:] = 0
+            if dx > 0:
+                moved[:,:dx] = 0
+            elif dx < 0:
+                moved[:,dx:] = 0
+            return moved
+
+        def translated(box):
+            x,y,w,h = box
+            return x+dx,y+dy,w,h
+
+        def fits(box):
+            x,y,w,h = box
+            return x>=0 and y>=0 and x+w<=width and y+h<=height
+
+        self.blank = shift(self.blank)
+        self.prior_ink = shift(self.prior_ink)
+        self.covered_start = shift(self.covered_start)
+        self.paper_exposure = shift(self.paper_exposure)
+        self.activity = shift(self.activity)
+        self.ink_seen = shift(self.ink_seen)
+        self.last_gray = shift(self.last_gray)
+        self.submitted = {new:item for box,item in self.submitted.items() if fits(new := translated(box))}
+        for attr in ('partial_capture','edge_capture'):
+            capture = getattr(self,attr)
+            if capture is not None:
+                box,mark = capture
+                new = translated(box)
+                setattr(self,attr,(new,mark) if fits(new) else None)
+        self.pending.clear()
+        self.clear_tip_path.clear()
+        self.tip = None
 
     def _overlapping_capture(self, box):
         x,y,w,h = box
@@ -339,7 +388,7 @@ class SettledGlyphDetector:
         # Three observations at a slower camera rate can cover the same
         # clear interval as four at 10 Hz. A stalled camera is never evidence.
         if now is not None:
-            if self.sample_times and not 0 < now-self.sample_times[-1] <= .25:
+            if self.sample_times and not 0 < now-self.sample_times[-1] <= .45:
                 self.pending.clear()
                 self.sample_times.clear()
             self.sample_times = self.sample_times[-2:] + [now]
@@ -347,6 +396,7 @@ class SettledGlyphDetector:
             self.sample_times.clear()
         self.preview = None
         self.waiting_for_side = False
+        self.waiting_for_edge = False
         self.frame_number += 1
         gray = cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)
         # Area downsampling turns fine, dark strokes grey. Use the exposed
@@ -357,14 +407,12 @@ class SettledGlyphDetector:
         skin = ((skin != 0) & (red-green > 25) & (red-blue > 35) & (gray > 58)).astype(np.uint8)
         skin = cv2.morphologyEx(skin,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
         contrast = paper_contrast(view)
-        # Keep the geometry of dark strokes intact: thickening their edges
-        # merges neighbours and changes the tests for a complete character.
-        # Add only separate marks that stand out against the local paper.
+        # Local contrast can also supply the grey interior of a stroke with
+        # a darker rim. Keep measured pixels, not a dilation of that rim.
         candidate = ((contrast >= .29) & (skin == 0)).astype(np.uint8)
         _, labels, stats, _ = cv2.connectedComponentsWithStats(candidate)
         keep = (stats[:, cv2.CC_STAT_AREA] >= 4) & (stats[:, cv2.CC_STAT_AREA] < gray.size*.04)
         keep[0] = False
-        keep[labels[cv2.dilate(ink, np.ones((5, 5), np.uint8)) != 0]] = False
         ink |= keep[labels].astype(np.uint8)
         paper = (gray > 148) & (skin == 0) & (ink == 0)
         if self.previous is None or self.previous.shape != gray.shape:
@@ -391,9 +439,15 @@ class SettledGlyphDetector:
         moved_area = np.count_nonzero(change & (skin == 0))
         # Even a modest paper adjustment can shift an old glyph onto pixels
         # which were empty. Check for coherent movement before accepting ink.
-        if moved_area > max(120,gray.size*.009) and self._sheet_shift(gray,skin):
-            self._start_sheet(gray, ink, skin, paper)
-            return None
+        if moved_area > max(120,gray.size*.009):
+            shift = self._sheet_shift(gray,skin)
+            if shift is not None:
+                if np.linalg.norm(shift) > min(gray.shape)*.055:
+                    self._start_sheet(gray, ink, skin, paper)
+                    return None
+                dx,dy = np.rint(shift).astype(int)
+                self._align_sheet(dx,dy)
+                change = cv2.absdiff(gray,self.last_gray) > 24
         # Remember where moving fingers or a moving tip reached an exposed sheet.
         reach = cv2.dilate(skin, np.ones((43,43),np.uint8))
         motion = cv2.dilate((change & ((reach > 0) | (ink != 0))).astype(np.uint8), np.ones((13,13),np.uint8))
@@ -490,17 +544,19 @@ class SettledGlyphDetector:
         next_pending = {}
         newest = None
         preview_ink = 0
+        interval = ((self.sample_times[-1]-self.sample_times[0])/(len(self.sample_times)-1)
+                    if len(self.sample_times) > 1 else .085)
+        ink_age = min(20, max(8, round(1.7/interval)))
         for index,box in enumerate(stats[1:],1):
             x,y,w,h,_ = box
             if min(w,h)<15 or max(w,h)>min(gray.shape)*.47:
                 continue
             # A grouping halo may reach the frame edge although the ink fits.
             # Actual ink on the boundary remains unsafe to score.
-            if ((x == 0 and np.any(novel[y:y+h,0] & (labels[y:y+h,0] == index)))
+            touches_edge = ((x == 0 and np.any(novel[y:y+h,0] & (labels[y:y+h,0] == index)))
                     or (y == 0 and np.any(novel[0,x:x+w] & (labels[0,x:x+w] == index)))
                     or (x+w == gray.shape[1] and np.any(novel[y:y+h,-1] & (labels[y:y+h,-1] == index)))
-                    or (y+h == gray.shape[0] and np.any(novel[-1,x:x+w] & (labels[-1,x:x+w] == index)))):
-                continue
+                    or (y+h == gray.shape[0] and np.any(novel[-1,x:x+w] & (labels[-1,x:x+w] == index))))
             # A wider camera view should not raise the cutoff for isolated dots.
             if expected_marks and max(w,h) < 22:
                 continue
@@ -515,11 +571,11 @@ class SettledGlyphDetector:
             mark = self._include_detached_ink((x,y,w,h), index, labels, stats, novel)
             if previous and not self._new_strokes(previous, (x,y,w,h), mark):
                 continue
+            mx,my,mw,mh = cv2.boundingRect(mark.astype(np.uint8))
             if expected_aspect:
                 # Timer and handwriting can be out of step. Established
                 # cell size is better evidence for a crop than the target's
                 # proportions. Identity is checked separately before scoring.
-                _,_,mw,mh = cv2.boundingRect(mark.astype(np.uint8))
                 normal_size = typical_size and .8*typical_size <= max(w,h) <= 1.35*typical_size
                 lo,hi = (.46,2.1) if normal_size else (.63,1.65)
                 # A narrow radical can still be shown while waiting. Only
@@ -554,7 +610,8 @@ class SettledGlyphDetector:
                 continue
             if np.count_nonzero(skin[y:y+h,x:x+w])>max(45,n*.30):
                 continue
-            inside_change = change[region].sum()
+            footprint = np.s_[y+my:y+my+mh,x+mx:x+mx+mw]
+            inside_change = change[footprint].sum()
             if inside_change > max(6,n*.08) or paper[region].mean()<.41:
                 continue
             # Hands and paperweights can move next to a finished character.
@@ -565,15 +622,17 @@ class SettledGlyphDetector:
             # changes direction. Require a full cell for the short path.
             full_cell = (min(w,h) >= .68*typical_size and max(w,h) >= .78*typical_size
                          if typical_size else min(w,h) >= min(gray.shape)*.14)
-            stable_ink = (full_cell and self.had_hand and n >= 160
-                          and skin[region].sum() < 5 and change[region][mark].sum() <= n*.02
-                          and np.count_nonzero(self.ink_seen[region][mark] <= self.frame_number-20) >= n*.45)
+            stable_ink = (full_cell and n >= 160
+                          and skin[footprint].sum() < 5 and change[region][mark].sum() <= n*.02
+                          and np.count_nonzero(self.ink_seen[region][mark] <= self.frame_number-ink_age) >= n*.45)
             nearby_tip = self.tip and left-10 <= self.tip[0] <= right and top-10 <= self.tip[1] <= bottom
-            if (outside_moving or nearby_tip) and not stable_ink:
+            if (outside_moving and not stable_ink) or (nearby_tip and not (stable_ink and self.had_hand)):
                 continue
             key = (x,y,w,h)
-            repeats = 1 + max((v for k,v in self.pending.items() if max(abs(a-b) for a,b in zip(k,key)) <= 2),default=0)
-            next_pending[key] = repeats
+            repeats, since = max((v for k,v in self.pending.items() if max(abs(a-b) for a,b in zip(k,key)) <= 2),
+                                 key=lambda v:v[0], default=(0,now))
+            repeats += 1
+            next_pending[key] = repeats,since
             # The tip supplies live feedback when visible. Away from it,
             # show the exposed, repeatedly observed ink while it settles.
             if self.tip is None and not self.waiting_for_side and repeats >= 2 and n > preview_ink:
@@ -581,10 +640,19 @@ class SettledGlyphDetector:
                 preview_ink = n
             # A revision already passed the added-stroke test, including
             # compact late dots that occupy less than ten percent of the glyph.
-            required = 4 if stable_ink or not expected_aspect else 8
-            if stable_ink and len(self.sample_times) == 3 and self.sample_times[-1]-self.sample_times[0] >= .25:
+            short_interval = stable_ink and (outside_moving or self.had_hand)
+            required = 4 if short_interval or not expected_aspect else 8
+            if short_interval and len(self.sample_times) == 3 and self.sample_times[-1]-self.sample_times[0] >= .25:
                 required = 3
-            if repeats >= required:
+            elapsed = now-since if now is not None and since is not None else 0
+            if repeats >= required or (repeats >= 4 and elapsed >= .65):
+                if touches_edge:
+                    # Preserve visible old ink on target change, even though this
+                    # capture cannot be scored. Otherwise it can join the next glyph.
+                    if not self.waiting_for_edge:
+                        self.edge_capture = key,mark.astype(np.uint8)
+                    self.waiting_for_edge = True
+                    continue
                 if expected_sides and expected_aspect and self.possible_half(mark,expected_aspect):
                     if not self.waiting_for_side:
                         self.partial_capture = key,mark.astype(np.uint8)

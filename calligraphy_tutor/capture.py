@@ -68,7 +68,7 @@ def highlight_clip(frame, region=None):
     return float(np.mean(levels >= 245)), float(np.percentile(levels, 85))
 
 
-def _correct_startup_exposure(device, frame, stopped, *, region=None):
+def _correct_startup_exposure(device, frame, stopped, *, region=None, min_paper_tone=165):
     """Try shorter Windows exposure settings and keep a measured improvement."""
     if highlight_clip(frame, region)[0] < HIGH_HIGHLIGHT_FRACTION:
         return True, frame, None
@@ -92,7 +92,7 @@ def _correct_startup_exposure(device, frame, stopped, *, region=None):
         if corrected is None:
             break
         new_clip, new_middle = highlight_clip(corrected, region)
-        if new_middle < 165:
+        if new_middle < min_paper_tone:
             break
         if new_clip < (best[0] if best else .80 * clipped):
             best = new_clip, setting, corrected
@@ -111,6 +111,33 @@ def _correct_startup_exposure(device, frame, stopped, *, region=None):
         apply_control(device, 'exposure', 'set', value)
     restored, _ = _stable_frame(device, stopped)
     return restored is not None, restored, None
+
+
+def _guard_system_exposure(device, frame, stopped):
+    """Keep Windows picture sliders and intervene only on strongly clipped paper."""
+    height,width = frame.shape[:2]
+    scale = min(1.,352/max(height,width))
+    mini = cv2.resize(frame,(round(width*scale),round(height*scale)),interpolation=cv2.INTER_AREA)
+    paper = find_paper(mini)
+    if paper is None:
+        return True,None
+    x,y,w,h = paper
+    sx,sy = width/mini.shape[1],height/mini.shape[0]
+    left,top = round(x*sx),round(y*sy)
+    region = left,top,round((x+w)*sx)-left,round((y+h)*sy)-top
+    levels = _meter_samples(frame,region)
+    if not levels.size or np.mean(levels >= 250) < .32:
+        return True,None
+    _, automatic = read_controls(device)['exposure']
+    enabled = automatic is not True and apply_control(device,'exposure','auto')[0]
+    if enabled:
+        frame, _ = _stable_frame(device,stopped)
+        if frame is None:
+            return False,None
+    ready, _, actual = _correct_startup_exposure(device,frame,stopped,region=region,min_paper_tone=185)
+    if actual is not None:
+        return ready,f'沿用 Windows 画质，已缩短曝光（{actual:g}）以保留纸面亮部。'
+    return ready,'已恢复摄像头自动曝光。' if enabled else None
 
 
 def _try_contrast(device, frame, stopped, region):
@@ -463,30 +490,39 @@ def first_camera_frame(device, stopped, resolution=AUTO, *, preview=None, probe_
     return False, None
 
 
-def _read_exact_mode(device, stopped, backend, size):
-    transport_options = (MJPG, _property(device, cv2.CAP_PROP_FOURCC), YUY2)
+def _read_exact_mode(device, stopped, backend, size, *, fast_mjpg=False):
+    transport_options = (MJPG,) if fast_mjpg else (MJPG, _property(device, cv2.CAP_PROP_FOURCC), YUY2)
     rates = (None, 30, 15, 10) if size[0]*size[1] >= 7_000_000 else (None, 30)
+    fallback = None
     for transport in dict.fromkeys(transport_options):
         for rate in rates:
             if stopped.is_set():
                 return None
             _configure(device, size, transport, rate)
-            frame, _ = _stable_frame(device, stopped)
+            frame, measured = _stable_frame(device, stopped)
             if frame is not None and frame.shape[1::-1] == size:
-                return dict(backend=backend, width=size[0], height=size[1],
-                            fourcc=_property(device, cv2.CAP_PROP_FOURCC),
+                codec = _property(device, cv2.CAP_PROP_FOURCC)
+                if fast_mjpg and (codec != MJPG or measured is None or measured < MIN_TRACKING_FPS):
+                    continue
+                mode = dict(backend=backend, width=size[0], height=size[1], fourcc=codec,
                             fps=rate or _property(device, cv2.CAP_PROP_FPS))
-    return None
+                if codec == MJPG:
+                    return mode
+                fallback = fallback or mode
+    return fallback
 
 
-def _probe_windows_mode(stopped, index, backends, size):
+def _probe_windows_mode(stopped, index, backends, size, *, fast_mjpg=False):
     """Bound a Windows camera driver's native calls with a disposable process."""
+    fallback = None
     for backend in backends:
         if stopped.is_set():
             return None
         command = [sys.executable, '-B', '-m', 'calligraphy_tutor.capture',
                    str(index), str(backend), str(size[0]), str(size[1])]
-        deadline = time.monotonic() + 5
+        if fast_mjpg:
+            command.append('--fast-mjpg')
+        deadline = time.monotonic() + (3 if fast_mjpg else 5)
         with subprocess.Popen(command, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as probe:
             try:
@@ -497,14 +533,15 @@ def _probe_windows_mode(stopped, index, backends, size):
                         continue
                     if probe.returncode == 0:
                         mode = json.loads(output)
-                        if mode is not None:
+                        if mode is not None and (mode.get('fourcc') == MJPG or fast_mjpg):
                             return mode
+                        fallback = fallback or mode
                     break
             finally:
                 if probe.poll() is None:
                     probe.kill()
                     probe.communicate()
-    return None
+    return fallback
 
 
 class LowerResolution(Exception):
@@ -574,6 +611,8 @@ class Camera:
                 return
         if self._cached_mode and self._cached_mode.get('backend') in backends:
             backend = self._cached_mode['backend']
+            if self._try_faster_cached_backend(index, backends, factory):
+                return
             self.using_cached_mode = True
             try:
                 self._read_device(index, backend, factory, cached=self._cached_mode)
@@ -609,6 +648,26 @@ class Camera:
             except Exception as error:
                 errors.append(f'{labels.get(backend, backend)} {index}：{error}')
         self._latest = (None, None, '；'.join(errors))
+
+    def _try_faster_cached_backend(self, index, backends, factory):
+        cached = self._cached_mode
+        if (sys.platform != 'win32' or factory is not cv2.VideoCapture or len(backends) < 2
+                or cached.get('fourcc') != YUY2 or not cached.get('mjpg_checked')
+                or cached.get('alternate_mjpg_checked')):
+            return False
+        other = tuple(backend for backend in backends if backend != cached['backend'])
+        size = cached['width'],cached['height']
+        self._cached_mode = dict(cached, alternate_mjpg_checked=True)
+        try:
+            better = _probe_windows_mode(self._stop,index,other,size,fast_mjpg=True)
+            if better and not self._stop.is_set():
+                self._read_device(index,better['backend'],factory,cached=dict(better,require_mjpg=True))
+                return True
+        except Exception as error:
+            if self.active_backend is not None:
+                self._latest = (None,None,f'备用摄像头采集：{error}')
+                return True
+        return self._stop.is_set()
 
     def _start_fallback(self, index, backends, factory, errors):
         self.probing_resolution = False
@@ -658,17 +717,35 @@ class Camera:
                 had_initial_frame = True
                 self.startup_preview = frame
 
+            checked_mjpg = False
             if cached:
                 size = (cached['width'], cached['height'])
+                frame = None
+                checked_mjpg = cached.get('mjpg_checked') is True
+                if cached.get('fourcc') == YUY2 and size[0] >= 1280 and not checked_mjpg:
+                    # Replace old slow YUY2 caches at the same resolution once.
+                    try:
+                        _configure(device, size, MJPG, TARGET_FPS)
+                        candidate, rate = _stable_frame(device, self._stop)
+                    except cv2.error:
+                        candidate, rate = None, None
+                    checked_mjpg = True
+                    if (candidate is not None and candidate.shape[1::-1] == size
+                            and _property(device, cv2.CAP_PROP_FOURCC) == MJPG
+                            and (rate is None or rate >= MIN_TRACKING_FPS)):
+                        frame = candidate
                 # Let the driver use this mode's native interval first.
                 # Reapplying a rounded reported FPS can renegotiate the stream.
-                _configure(device, size, cached.get('fourcc'), None)
-                frame, _ = _stable_frame(device, self._stop)
+                if frame is None and not self._stop.is_set():
+                    _configure(device, size, cached.get('fourcc'), None)
+                    frame, _ = _stable_frame(device, self._stop)
                 if (frame is None or frame.shape[1::-1] != size) and cached.get('fps'):
                     _configure(device, size, cached.get('fourcc'), cached['fps'])
                     frame, _ = _stable_frame(device, self._stop)
                 if frame is None or frame.shape[1::-1] != size:
                     raise RuntimeError('已保存的画幅无法连接')
+                if cached.get('require_mjpg') and _property(device,cv2.CAP_PROP_FOURCC) != MJPG:
+                    raise RuntimeError('备用采集后端未保持 MJPG 格式')
                 ok = True
             else:
                 resolution = NATIVE if quick_fallback else self.resolution
@@ -697,6 +774,10 @@ class Camera:
                 'fourcc': _property(device, cv2.CAP_PROP_FOURCC),
                 'fps': round(rate, 3) if rate is not None else None,
             }
+            if checked_mjpg and self.stream_mode is not None and self.stream_mode['fourcc'] == YUY2:
+                self.stream_mode['mjpg_checked'] = True
+                if cached and cached.get('alternate_mjpg_checked'):
+                    self.stream_mode['alternate_mjpg_checked'] = True
             self.quick_fallback = quick_fallback
             failures = []
             if system_picture:
@@ -737,7 +818,9 @@ class Camera:
                 if not ok or frame is None:
                     break
             start = time.monotonic()
-            exposure_recheck = start + 1.2 if use_auto else None
+            metering_controls = {'exposure','gain','brightness'}
+            guard_system = system_picture and not metering_controls & defaults.keys()
+            exposure_recheck = start + 1.2 if use_auto or guard_system else None
             count = 0
             while not self._stop.is_set():
                 if not ok or frame is None:
@@ -757,7 +840,14 @@ class Camera:
                     command = None
                 if exposure_recheck is not None and stamp >= exposure_recheck:
                     exposure_recheck = None
-                    if command is None and not self.overrides and highlight_clip(frame)[0] >= HIGH_HIGHLIGHT_FRACTION:
+                    if command is None and guard_system and not use_auto and not metering_controls & self.overrides.keys():
+                        ready, message = _guard_system_exposure(device,frame,self._stop)
+                        if not ready:
+                            raise RuntimeError('校准纸面曝光时摄像头停止输出')
+                        if message:
+                            self.controls = read_controls(device)
+                            self.control_result = ('exposure',True,message)
+                    elif use_auto and command is None and not self.overrides and highlight_clip(frame)[0] >= HIGH_HIGHLIGHT_FRACTION:
                         windows = backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF)
                         ready, _, key, message = _reduce_paper_highlights(device, frame, self._stop, windows=windows)
                         if not ready:
@@ -891,10 +981,11 @@ class Camera:
 
 
 if __name__ == '__main__':
-    index, backend, width, height = map(int, sys.argv[1:])
+    index, backend, width, height = map(int, sys.argv[1:5])
     camera = cv2.VideoCapture(index, backend)
     try:
-        actual = (_read_exact_mode(camera, threading.Event(), backend, (width,height))
+        actual = (_read_exact_mode(camera, threading.Event(), backend, (width,height),
+                                   fast_mjpg='--fast-mjpg' in sys.argv[5:])
                   if camera.isOpened() else None)
     finally:
         camera.release()

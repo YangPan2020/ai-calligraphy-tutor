@@ -1,6 +1,7 @@
 """Lightweight temporal paper and persistent-ink tracking in camera coordinates."""
 from dataclasses import dataclass, replace
-from .capture_lighting import choose_clear_capture, fixed_shadow_reference, ink_density, paper_balance, recognition_tones
+from .capture_lighting import (choose_clear_capture, clipped_edges, fixed_shadow_reference,
+                               ink_density, paper_balance, recognition_tones)
 from .settled_glyph import SettledGlyphDetector
 
 import cv2
@@ -24,6 +25,7 @@ class WritingUpdate:
     ink_mask: np.ndarray | None = None
     capture: np.ndarray | None = None
     shadow_compensated: bool = False
+    clipped_sides: tuple = ()
 
 
 def find_paper(image):
@@ -82,6 +84,51 @@ def isolate_new_ink(crop, support):
     density = ink_density(crop)
     accept = (support != 0) & ((hand_color(crop) == 0) | (density >= .33))
     return recognition_tones(crop, accept, density=density)
+
+
+def _linked_ink(ink, support, region=np.s_[:,:]):
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(ink)
+    seeds = np.bincount(labels[region][support != 0], minlength=len(stats))
+    allowed = seeds >= np.maximum(8, stats[:,cv2.CC_STAT_AREA]*.2)
+    allowed[0] = False
+    return allowed[labels].astype(np.uint8)
+
+
+def _recover_capture_edges(frame, box, support):
+    """Extend a crop only along real strokes connected to its supported ink."""
+    x,y,w,h = box
+    native = frame[y:y+h,x:x+w]
+    native_ink = (ink_density(native) > .29).astype(np.uint8)
+    if not clipped_edges(native_ink):
+        return box, support, ()
+    # A fragment of an adjacent handwritten character can touch a margin
+    # without cutting into the character supported by live tracking.
+    cut = clipped_edges(_linked_ink(native_ink, support))
+    if not cut:
+        return box, support, ()
+    radius = max(18,round(min(w,h)*.23))
+    left,top = max(0,x-radius),max(0,y-radius)
+    right,bottom = min(frame.shape[1],x+w+radius),min(frame.shape[0],y+h+radius)
+    larger = frame[top:bottom,left:right]
+    ink = (ink_density(larger) > .28).astype(np.uint8)
+    oy,ox = y-top,x-left
+    region = np.s_[oy:oy+h,ox:ox+w]
+    selected = _linked_ink(ink, support, region)
+    bx,by,bw,bh = cv2.boundingRect(selected)
+    if not bw or not (bx < ox or by < oy or bx+bw > ox+w or by+bh > oy+h):
+        return box, support, tuple(cut)
+    extra = selected.copy()
+    extra[region] = 0
+    if (clipped_edges(extra) or np.any(extra & hand_color(larger))
+            or extra.sum() > .4*max(1,np.count_nonzero(support))):
+        return box, support, tuple(cut)
+    selected[region] |= support
+    margin = max(4,round(min(w,h)*.025))
+    x0,y0 = max(0,min(ox,bx-margin)),max(0,min(oy,by-margin))
+    x1,y1 = min(larger.shape[1],max(ox+w,bx+bw+margin)),min(larger.shape[0],max(oy+h,by+bh+margin))
+    recovered = selected[y0:y1,x0:x1]
+    sides = tuple(clipped_edges(recovered))
+    return (left+x0,top+y0,x1-x0,y1-y0), recovered, sides
 
 
 def estimate_paper_motion(previous, current, background_ink, foreground):
@@ -294,7 +341,10 @@ class WritingTracker:
         if tip is not None:
             update = replace(update,brush_tip=(round(tip[0]/sx),round(tip[1]/sy),2,2))
         preview = self.settled.preview if found is None else None
+        edge_status = '字的笔画触到取景边缘，请将纸稍向画面内移。' if self.settled.waiting_for_edge else None
         if found is None and preview is None:
+            if edge_status:
+                return replace(update,completed=False,finish_event=None,status=edge_status)
             if update.completed:
                 return replace(update,completed=False,finish_event=None,status='正在核对纸面留下的单字…')
             return update
@@ -317,8 +367,8 @@ class WritingTracker:
                 dark[cv2.resize(shadow.astype(np.uint8), (x1-x0,y1-y0), interpolation=cv2.INTER_NEAREST) != 0] = 0
             mask |= dark & cv2.dilate(mask & dark,np.ones((3,3),np.uint8))
         if found is None:
-            status = ('还在等待另一侧笔画…' if self.settled.waiting_for_side
-                      else '正在跟踪笔尖旁露出的墨迹…')
+            status = edge_status or ('还在等待另一侧笔画…' if self.settled.waiting_for_side
+                                     else '正在跟踪纸面露出的新墨迹…')
             return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,
                            completed=False,finish_event=None,status=status)
         def inside(path):
@@ -337,10 +387,20 @@ class WritingTracker:
             bright = cv2.cvtColor(current, cv2.COLOR_BGR2GRAY) >= 225
             kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
             mask |= cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel) & dark & bright
-        return replace(update,glyph=(x0,y0,x1-x0,y1-y0),ink_mask=mask,completed=True,
+        box = (x0,y0,x1-x0,y1-y0)
+        compensated = shadow is not None and bool(shadow.any())
+        if compensated:
+            sides = tuple(clipped_edges(mask))
+        else:
+            repaired,mask,sides = _recover_capture_edges(frame,box,mask)
+            if repaired != box:
+                x,y,w,h = repaired
+                capture = frame[y:y+h,x:x+w]
+                box = repaired
+        return replace(update,glyph=box,ink_mask=mask,completed=True,
                        capture=capture.copy(),
-                       shadow_compensated=shadow is not None and bool(shadow.any()),
-                       finish_event='settled_glyph',status='纸面已露出，已截取单字。',
+                       shadow_compensated=compensated,clipped_sides=sides,
+                       finish_event='settled_glyph',status=('笔画触边，等待完整截取。' if sides else '纸面已露出，已截取单字。'),
                        trajectory=path or inside(update.trajectory),stroke_tracks=tracks)
 
     def _track_ink(self,frame,now,manual,view):
@@ -443,8 +503,10 @@ class WritingTracker:
         else:
             self.brush_misses += 1
         lost = self.baseline & (1-cv2.dilate(dark,np.ones((3,3),np.uint8)))
+        # A settled exposure change may leave old ink lighter indefinitely.
+        # Only loss that is changing in this frame is evidence of obstruction.
         if not self.writing and (int(added.sum()) > added.size*.18 or
-                                 int(lost.sum()) > max(48,self.baseline.sum()*.54) or
+                                 np.count_nonzero(lost & moving) > max(48,self.baseline.sum()*.54) or
                                  movement > added.size*.32):
             self.quiet_frames = self.finish_frames = 0
             self.was_occluded = True

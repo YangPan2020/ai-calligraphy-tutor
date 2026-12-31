@@ -1,14 +1,91 @@
 import unittest
+from unittest.mock import patch
 
 import cv2
 import numpy as np
 
 from calligraphy_tutor.automatic_tutor import capture_gap, live_ocr_crop
 from calligraphy_tutor.comparison import ink_mask
-from calligraphy_tutor.writing_tracker import WritingTracker, isolate_new_ink
+from calligraphy_tutor.writing_tracker import WritingTracker, _recover_capture_edges, isolate_new_ink
 
 
 class LiveCharacterTests(unittest.TestCase):
+    def test_visible_ink_from_clipped_target_does_not_join_the_next_glyph(self):
+        paper = np.full((198,352,3),245,np.uint8)
+        clipped = paper.copy()
+        cv2.putText(clipped,'H',(49,29),0,1.55,(55,55,55),6)
+        next_word = clipped.copy()
+        cv2.putText(next_word,'H',(49,70),0,1.55,(55,55,55),6)
+        tracker = WritingTracker()
+        frames = [paper]*8 + [clipped]*15
+        prior = [tracker.update(frame,i*.18,expected_aspect=.8) for i,frame in enumerate(frames)]
+        self.assertFalse(any(update.completed for update in prior))
+        self.assertIn('边缘',prior[-1].status)
+        tracker.reset(keep_sheet=True)
+        after = [tracker.update(frame,(i+len(frames))*.18,expected_aspect=.8)
+                 for i,frame in enumerate([clipped]*5+[next_word]*20)]
+        captures = [update for update in after if update.completed]
+        self.assertEqual(len(captures),1)
+        self.assertGreaterEqual(captures[0].glyph[1],32)
+        self.assertEqual(captures[0].clipped_sides,())
+
+    def test_small_paper_shift_does_not_absorb_a_new_glyph_into_old_ink(self):
+        page = np.full((198,352,3),240,np.uint8)
+        for text, origin in (('E',(26,55)),('H',(249,51)),('E',(246,133)),('H',(25,163))):
+            cv2.putText(page,text,origin,0,1.3,(20,20,20),5)
+        written = page.copy()
+        cv2.putText(written,'H',(150,108),0,1.45,(105,105,105),6)
+        transform = np.float32([[1,0,4],[0,1,3]])
+        shifted = cv2.warpAffine(written,transform,written.shape[1::-1],borderMode=cv2.BORDER_REPLICATE)
+        tracker = WritingTracker()
+        scout = tracker.settled
+        with patch.object(scout,'_align_sheet',wraps=scout._align_sheet) as align:
+            frames = [page]*8 + [shifted]*17
+            captures = [u for i,f in enumerate(frames) if (u:=tracker.update(f,i*.18,expected_aspect=.8)).completed]
+        align.assert_called_once()
+        self.assertEqual(len(captures),1)
+        self.assertGreater(captures[0].glyph[0],145)
+        self.assertLess(captures[0].glyph[0]+captures[0].glyph[2],210)
+
+    def test_slow_uneven_camera_captures_two_grey_glyphs_near_right_edge(self):
+        paper = np.full((198,352,3),244,np.uint8)
+        first = paper.copy()
+        cv2.putText(first,'H',(290,69),0,1.3,(142,142,142),6)
+        both = first.copy()
+        cv2.putText(both,'H',(288,134),0,1.3,(142,142,142),6)
+        tracker = WritingTracker()
+        times = np.cumsum([.18,.18,.35]*5)
+        frames = [paper]*5 + [first]*5 + [both]*5
+        updates = [tracker.update(frame,stamp,expected_aspect=.8) for frame,stamp in zip(frames,times)]
+        found = [u for u in updates if u.completed]
+        self.assertEqual(len(found),2)
+        self.assertLess(found[0].glyph[1],70)
+        self.assertGreater(found[1].glyph[1],90)
+        self.assertTrue(all(not u.clipped_sides for u in found))
+
+    def test_recovers_continuing_native_stroke_and_flags_physical_frame_edge(self):
+        frame = np.full((155,190,3),245,np.uint8)
+        cv2.line(frame,(60,80),(146,80),(65,65,65),9)
+        cv2.line(frame,(170,40),(170,110),(65,65,65),9)
+        box = (51,57,84,45)
+        support = (frame[57:102,51:135,0] < 180).astype(np.uint8)
+        (x,y,w,h), repaired, clipped = _recover_capture_edges(frame,box,support)
+        self.assertGreater(x+w,150)
+        self.assertLess(x+w,165)
+        self.assertTrue(repaired[80-y,146-x])
+        self.assertEqual(clipped,())
+        _, _, clipped = _recover_capture_edges(frame[:,:135],box,support)
+        self.assertIn('右',clipped)
+
+    def test_adjacent_older_ink_at_crop_edge_does_not_flag_the_current_stroke(self):
+        frame = np.full((130,180,3),245,np.uint8)
+        cv2.line(frame,(63,80),(109,80),(65,65,65),8)
+        cv2.line(frame,(94,5),(94,50),(65,65,65),10)
+        box = (48,43,81,62)
+        support = np.zeros((62,81),np.uint8)
+        cv2.line(support,(15,37),(61,37),1,8)
+        self.assertEqual(_recover_capture_edges(frame,box,support)[2],())
+
     def test_fixed_bracket_shadow_with_edge_jitter_keeps_only_new_ink(self):
         paper = np.full((198,352,3),235,np.uint8)
         shadowed = paper.copy()

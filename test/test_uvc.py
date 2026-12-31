@@ -12,7 +12,7 @@ import numpy as np
 
 from calligraphy_tutor.app import App
 from calligraphy_tutor.capture import (AUTO, MJPG, NATIVE, RESOLUTIONS, Camera,
-                                      _correct_startup_exposure, _reduce_paper_highlights, _zoom_to_paper,
+                                      _correct_startup_exposure, _guard_system_exposure, _reduce_paper_highlights, _zoom_to_paper,
                                       _probe_windows_mode, _read_exact_mode,
                                       first_camera_frame, highlight_clip, stream_format)
 from calligraphy_tutor.camera_controls import apply_control
@@ -59,6 +59,21 @@ class SimulatedUVC:
 
 
 class UVCTests(unittest.TestCase):
+    def test_system_exposure_guard_keeps_good_paper_and_recovers_clipped_paper(self):
+        frame = np.full((480,640,3),38,np.uint8)
+        frame[55:445,65:587] = 253
+        corrected = frame.copy()
+        corrected[55:445,65:587] = 208
+        device = Mock()
+        stopped = threading.Event()
+        with patch('calligraphy_tutor.capture.apply_control',return_value=(True,'auto')) as control, \
+                patch('calligraphy_tutor.capture.read_controls',return_value={'exposure':(-8,False)}), \
+                patch('calligraphy_tutor.capture._stable_frame',return_value=(corrected,30)):
+            self.assertEqual(_guard_system_exposure(device,corrected,stopped),(True,None))
+            control.assert_not_called()
+            self.assertEqual(_guard_system_exposure(device,frame,stopped),(True,'已恢复摄像头自动曝光。'))
+            control.assert_called_once_with(device,'exposure','auto')
+
     def negotiate(self, camera, mode=AUTO):
         ok, frame = first_camera_frame(camera, threading.Event(), mode)
         self.assertTrue(ok)
@@ -511,6 +526,68 @@ class UVCTests(unittest.TestCase):
             self.assertFalse(camera._worker.is_alive())
             read_device.assert_called_once_with(0, cv2.CAP_DSHOW, cv2.VideoCapture,
                                                 quick_fallback=True)
+
+    def test_cached_hd_yuy2_upgrades_at_same_size_or_records_unsupported_mjpg(self):
+        hd = (1920,1080)
+        cached = dict(backend=cv2.CAP_DSHOW, width=hd[0], height=hd[1], fourcc=YUY2, fps=None)
+
+        class Device(SimulatedUVC):
+            def isOpened(self):
+                return True
+
+            def release(self):
+                pass
+
+        for supported in (True, False):
+            with self.subTest(supported=supported):
+                modes = {(YUY2,hd):5.6}
+                if supported:
+                    modes[(MJPG,hd)] = 30
+                device = Device(modes)
+                camera = Camera(0,cv2.CAP_DSHOW,factory=lambda *_:device,cached_mode=cached,
+                                probe_resolution=False,use_system_picture=True)
+                try:
+                    deadline = time.monotonic()+2
+                    while camera.latest()[1] is None and time.monotonic() < deadline:
+                        time.sleep(.01)
+                    self.assertEqual(camera.latest()[1].shape[1::-1],hd)
+                    self.assertEqual(camera.stream_mode['fourcc'], MJPG if supported else YUY2)
+                    self.assertEqual(camera.stream_mode.get('mjpg_checked',False), not supported)
+                    self.assertTrue(all(value == hd[0] for key,value in device.changes
+                                        if key == cv2.CAP_PROP_FRAME_WIDTH))
+                finally:
+                    self.assertTrue(camera.close(1))
+
+    def test_slow_cached_format_tries_the_other_backend_once_at_the_same_size(self):
+        camera = Camera.__new__(Camera)
+        camera._stop = threading.Event()
+        camera.active_backend = None
+        old = dict(backend=700,width=1920,height=1080,fourcc=YUY2,mjpg_checked=True)
+        fast = dict(backend=1400,width=1920,height=1080,fourcc=MJPG,fps=30)
+        for result in (None,fast):
+            with self.subTest(alternate_found=result is not None), \
+                    patch('calligraphy_tutor.capture.sys.platform','win32'), \
+                    patch('calligraphy_tutor.capture._probe_windows_mode',return_value=result) as probe, \
+                    patch.object(camera,'_read_device') as read:
+                camera._cached_mode = old.copy()
+                self.assertEqual(camera._try_faster_cached_backend(0,(700,1400),cv2.VideoCapture), bool(result))
+                probe.assert_called_once_with(camera._stop,0,(1400,),(1920,1080),fast_mjpg=True)
+                self.assertTrue(camera._cached_mode['alternate_mjpg_checked'])
+                self.assertFalse(camera._try_faster_cached_backend(0,(700,1400),cv2.VideoCapture))
+                if result:
+                    read.assert_called_once_with(0,1400,cv2.VideoCapture,cached=dict(fast,require_mjpg=True))
+                else:
+                    read.assert_not_called()
+
+    def test_fast_mode_requires_real_mjpg_and_sufficient_frame_rate(self):
+        size = (1920,1080)
+        for codec,rate,accepted in ((YUY2,30,False),(MJPG,7,False),(MJPG,30,True)):
+            with self.subTest(codec=codec,rate=rate):
+                device = SimulatedUVC({(codec,size):rate},default=size)
+                device.set = Mock(return_value=True)
+                device.codec = codec
+                mode = _read_exact_mode(device,threading.Event(),700,size,fast_mjpg=True)
+                self.assertEqual(mode is not None,accepted)
 
     def test_device_preferences_keep_legacy_quick_connect_separate(self):
         with TemporaryDirectory() as temp:

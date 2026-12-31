@@ -12,12 +12,28 @@ import cv2
 import numpy as np
 
 from calligraphy_tutor.app import App
-from calligraphy_tutor.automatic_tutor import capture_gap, live_ocr_crop, read_live_character, same_character
+from calligraphy_tutor.automatic_tutor import assess_page, capture_gap, live_ocr_crop, read_live_character, same_character
 from calligraphy_tutor.speech_output import speak
 from calligraphy_tutor.writing_tracker import WritingUpdate
 
 
 class LiveWorkerTests(unittest.TestCase):
+    def test_clipping_visible_in_original_blocks_scoring_after_masking(self):
+        original = np.full((84,91,3),245,np.uint8)
+        cv2.line(original,(25,37),(90,37),(68,68,68),12)
+        cleaned = original.copy()
+        cleaned[:,80:] = 255
+        verify = Mock(return_value='晚')
+        with tempfile.TemporaryDirectory() as directory, patch('calligraphy_tutor.automatic_tutor.evaluate') as evaluate:
+            items = list(assess_page(cleaned,'颜勤礼碑',Path(directory)/'attempt',Mock(),'local',Event(),
+                  recognize=lambda _: [('晚',(0,0,91,84),cleaned)], verify=verify,
+                  selection={'character':'晚','number':1634,'ref_id':'sample'},
+                  tracking={'finish_event':'settled_glyph'},capture_source=original))
+        evaluate.assert_not_called()
+        verify.assert_not_called()
+        self.assertEqual(items[0]['report']['status'],'LIVE_GLYPH_UNCONFIRMED')
+        self.assertEqual(items[0]['report']['capture_gap'],'右侧笔画')
+
     def test_shadow_capture_sends_isolated_ink_to_the_first_recognition(self):
         frame = np.full((80,90,3),255,np.uint8)
         cv2.rectangle(frame,(24,21),(64,59),(15,15,15),4)
@@ -160,6 +176,21 @@ class LiveSessionTests(unittest.TestCase):
             ui.capture_page()
         self.assertTrue(submit.call_args.kwargs['whole_page'])
         np.testing.assert_array_equal(submit.call_args.args[0], frame[8:222,18:372])
+
+    def test_camera_title_updates_when_measured_stream_rate_arrives(self):
+        ui = self.ui
+        frame = np.zeros((100,180,3),np.uint8)
+        ui.frame, ui.frame_time = frame, 1.0
+        ui.preview_time = 2.0
+        ui.cap.latest.return_value = (2.0,frame,None)
+        ui.cap.format_name, ui.cap.fps = 'YUY2',5.6
+        ui.cap.resolution = ui.camera_resolution
+        ui.cap.control_result = ui.cap.zoom_view_result = None
+        with patch.object(ui,'update_writing'), patch.object(ui,'update_paper_zoom'):
+            ui.tick()
+        title = ui.camera_panel.cget('text')
+        self.assertIn('YUY2',title)
+        self.assertIn('5.6 帧/秒',title)
 
     def test_page_keys_change_the_reference_and_preserve_live_mode(self):
         ui = self.ui

@@ -274,7 +274,7 @@ class App:
                         ).pack(side='right', padx=(0, 5))
         ttk.Label(practice_bar, textvariable=self.practice_status, style='Muted.TLabel',
                   anchor='w', width=1).pack(side='left', fill='x', expand=True)
-        practice_image, self.finalview = image_surface(practice_panel, '放好习作，停笔后自动截取')
+        practice_image, self.finalview = image_surface(practice_panel, '放好习作，停笔后自动截取', practice=True)
         self.finalview.set_detail(self.practice_detail.get())
         practice_image.pack(fill='both', expand=True)
 
@@ -595,6 +595,7 @@ class App:
                     event = {'source':'persistent_ink', 'glyph_bbox_xywh':result.glyph,
                              'camera_size_wh':self.frame.shape[1::-1],
                              'shadow_compensated':result.shadow_compensated,
+                             'clipped_sides':result.clipped_sides,
                              'ink_events':result.count, 'finish_event':result.finish_event,
                              'brush_tracks':result.stroke_tracks, 'last_brush_path':result.trajectory}
                     prepared = self.prepare_live_attempt(cleaned, finished, event, self.selected_numbered_entry())
@@ -763,8 +764,8 @@ class App:
             try:
                 recognize = verify = None
                 if tracking is not None:
-                    reading = read_live_character(frame, capture_source, tracking, selection,
-                                                  recognition_model(selected_model), args[-1])
+                    reading = None if tracking.get('clipped_sides') else read_live_character(
+                        frame, capture_source, tracking, selection, recognition_model(selected_model), args[-1])
                     if args[-1].is_set():
                         return
                     def recognize(image):
@@ -794,7 +795,7 @@ class App:
         folder = DATA/(time.strftime('%Y%m%d-%H%M%S')+'-auto-'+uuid.uuid4().hex[:6])
         attempt = folder / 'attempts' / '01'
         preview = None
-        if selection is not None:
+        if selection is not None and not tracking.get('clipped_sides'):
             try:
                 preview = study_overlay(frame, self.numbered_reference,
                                         original_practice=original, original_reference=self.numbered_original,
@@ -2400,13 +2401,23 @@ class App:
                 first_frame = self.frame is None
                 if first_frame:
                     self.remember_camera_mode(frame.shape[1::-1])
-                if first_frame or frame.shape[:2] != self.frame.shape[:2]:
-                    if not first_frame:
-                        self.clear_camera_tracking()
+                changed_size = not first_frame and frame.shape[:2] != self.frame.shape[:2]
+                if changed_size:
+                    self.clear_camera_tracking()
+                codec = getattr(self.cap, 'format_name', None)
+                rate = getattr(self.cap, 'fps', None)
+                transport = (codec if isinstance(codec, str) else '',
+                             round(rate,1) if isinstance(rate,(int,float)) and rate > 0 else None)
+                transport_changed = (transport != ('',None)
+                                     and transport != getattr(self,'camera_title_transport',None))
+                if first_frame or changed_size or transport_changed:
+                    self.camera_title_transport = transport
                     height, width = frame.shape[:2]
                     target = RESOLUTIONS[getattr(self.cap, 'resolution', self.camera_resolution)]
                     fallback = ' · 已回退' if target and target != (width,height) else ''
-                    self.camera_panel.configure(text=f'摄像头取景 · {width} × {height}{fallback}')
+                    format_info = f' · {transport[0]}' if transport[0] else ''
+                    fps_info = f' · {transport[1]:.1f} 帧/秒' if transport[1] is not None else ''
+                    self.camera_panel.configure(text=f'摄像头取景 · {width} × {height}{format_info}{fps_info}{fallback}')
                 result = getattr(self.cap, 'control_result', None)
                 zoom_feedback = getattr(self.cap, 'zoom_view_result', None)
                 zoom_finished = (isinstance(zoom_feedback, tuple) and self.camera_zoom_pending
